@@ -46,6 +46,9 @@ const row = (id, src, o) => ({ id, source_pdf: src, venue: src === 'mtt-feed' ? 
   await test('"Day 1C" is a flight, not a restart; "Final Table" is', () => {
     assert.strictEqual(restartDay({ event_name: 'NLH Kickoff - Day 1C' }), null);
     assert.strictEqual(restartDay({ event_name: 'NLH Kickoff - Day 2' }), 'day2');
+    // A later day's session is its own (WSOP Paradise's Pro-Am plays Day 2A and 2B at one noon; 2026-11-28).
+    assert.strictEqual(restartDay({ event_name: 'WSOP Pro-Am - Day 2A' }), 'day2a');
+    assert.strictEqual(restartDay({ event_name: 'NLH Super Main Event - Day 2BC' }), 'day2bc');
     assert.strictEqual(restartDay({ event_name: 'Main Event Final Table' }), 'final');
   });
   await test('two feed rows on one hand slot (a feed error) are both duplicates', () => {
