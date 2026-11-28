@@ -8753,6 +8753,9 @@ app.get('/api/hand-links/:id', features.handSocial.optionalAuthWith(jwt, JWT_SEC
   }
 });
 
+// A WSOP-run event's structure sheet from WSOP LIVE (lib/wsop-structure-page.js): the MTT watcher's WSOP+ rows link here.
+require('./lib/wsop-structure-page').mount(app);
+
 // Serve the SPA for a short link WITH a per-hand preview title, so a pasted link
 // shows the hand ("NLH 300/500/500") instead of the site's generic season title.
 app.get('/h/:id', (req, res) => {

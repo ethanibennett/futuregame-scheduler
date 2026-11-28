@@ -354,6 +354,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   own strip (`WSOP_PARADISE_INFO`, never the room's "Baha Mar"), and every numbered event is a bracelet, its Event #1
   the "Circuit Championship Mystery Bounty" included; a later day, a side event or a satellite is not. The series'
   data errors were the watcher's (its commit 0395b4a: one title, the operator's times, buy-ins, chips, clocks, games).
+  **Structure sheets from WSOP LIVE** (owner, 2026-11-28: "Surely there are WSOP paradise structure sheets as well"; WSOP
+  publishes none for Paradise): `futurega.me/structure/wsop/<flightId>` (`lib/wsop-structure-page.js`, mounted in server.js)
+  renders one WSOP+ flight's levels, a column group per game for a mix, its breaks, starting chips, the late registration
+  level as WSOP writes it and the event's own description; public, cached 10 minutes, `npm run test:wsop-structure`. The
+  watcher's WSOP+ source (`sources/wsop-plus.ts`) links every flight there as its `structure_sheet_path`, and lists every
+  day, flight and side event of a series the crosswalk names (`wsopPlusSeries`).
 - **Venue geo**: `PROPERTY_COORDS` (keyed by strip abbr) + `getVenueCoords(venue)` back the
   location filters; a series inherits its property's coordinate. Values were geocoded via
   Nominatim (the same service `/api/geocode` uses) from `venue_name` + `city_state`; lines
