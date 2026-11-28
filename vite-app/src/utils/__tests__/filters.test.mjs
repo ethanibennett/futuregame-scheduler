@@ -295,6 +295,20 @@ for (const venue of ['WSOP Circuit Harrah\'s Cherokee 2026', '2026-27 WSOP Inter
 for (const venue of ['EuroPoker Circuit - Pornic', 'AJPC Samurai Circuit - Incheon 2026 III.']) {
   eq(`${venue}: another tour's circuit is no ring`, isRingEvent({ venue, event_name: 'NLH', event_number: '3' }), false);
 }
+console.log('WSOP Paradise: its own strip, a bracelet for each numbered event');
+/* Owner, 2026-11-28: "The baha mar WSOP series should be labeled WSOP paradise and should have bracelet icons where
+   applicable". Its strip said "Baha Mar" (derived from the room) and no event had a bracelet. */
+for (const venue of ['2026 WSOP Paradise', '2026 WSOP Paradise 2026', '2027 WSOP Paradise']) {
+  getVenueInfo(venue, 'Baha Mar Casino');
+  eq(`${venue}: labelled WSOP Paradise, not the room`, getVenueInfo(venue).longName, 'WSOP Paradise');
+  const ev = { venue, property: 'Baha Mar Casino', event_name: 'NLH Caribbean Colossus', event_number: '15-298859-20261214', category: null, is_satellite: 0, is_restart: 0 };
+  eq(`${venue}: a numbered event is a bracelet`, isBraceletEvent(ev), true);
+  eq(`${venue}: Event #1, the Circuit Championship Mystery Bounty, is a bracelet too`, isBraceletEvent({ ...ev, event_name: 'WSOP Circuit Championship Mystery Bounty - Flight A', event_number: '1A-298718-20261202' }), true);
+  eq(`${venue}: its Day 2 is not`, isBraceletEvent({ ...ev, is_restart: 1 }), false);
+  eq(`${venue}: a side event (no number) is not`, isBraceletEvent({ ...ev, event_name: '$600 Daily Deepstack NLH', event_number: '' }), false);
+  eq(`${venue}: a satellite is not`, isBraceletEvent({ ...ev, event_name: 'Satellite to Super Main Event', is_satellite: 1 }), false);
+  eq(`${venue}: and none is a ring`, isRingEvent(ev), false);
+}
 eq('the summer series keeps its bracelets', isBraceletEvent({ venue: 'Horseshoe / Paris Las Vegas', event_name: 'NLH', event_number: '17' }), true);
 eq('Horseshoe Bossier City is no bracelet venue',
    isBraceletEvent({ venue: "Southern Poker Horseshoe Holiday Hold'em Series", event_name: 'NLH', event_number: '4' }), false);

@@ -706,6 +706,10 @@ const DERIVED_BY_KEY = new Map();
 export function getVenueInfo(v, property) {
   const mapped = VENUE_MAP[v];
   if (mapped) return mapped;
+  // WSOP Paradise is labelled as the series, never as its room (owner, 2026-11-28: "The baha mar WSOP series should be
+  // labeled WSOP paradise"): the feed's title ("2026 WSOP Paradise") changes every year and the room derivation said
+  // "Baha Mar".
+  if (isWsopParadiseSeries({ venue: v })) return WSOP_PARADISE_INFO;
   // An uncurated series derives its strip from the ROOM when the feed names one — the venue
   // string is the series title by contract, and abbreviating that shows tours and cities.
   if (property) PROPERTY_BY_VENUE.set(v, property);
@@ -994,6 +998,15 @@ export function isWsopOnlineCircuit(t) {
  * stop showed bracelets and no rings. Not "EuroPoker Circuit" or "Samurai
  * Circuit": the word has to follow WSOP. */
 const WSOP_CIRCUIT_TITLE = /\bWSOPC\b|\b(?:WSOP|World Series of Poker)[- ](?:International |Super )?Circuit\b/i;
+/* Is this row's SERIES WSOP Paradise (Baha Mar, the Bahamas)? Every numbered event there awards a bracelet (owner,
+ * 2026-11-28: "should have bracelet icons where applicable"; wsop.com and WSOP+ list 20, its Event #1 the "Circuit
+ * Championship Mystery Bounty"); side events, satellites and later days do not. Read from the series title the feed
+ * writes into `venue` ("2026 WSOP Paradise"). */
+const WSOP_PARADISE_TITLE = /\bWSOP Paradise\b/i;
+export function isWsopParadiseSeries(t) {
+  return WSOP_PARADISE_TITLE.test(String((t && t.venue) || ''));
+}
+export const WSOP_PARADISE_INFO = { abbr: 'WSOP PARADISE', color: '#a63030', longName: 'WSOP Paradise' };
 export function isWsopCircuitSeries(t) {
   const v = String((t && t.venue) || '');
   if (WSOP_CIRCUIT_TITLE.test(v)) return true;
@@ -1010,6 +1023,13 @@ export function isBraceletEvent(t) {
   // bracelet series, so it has to be excluded before the online test admits it.
   if (isWsopOnlineCircuit(t)) return false;
   if (isWsopCircuitSeries(t)) return false;
+  // WSOP Paradise: its numbered events, not a side event or a satellite (which carry no event number). Before the
+  // name tests below: its Event #1 is the "Circuit Championship Mystery Bounty", a bracelet event.
+  if (isWsopParadiseSeries(t)) {
+    if (!/^\d+/.test(String(t.event_number || '').trim())) return false;
+    const pname = (t.event_name || '').toLowerCase();
+    return !NON_BRACELET_KEYWORDS.some(kw => pname.includes(kw));
+  }
   const online = isWsopOnline(t);
   /* The summer series is at Horseshoe and Paris LAS VEGAS: a Horseshoe in Bossier City or
      a club in Paris, France is not a bracelet venue. */

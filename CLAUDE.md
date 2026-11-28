@@ -348,7 +348,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   with the property, the answer is the room's ("WSOPC Horseshoe Las Vegas 2027" reads "Horseshoe Las Vegas"), which put
   bracelets and no rings on the January Horseshoe stop (owner, 2026-11-27: "WSOPC always rings (except for non-ring side
   events)"). `isWsopCircuitSeries` reads the title itself (WSOPC, WSOP Circuit, International and Super Circuit; not
-  EuroPoker's or Samurai's), and the bracelet venues are Horseshoe and Paris LAS VEGAS only.
+  EuroPoker's or Samurai's), and the bracelet venues are Horseshoe and Paris LAS VEGAS, and WSOP Paradise.
+  **WSOP Paradise** (Baha Mar; owner, 2026-11-28: "should be labeled WSOP paradise and should have bracelet icons where
+  applicable"): `isWsopParadiseSeries` reads the title ("2026 WSOP Paradise", any year), `getVenueInfo` gives it its
+  own strip (`WSOP_PARADISE_INFO`, never the room's "Baha Mar"), and every numbered event is a bracelet, its Event #1
+  the "Circuit Championship Mystery Bounty" included; a later day, a side event or a satellite is not. The series'
+  data errors were the watcher's (its commit 0395b4a: one title, the operator's times, buy-ins, chips, clocks, games).
 - **Venue geo**: `PROPERTY_COORDS` (keyed by strip abbr) + `getVenueCoords(venue)` back the
   location filters; a series inherits its property's coordinate. Values were geocoded via
   Nominatim (the same service `/api/geocode` uses) from `venue_name` + `city_state`; lines
