@@ -11786,7 +11786,9 @@
     /* The rake pill is 7g (20..27g). */
     .cal-event-detail .badge-rake { min-width: calc(var(--gu) * 7); padding: 0 calc(var(--gu) * 0.4); }
     /* The caret (CalendarEventRow): a triangle the size the ▸ glyph drew, its box exactly its ink. */
-    .badge-rake-caret { display: inline-block; height: 0.6em; width: 0.36em; flex: none; }
+    /* Its own gap from "rake" (owner, 2026-11-29: "fix the rake pill's spacing"): the pill is a flex box, so the space
+       before the caret in the markup collapsed and the caret touched the word. */
+    .badge-rake-caret { display: inline-block; height: 0.6em; width: 0.36em; flex: none; margin-left: calc(var(--gu) * 0.4); }
     .badge-rake-caret.is-open { height: 0.36em; width: 0.6em; }
     .cal-badges-left .cal-meta-line {
       display: block;
