@@ -88,7 +88,7 @@ export default function CashHeatmap({ token, locationVersion = 0 }) {
           fetch(`${API_URL}/cash/location`, { headers }).catch(() => null),
         ]);
         if (!gRes.ok) {
-          setErr(gRes.status === 403 ? 'Sign in to see the heatmaps.' : gRes.status === 503 ? 'Cash watcher is offline.' : 'Could not load the game catalog.');
+          setErr(gRes.status === 403 ? 'Sign in to see the history.' : gRes.status === 503 ? 'Cash watcher is offline.' : 'Could not load the game catalog.');
           setStatus('error');
           return;
         }
@@ -115,7 +115,7 @@ export default function CashHeatmap({ token, locationVersion = 0 }) {
           // A player with no location yet (theirs is their own since 2026-11-24), or one whose rooms have no
           // data: neither is a failure to load.
           setErr(switching ? 'Updating the rooms for the new location…'
-            : loc && loc.lat == null ? 'Pick a location to see heatmaps for the rooms near you.'
+            : loc && loc.lat == null ? 'Pick a location to see the history of the rooms near you.'
             : loc && loc.own ? 'No rooms near this location have data yet.'
             : 'Could not load the room names. Try again.');
           setStatus('error');
@@ -314,7 +314,7 @@ export default function CashHeatmap({ token, locationVersion = 0 }) {
       </div>
 
       {cells === null ? (
-        <div style={{ color: 'var(--text-muted,#aaa)', padding: 'var(--space-2xl)', textAlign: 'center' }}>Loading heatmap…</div>
+        <div style={{ color: 'var(--text-muted,#aaa)', padding: 'var(--space-2xl)', textAlign: 'center' }}>Loading history…</div>
       ) : cells.length === 0 ? (
         <div style={{ color: 'var(--text-muted,#aaa)', padding: 'var(--space-2xl)', textAlign: 'center' }}>Not enough history yet — this fills in after about two weeks of collection.</div>
       ) : (

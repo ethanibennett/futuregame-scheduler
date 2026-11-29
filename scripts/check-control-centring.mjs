@@ -38,7 +38,7 @@
 // Quick add, the Export for PokerTracker sheet, the replayer on a saved hand with its settings,
 // table settings and share menu, the
 // admin's Solver / Solver Trainer / Watch Solver / Trainer / 3-Way / Scanner tools), Cash (Live,
-// Heatmaps, the location picker), Results (the log form, a row in edit, the tax report, the share
+// History, the location picker), Results (the log form, a row in edit, the tax report, the share
 // menu and the series wrap-up, the analytics sheet and its tabs, the Delete results block at the
 // foot, closed and open), the Backers block of the Notify tap under a result's edit form and on a
 // cash session's page and edit screen (previewed, sent, the warning's confirm, none staked;
@@ -1837,7 +1837,7 @@ function finalize(c) {
   }, 2);
   step('cash-live', () => nav('Cash'), 1);
   // On desktop the heatmaps sit beside Live in the Cash tab's second pane (UX pick 107): no switch.
-  step('cash-heatmaps', async () => { await nav('Cash'); if (desktop) await p.waitForTimeout(1500); else await click('.cash-mode-tabs button:has-text("Heatmaps")', 1500); }, 1);
+  step('cash-heatmaps', async () => { await nav('Cash'); if (desktop) await p.waitForTimeout(1500); else await click('.cash-mode-tabs button:has-text("History")', 1500); }, 1);
   step('hands', () => nav('Hands'), 1);
   // The New Hand variant picker's palette (VariantPicker.jsx, opened by the wheels' Search), open; then with a search typed.
   // The variant wheels (VariantWheels.jsx): Hold'em's variants open; then Razz's, turned by the keys, on an

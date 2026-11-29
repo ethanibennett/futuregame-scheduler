@@ -7,6 +7,7 @@ import { readLocalLocation } from '../utils/location-prefs.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 import LocationDropdown from './LocationDropdown.jsx';
 import CashHeatmap from './CashHeatmap.jsx';
+import { orderRooms } from '../utils/cash-rooms.js';
 import './cash-board.css';
 
 // ── Cash watcher: Live now ──
@@ -120,7 +121,7 @@ function openLabel(startMs, endMs, windowStartMs) {
 // cash location is a single poll point the watcher steers around). It seeds from
 // the user's saved scheduler location so it is never empty, then the watcher's
 // own /cash/location (if set) overrides that, and picking a point POSTs it back.
-function CashLocationPicker({ token, onSaved, onPending, trailing = null }) {
+function CashLocationPicker({ token, onSaved, onPending, onPlace, trailing = null }) {
   const toast = useToast();
   const [filters, setFiltersState] = useState(() => {
     const saved = readLocalLocation() || {};
@@ -201,6 +202,9 @@ function CashLocationPicker({ token, onSaved, onPending, trailing = null }) {
      update rebases over them (tab presses are transitions), which replays an old pick's save. */
   const filtersRef = useRef(filters);
   useEffect(() => { filtersRef.current = filters; }, [filters]);
+  // The board orders its rooms by distance from the location shown here.
+  const placeLat = filters.userLocation && filters.userLocation.lat, placeLng = filters.userLocation && filters.userLocation.lng;
+  useEffect(() => { if (onPlace) onPlace(placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng } : null); }, [placeLat, placeLng, onPlace]);
   const lastSavedKey = useRef('');
   const setFilters = useCallback((updater) => {
     const prev = filtersRef.current;
@@ -221,7 +225,7 @@ function CashLocationPicker({ token, onSaved, onPending, trailing = null }) {
   return (
     /* Where the Schedule tab's location field is, and the same field: 2r under the header,
        26g wide (three columns, 1g..27g) and 4r tall, lit when a point is set. Shown on Live
-       and Heatmaps alike, above the mode strip. `trailing` (the Refresh button) takes the
+       and History alike, above the mode strip. `trailing` (the Refresh button) takes the
        fourth column of the same row: 1g gutter, then 8g. */
     <div style={{ marginTop: 'calc(var(--subrow) * 2)', marginBottom: 'var(--subrow)', display: 'flex', alignItems: 'center', gap: 'var(--gu)' }}>
       <button ref={btnRef} type="button" className={'filter-chip cb-loc loc-tile' + (filters.userLocation ? ' active' : '')} onClick={() => setOpen(o => !o)}
@@ -250,6 +254,8 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
   // Bumped each time the cash location is saved, so the heatmap re-reads which rooms are near it.
   const [locationVersion, setLocationVersion] = useState(0);
   const bumpLocation = useCallback(() => setLocationVersion(v => v + 1), []);
+  // The cash location's point, for the board's order: the nearest room first.
+  const [place, setPlace] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ok | error
   const [errMsg, setErrMsg] = useState('');
   const [fetchedAt, setFetchedAt] = useState(null);
@@ -385,7 +391,7 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
     String(a.stakes).localeCompare(String(b.stakes)));
 
   const filterActive = hidden.size > 0;
-  const venues = rawVenues.map(v => {
+  const venues = orderRooms(rawVenues.map(v => {
     const games = sortGames(v.games).filter(g => !hidden.has(g.gameType) && !isZeroStakes(g));
     const running = games.filter(g => (g.tablesRunning || 0) > 0);
     const interest = games.filter(g => !(g.tablesRunning > 0) && (g.isInterest || (g.waitlistLen || 0) > 0));
@@ -394,26 +400,25 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
   })
     // With a filter on, drop venues that no longer have anything to show. With
     // no filter, keep them all (an idle-but-watched room is informative).
-    .filter(v => v.ok === false || !filterActive || v._running.length || v._interest.length)
-    .sort((a, b) => (b._totalTables - a._totalTables) || String(a.name).localeCompare(String(b.name)));
+    .filter(v => v.ok === false || !filterActive || v._running.length || v._interest.length), place);
 
   return (
     <div className="cash-view" style={{ maxWidth: 'calc(var(--gu) * 60)', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', height: mode === 'heatmap' ? '100%' : undefined }}>
       {/* The cash location, in the Schedule tab's location-field spot, on both views. */}
       {/* Refresh shares the location field's row (owner, 2026-10-10), in its fourth column, on both
-          views: Live reloads the board, Heatmaps re-reads its room list. */}
-      <CashLocationPicker token={token} onSaved={bumpLocation} onPending={bumpLocation} trailing={
+          views: Live reloads the board, History re-reads its room list. */}
+      <CashLocationPicker token={token} onSaved={bumpLocation} onPending={bumpLocation} onPlace={setPlace} trailing={
         <button type="button" className="cb-refresh" onClick={split ? () => { load(); setHeatBump(b => b + 1); } : mode === 'heatmap' ? bumpLocation : load}
           style={{ width: 'var(--col)', flex: '0 0 auto', height: CTRL_H, boxSizing: 'border-box', border: 'var(--bw-hair) solid var(--border, #333)', background: 'transparent', color: 'var(--text-muted, #aaa)', borderRadius: 'var(--radius-sm)', padding: 0, cursor: 'pointer', fontSize: 'calc(var(--gu) * 1.060)', whiteSpace: 'nowrap' }}>
           {mode === 'live' && status === 'loading' ? 'Loading…' : 'Refresh'}
         </button>
       } />
 
-      {/* Live / Heatmaps: the same segmented strip as the hand entry's MTT / Cash, 1r under the
+      {/* Live / History (named Heatmaps until 2026-11-29, owner: "change heatmaps to history"): the same segmented strip as the hand entry's MTT / Cash, 1r under the
           location row on BOTH views, so it never moves when you switch. */}
       {!split && (
       <div className="live-update-tabs cash-mode-tabs" style={{ marginTop: 0, marginBottom: 'var(--space-xl)' }}>
-        {[['live', 'Live'], ['heatmap', 'Heatmaps']].map(([m, lbl]) => (
+        {[['live', 'Live'], ['heatmap', 'History']].map(([m, lbl]) => (
           <button key={m} type="button" className={mode === m ? 'active' : ''} aria-pressed={mode === m}
             onClick={() => setModePersist(m)}>{lbl}</button>
         ))}
@@ -427,7 +432,7 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
       )}
       {split && createPortal(
         <div className="cash-side">
-          <div className="dk-side-title"><span>Heatmaps</span></div>
+          <div className="dk-side-title"><span>History</span></div>
           <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <CashHeatmap token={token} locationVersion={locationVersion + heatBump} />
           </div>

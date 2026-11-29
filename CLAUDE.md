@@ -492,6 +492,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   derived the point's rooms. Cash alerts (`/api/cash-alerts`) are open to players: each alert reads its own player's
   board (`boardFor`), admins' the owner's. `/?view=cash` (the alert's push) opens the tab. The watcher's half is in
   cash-game-watcher's CLAUDE.md ("Players' locations"); deploy it first, since an old replica ignores `near=`.
+  **The board's rooms go nearest first** (owner, 2026-11-29: "order the rooms from least to greatest distance";
+  `utils/cash-rooms.js` `orderRooms`, `cash-rooms.test.mjs` in `npm test`): from the location in the picker, by each
+  room's `lat`/`lon` on `/api/current` (the watcher's 824027c); a room with none, or a board with no location, after
+  them, busiest first as before. The second view is **History** (owner, same day: "change heatmaps to history"; the
+  mode id stays `heatmap`, `localStorage.cashMode` too).
 - **Live tournament clocks (in, on demand)**: `lib/live-clocks.js` behind `POST /api/live-clocks`.
   The dashboard polls it every 15 s for selected events past their start (and PokerAtlas-clocked
   events up to 6 h before) and drives the Level/Clock stats and the late-reg bar from the room's
