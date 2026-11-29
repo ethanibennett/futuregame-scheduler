@@ -5,6 +5,7 @@ import Icon from './Icon.jsx';
 import { FirstRun } from './EmptyState.jsx';
 import StandingView from './StandingView.jsx';
 import { API_URL } from '../utils/api.js';
+import { useToast } from '../contexts/ToastContext.jsx';
 import { formatBuyin, parseTournamentTime } from '../utils/utils.js';
 import { BACKER_TYPE_LABELS, fmtSettle, canMarkPaid, showFinalize, typeLine, owedLine, settlementLines, inputsBody, missingPartner, paidLine, totalsLine, isMutual } from '../utils/staking-settlement.js';
 import MoneyField from './MoneyField.jsx';
@@ -811,6 +812,18 @@ function StakingSeriesDetail({ series, token, backers, tournaments, mySchedule, 
 // ── Agreements List ─────────────────────────────────────────
 
 function AgreementsList({ agreements, token, fetchAgreements, onAdd }) {
+  const toast = useToast();
+  /* The backer's page link, to send them (owner, 2026-11-29: "a mechanism to create an MTT package with a link to the
+     backer's action"): their /b/ page shows this series (lib/backer-series.js), made the first time it is asked for. */
+  const copyLink = async (ag) => {
+    try {
+      const r = await fetch(`${API_URL}/staking/backers/${ag.backer_id}/page-link`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.link) { if (toast) toast.error(d.error || 'The link could not be made'); return; }
+      try { await navigator.clipboard.writeText(d.link); if (toast) toast.success(`${ag.backer_name}'s page link copied`); }
+      catch { if (toast) toast.info(d.link); }
+    } catch { if (toast) toast.error('No connection'); }
+  };
   const handleDelete = async (id) => {
     if (!confirm('Delete this agreement?')) return;
     try {
@@ -852,6 +865,9 @@ function AgreementsList({ agreements, token, fetchAgreements, onAdd }) {
                 )}
                 {ag.markup > 1 && <span style={{fontSize:'calc(var(--subrow) * 1.5)',color:'var(--accent)'}}>{ag.markup}x markup</span>}
                 {ag.backer_type === 'profit_share_only' && <span style={{fontSize:'calc(var(--subrow) * 1.5)',lineHeight:'calc(var(--subrow) * 2)',color:'var(--text-muted)'}}>{ag.percentage}% of profit</span>}
+                <button type="button" className="kind-toggle sched-hdr-toggle" style={{width:'calc(var(--gu) * 9)'}} onClick={() => copyLink(ag)}>
+                  <span className="kind-toggle-label">Copy page link</span>
+                </button>
               </div>
               {(ag.buyin_range_min || ag.buyin_range_max) && (
                 <div style={{fontSize:'calc(var(--subrow) * 1.375)',lineHeight:'calc(var(--subrow) * 2)',color:'var(--text-muted)',marginTop:'var(--space-2xs)'}}>

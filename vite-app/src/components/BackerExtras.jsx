@@ -29,6 +29,57 @@ export function ComingUpCard({ up }) {
   );
 }
 
+/* MTT series action (owner, 2026-11-29: "up next lists on mtt backer pages", on "the existing backer page"): one
+   card a series the backer is in, from GET /api/backer/:token/series (lib/backer-series.js): their action, what is up
+   next and in play, the results so far with their share, and where it stands, all the settlement sheet's figures. */
+export function SeriesCards({ data, player = 'The player' }) {
+  if (!data || !Array.isArray(data.series) || !data.series.length) return null;
+  return data.series.map((s) => <SeriesCard key={s.id} s={s} player={player} />);
+}
+
+function SeriesCard({ s, player }) {
+  const cur = s.currency && s.currency !== 'USD' ? s.currency : '';
+  const money = (v) => formatBuyin(Math.round(Math.abs(Number(v) || 0)), cur);
+  const dates = [s.start && day(s.start), s.end && day(s.end)].filter(Boolean).join(' – ');
+  const action = s.type || `${s.pct}%${s.markup && s.markup !== 1 ? ` at ${s.markup} markup` : ''}`;
+  const st = s.standing;
+  const owed = st ? Math.round(Number(st.owedToYou) || 0) : 0;
+  const standing = !st ? null
+    : st.settled ? (owed === 0 ? 'Settled, even' : `Settled: ${owed > 0 ? `${player} paid you` : `you paid ${player}`} ${money(owed)}${st.paid ? '' : ' (not marked paid yet)'}`)
+      : owed === 0 ? 'Even so far' : owed > 0 ? `So far ${player} owes you ${money(owed)}` : `So far you owe ${player} ${money(owed)}`;
+  const row = (e, i, yours) => (
+    <div key={i} className="bx-row">
+      <span className="bx-main">
+        <span className="bx-name">{e.name}</span>
+        <span className="bx-meta">{[e.room, `${day(e.date)}${e.time ? ' ' + e.time : ''}`, e.buyin ? formatBuyin(e.buyin, cur) : null].filter(Boolean).join(' · ')}</span>
+      </span>
+      {yours && <span className="bx-yours">{yours}</span>}
+    </div>
+  );
+  return (
+    <section className="bx-card" aria-label={`Your action in ${s.series}`}>
+      <div className="bx-label">{s.series}</div>
+      <div className="bx-meta">{[s.room, dates, `Your action: ${action}`].filter(Boolean).join(' · ')}</div>
+      {s.inPlay.length > 0 && <div className="bx-label">In play</div>}
+      {s.inPlay.map((e, i) => row(e, `p${i}`, e.pct != null ? `Yours · ${e.pct}%` : null))}
+      {s.upNext.length > 0 && <div className="bx-label">{`Up next · ${s.upNext.length}`}</div>}
+      {s.upNext.map((e, i) => row(e, `u${i}`, e.pct != null ? `Yours · ${e.pct}%` : null))}
+      {s.results.length > 0 && <div className="bx-label">{`Results · ${s.results.length}`}</div>}
+      {s.results.map((r, i) => (
+        <div key={`r${i}`} className="bx-row">
+          <span className="bx-main">
+            <span className="bx-name">{r.name}</span>
+            <span className="bx-meta">{[r.date && day(r.date), r.result === 'cashed' ? `Cashed ${money(r.cash)}` : 'Busted'].filter(Boolean).join(' · ')}</span>
+          </span>
+          {r.share != null && <span className="bx-yours">{r.share ? `Yours ${money(r.share)}` : 'Yours $0'}</span>}
+        </div>
+      ))}
+      {!s.inPlay.length && !s.upNext.length && !s.results.length && <div className="bx-meta">No events in it on the schedule yet.</div>}
+      {standing && <div className="bx-foot">{standing}</div>}
+    </section>
+  );
+}
+
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const dollars = (c) => (Math.round(Number(c) || 0) / 100).toFixed(2);
 

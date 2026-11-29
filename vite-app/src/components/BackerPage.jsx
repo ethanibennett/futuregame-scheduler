@@ -1,4 +1,4 @@
-import { ComingUpCard, StatementCard, SweatBlock } from './BackerExtras.jsx';
+import { ComingUpCard, StatementCard, SweatBlock, SeriesCards } from './BackerExtras.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import SettleInline from './SettleInline.jsx';
 import useWordmarkFit from '../hooks/useWordmarkFit.js';
@@ -526,6 +526,9 @@ export default function BackerPage({ token }) {
   const push = useBackerPush(token);
   const [feed, setFeed] = useState(null);
   const [failed, setFailed] = useState(false);
+  // The series action (lib/backer-series.js), asked beside the feed; null until it answers (or if it fails).
+  const [seriesData, setSeriesData] = useState(null);
+  const [seriesDone, setSeriesDone] = useState(false);
   const [range, setRange] = useState('all');
   const today = useMemo(todayISO, []);
   const isAdmin = useMemo(deviceIsAppAdmin, []);
@@ -544,6 +547,10 @@ export default function BackerPage({ token }) {
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then((d) => setFeed(d))
       .catch((e) => setFailed(e && e.message === '404' ? 'gone' : true));
+    setSeriesDone(false);
+    fetch(`${API_URL}/backer/${token}/series`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => setSeriesData(d)).catch(() => setSeriesData(null))
+      .finally(() => setSeriesDone(true));
   }, [token]);
   useEffect(() => { load(); }, [load]);
   // After a Settled press: the feed again, without the skeleton in between.
@@ -565,15 +572,17 @@ export default function BackerPage({ token }) {
     return { events, sum, options, range: r, series, months: withPayments(groupByMonth(events), feed.payments), bbs: bbStats(events) };
   }, [feed, range, today]);
 
+  const hasSeries = !!(seriesData && Array.isArray(seriesData.series) && seriesData.series.length);
   useEffect(() => {
-    const name = feed && feed.name;
+    const name = (feed && feed.name) || (seriesData && seriesData.name);
     document.title = name ? `${name} · futurega.me` : 'Your action · futurega.me';
-  }, [feed]);
+  }, [feed, seriesData]);
 
   let body;
   // A link no roster knows, usually one replaced by a new link. The feed answers it as 200 with no name
   // and no sessions (a real backer always has a name), and an ill-formed one as 404: nothing to retry.
-  if (failed === 'gone' || (feed && !feed.name && !(feed.events || []).length)) {
+  // A backer whose only action is a series has no sessions and, on the old roster, no name: the series keeps the page.
+  if (failed === 'gone' || (feed && seriesDone && !feed.name && !(feed.events || []).length && !hasSeries)) {
     body = (
       <section className="bp-message" aria-live="polite">
         <h2 className="an-cell bp-message-title">This link isn&rsquo;t active</h2>
@@ -588,11 +597,11 @@ export default function BackerPage({ token }) {
         <button type="button" className="bp-retry" onClick={load}>Try again</button>
       </section>
     );
-  } else if (!view) {
+  } else if (!view || (!feed.name && !(feed.events || []).length && !seriesDone)) {
     body = <Skeleton />;
   } else {
     const { events, sum, options, series, months, bbs } = view;
-    const name = feed.name || 'Your action';
+    const name = feed.name || (seriesData && seriesData.name) || 'Your action';
     const baseNote = view.range !== 'all' ? 'start' : !sum.complete ? 'carried in' : sum.opening ? 'opening' : 'start';
     const label = view.range === 'all' ? 'Balance' : `Change, ${RANGE_NOUN[view.range]}`;
     body = (
@@ -605,6 +614,7 @@ export default function BackerPage({ token }) {
 
         {live && <LiveBeacon live={live} />}
         {feed.comingUp && <ComingUpCard up={feed.comingUp} />}
+        <SeriesCards data={seriesData} player="Ethan" />
 
         {(events.length > 0 || sum.opening !== 0) && (
           <section className="bp-total" aria-label="Running total">

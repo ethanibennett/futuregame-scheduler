@@ -623,6 +623,16 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   morning reached. The player adds the bot to their own account (Installation: User Install, then Add to My Apps), so
   no server is needed. Admin's "Settling-day reminders" (`DiscordTest.jsx`): the two Discord tests and a preview of
   who gets what (`GET /api/admin/settle-reminders/preview`, owner). Test: `npm run test:settle-reminders` (ports 4760-4769).
+  **MTT series action on the backer's page** (owner, 2026-11-29: "up next lists on mtt backer pages", "a mechanism to
+  create an MTT package with a link to the backer's action", "the existing backer page"; `lib/backer-series.js`,
+  `BackerExtras.jsx` `SeriesCards`): a backer with a series agreement (`backer_agreements`, a package piece or one set up
+  in Staking) sees on their /b/ page one card a series: their action (% and markup), up next (the player's saved events
+  in the series' dates from today, the ones they are out of left off), in play, results with their share, and where it
+  stands, every figure the settlement sheet's (`computeSheet`; a settled series stays a month past its end). Its own
+  route, `GET /api/backer/:token/series`, beside the feed, which is untouched; a backer whose only action is a series
+  keeps the page (it would read "This link isn't active"). The player's link: Staking's agreement card, **Copy page
+  link** (`POST /api/staking/backers/:id/page-link`, app admins, their own backer), which makes the backer's
+  `public_token` the first time. Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on
     (default: on when `RENDER` is set; `BACKER_DELIVERY=1|0` overrides; a typo is off). This box has
