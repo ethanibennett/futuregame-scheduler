@@ -25,6 +25,7 @@ import { openVenueMap } from '../utils/venue-map/open.js';
 import { initialName } from '../utils/names.js';
 import TravelDetails from './TravelDetails.jsx';
 import { timesOf, routeOf } from '../utils/travel-details.js';
+import { poolPerEntry } from '../utils/prize-pool.js';
 
 // ── Format event name: the stage of a multi-flight event goes underneath ──
 // splitEventStage is shared with CalendarEventRow and mirrors the server's
@@ -315,11 +316,8 @@ export function guaranteeWatch(tournament, live) {
   const gtd = Number(tournament && tournament.prize_pool) || 0;
   if (!gtd || !live) return null;
   const entries = Number(live.entries) || 0;
-  const buyin = Number(tournament.buyin) || 0;
-  const fee = tournament.house_fee != null && tournament.house_fee !== '' ? Number(tournament.house_fee) || 0 : null;
-  const rakeD = Number(tournament.rake_dollars) || 0;
-  const rakePct = Number(tournament.rake_pct) || 0;
-  const perEntry = fee != null || rakeD || rakePct ? Math.max(0, buyin - (fee || 0) - rakeD - buyin * rakePct / 100) : null;
+  // The fee once (utils/prize-pool.js): it took the house fee, the rake in dollars and the rake as a share each off.
+  const perEntry = poolPerEntry(tournament);
   let pool = Number(live.prizePool) > 0 ? Number(live.prizePool) : null;
   let source = 'clock';
   if (pool == null && entries && perEntry) { pool = entries * perEntry; source = 'entries'; }
