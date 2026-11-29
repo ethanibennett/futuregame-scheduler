@@ -7027,9 +7027,12 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      much each card covers the one before it, as a percentage of a card's width.
      52 is the overlap the row has always had. */
   const _cardOverlap = useReplayerSetting('CardOverlap', 52, vs('cardOverlap'));
-  /* Off by default: the dark cloth is what the table looks like today, and a
-     setting that changes the first thing you see should be opt-in. */
-  const _feltBright = useReplayerSetting('FeltBright', false, hand && hand.feltColor ? !!hand.feltBright : undefined);
+  /* Off by default for an account: the dark cloth is what the table looks like today, and a
+     setting that changes the first thing you see should be opt-in. On for anyone without one,
+     a guest or signed out (owner, 2026-11-29: "default guest users using the replayer to have
+     the bright felt turned on"). A choice made in the settings is kept either way. */
+  const noAccount = !token || (() => { try { return localStorage.getItem('isGuest') === 'true'; } catch (e) { return false; } })();
+  const _feltBright = useReplayerSetting('FeltBright', noAccount, hand && hand.feltColor ? !!hand.feltBright : undefined);
   const _lightStrip = useReplayerSetting('LightStrip', false, vs('lightStrip'));
   const _animDeal = useReplayerSetting('AnimateDeal', true, vs('animateDeal'));
   const _animChips = useReplayerSetting('AnimateChips', true, vs('animateChips'));
