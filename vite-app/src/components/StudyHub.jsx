@@ -41,10 +41,10 @@ export const STUDY_GROUPS = [
   ]],
 ];
 
-/* Hidden for now (owner, 2026-11-28: "Hide all solve references for now"): Solve a spot is not listed, and the replay's
-   "Solve this spot" is off (HandReplayerView.jsx SOLVE_SPOT_HIDDEN). The tool itself is unchanged; take it out of here to
-   offer it again. */
-export const HIDDEN_TOOLS = new Set(['solve']);
+/* Hidden for now (owner, 2026-11-28: "Hide all solve references for now"; 2026-11-29: "Hide Watch the solver too"): Solve a
+   spot and Watch the solver are not listed, and the replay's "Solve this spot" is off (HandReplayerView.jsx
+   SOLVE_SPOT_HIDDEN). The tools themselves are unchanged; take one out of here to offer it again. */
+export const HIDDEN_TOOLS = new Set(['solve', 'watch']);
 
 export default function StudyHub({ tool, onTool, onPlayHand, fallback, pendingSolverSpot, onConsumeSolverSpot, pendingDrawSpot, onConsumeDrawSpot }) {
   const avail = useSolverAvailability();
