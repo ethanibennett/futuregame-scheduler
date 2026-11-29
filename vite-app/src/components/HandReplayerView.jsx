@@ -4818,7 +4818,7 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
          the hero's cards are held to the hand: the discards must be cards held, the new ones cards not
          yet seen, each as many as the draw, and new cards need their discards named, or they replaced
          the first cards of the hand (entry audit 26). */
-      const drawTitle = gameCfg.discardOnly ? 'the throw'
+      const drawTitle = gameCfg.discardOnly ? 'the discard'
         : isDrawCategory(category) ? ((hand.streets[nextDrawStreet] || {}).name || 'the draw') : 'the draw';
       const hiDC = hand.heroIdx != null ? hand.heroIdx : 0;
       const heroDE = (currentStreet.draws || []).find(d => d.player === hiDC);
@@ -4841,7 +4841,7 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
         <div className="gto-entry">
           <div className="gto-phase-card"><div className="replayer-section">
             <div className="replayer-section-title">{'Card details: ' + drawTitle}</div>
-            <p className="gto-entry-note">{gameCfg.discardOnly ? 'Everyone throws one card before the flop. Tap the one you threw.' : 'Name the cards thrown and drawn if you know them, or press Continue.'}</p>
+            <p className="gto-entry-note">{gameCfg.discardOnly ? 'Everyone discards one card before the flop. Tap the one you discarded.' : 'Name the cards discarded and drawn if you know them, or press Continue.'}</p>
             {drawActivePlayers.map(pi => {
               const p = hand.players[pi];
               const de = (currentStreet.draws || []).find(d => d.player === pi);
@@ -4887,7 +4887,7 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
                             // A button, so a keyboard and a screen reader reach it; a pat hand is only shown.
                             return isPat ? <React.Fragment key={ci}>{img}</React.Fragment> : (
                               <button key={ci} type="button" className="gto-discard-card" aria-pressed={isDiscarded}
-                                aria-label={(isDiscarded ? 'Keep ' : 'Throw ') + c.rank + c.suit} onClick={() => toggleDiscard(c)}>{img}</button>
+                                aria-label={(isDiscarded ? 'Keep ' : 'Discard ') + c.rank + c.suit} onClick={() => toggleDiscard(c)}>{img}</button>
                             );
                           })}
                         </div>
@@ -4974,14 +4974,14 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
                     };
                     return (
                       <div className="gto-seat-cards gto-draw-marks">
-                        <span className="gto-picker-label">{isDeclared ? 'Tap the ' + existingDraw.discarded + ' you threw' : 'Tap the cards you throw'}</span>
+                        <span className="gto-picker-label">{isDeclared ? 'Tap the ' + existingDraw.discarded + ' you discarded' : 'Tap the cards you discard'}</span>
                         <div className="card-row gto-card-run">
                           {parseCardNotation(curHand).filter(c => c.suit !== 'x').map(c => {
                             const k = c.rank + c.suit;
                             const on = named.includes(k);
                             return (
                               <button key={k} type="button" className="gto-discard-card" aria-pressed={on}
-                                aria-label={(on ? 'Keep ' : 'Throw ') + k} onClick={() => toggle(k)}>
+                                aria-label={(on ? 'Keep ' : 'Discard ') + k} onClick={() => toggle(k)}>
                                 <img className={'card-img draw-selectable' + (on ? ' draw-discarded' : '')} src={cardFaceSrc(k)} alt={k} loading="eager" />
                               </button>
                             );

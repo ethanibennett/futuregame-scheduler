@@ -27,6 +27,78 @@ function miles(a, b) {
 
 const placed = (c) => !!c && Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lng));
 
+const addDays = (iso, n) => new Date(dayMs(iso) + n * 864e5).toISOString().slice(0, 10);
+const placedAt = (c) => (placed(c) ? { lat: Number(c.lat), lng: Number(c.lng) } : null);
+const isTravelDay = (t) => !!t && t.venue === 'Personal' && /travel/i.test(t.event_name || '');
+const playable = (t, isOnline) => !!t && t.venue !== 'Personal' && !isOnline(t);
+
+/* Where My Schedule starts a new block (owner, 2026-11-29: "When there are a few days and a different city between
+   events in my schedule, make sure there is a gap and put the first day/travel day/summary on the left side"): the
+   first day of events placed more than TRIP_RADIUS_MILES from the day of events before it, BREAK_DAYS or more after
+   it. Days with nothing placed on them just before it (a Travel Day out, with its trip card) go with it when they are
+   nearer to it than to the events before; a Travel Day home, nearer the events it follows, stays with them. An event
+   with no coordinates neither starts nor ends a block: nothing says where it is.
+   dayList: [{ date, items: [tournament] }] in date order. Returns the Set of dates that start a block. */
+export const BREAK_DAYS = 2;
+export function tripBreaks(dayList, { coordsOf, isOnline = () => false }) {
+  const out = new Set();
+  let last = null; // { i, date, at } of the last day with a placed event
+  (dayList || []).forEach((d, i) => {
+    const ev = (d.items || []).find((t) => playable(t, isOnline) && placed(coordsOf(t)));
+    if (!ev) return;
+    const at = placedAt(coordsOf(ev));
+    if (last && days(last.date, d.date) >= BREAK_DAYS && miles(last.at, at) > TRIP_RADIUS_MILES) {
+      let start = i;
+      for (let k = i - 1; k > last.i; k -= 1) {
+        const pk = dayList[k];
+        if ((pk.items || []).some((t) => playable(t, isOnline))) break;
+        if (days(pk.date, d.date) < days(last.date, pk.date)) start = k; else break;
+      }
+      out.add(dayList[start].date);
+    }
+    last = { i, date: d.date, at };
+  });
+  return out;
+}
+
+/* A Travel Day after each series away from home (owner, 2026-11-29: "Also add a travel day after each series away
+   from home"). A series is a run of saved events in one place (within TRIP_RADIUS_MILES of its first placed event,
+   no gap over TRIP_GAP_DAYS, as a trip); it is away when that place is more than AWAY_MILES from home (the player's
+   location). Each upcoming away series with no Travel Day after it, before the next series starts (or within
+   TRIP_GAP_DAYS), gets one the day after its last event; a Travel Day on its last day counts when the series is longer
+   than that day (on a one-day series it is the way there). Online events and Personal days are in no series.
+   Returns [{ date, key, place }]: key names the series, so it is added once. */
+export const AWAY_MILES = 100;
+export function homeTravelDays(sorted, { home, todayIso, dateOf, placeOf, coordsOf, isOnline = () => false }) {
+  const from = placedAt(home);
+  if (!from) return [];
+  const list = (sorted || []).filter(Boolean);
+  const travel = list.filter(isTravelDay).map(dateOf).filter(Boolean);
+  const stays = [];
+  let cur = null;
+  for (const e of list) {
+    if (!playable(e, isOnline)) continue;
+    const d = dateOf(e);
+    if (!d) continue;
+    const at = placedAt(coordsOf(e));
+    if (cur && (days(cur.last, d) > TRIP_GAP_DAYS || (cur.at && at && miles(cur.at, at) > TRIP_RADIUS_MILES))) { stays.push(cur); cur = null; }
+    if (!cur) cur = { first: d, last: d, at, place: placeOf(e) };
+    else { if (d > cur.last) cur.last = d; if (!cur.at && at) cur.at = at; }
+  }
+  if (cur) stays.push(cur);
+  const out = [];
+  stays.forEach((s, i) => {
+    if (!s.at || miles(from, s.at) <= AWAY_MILES || s.last < todayIso) return;
+    const next = stays[i + 1];
+    const until = next ? next.first : addDays(s.last, TRIP_GAP_DAYS);
+    if (travel.some((t) => (t > s.last || (t === s.last && s.first < s.last)) && t <= until)) return;
+    const date = addDays(s.last, 1);
+    if (next && next.first < date) return;
+    out.push({ date, key: `${s.first}|${s.last}|${s.place || ''}`, place: s.place || '' });
+  });
+  return out;
+}
+
 export function tripRuns(sorted, todayISO, { dateOf, placeOf, coordsOf = () => null, isOnline = () => false }) {
   const out = new Map();
   const list = (sorted || []).filter(Boolean);

@@ -11,14 +11,28 @@ import { FirstRun } from './EmptyState.jsx';
 import ScheduleSwitch from './ScheduleSwitch.jsx';
 import SavedChangesCard from './SavedChangesCard.jsx';
 import TripBudgetCard, { tripRuns } from './TripBudgetCard.jsx';
-import { normaliseDate, getToday, parseTournamentTime, detectConflicts, lateRegCloseOf, extractConditions, getVenueInfo, getVenueCoords } from '../utils/utils.js';
+import { normaliseDate, getToday, parseTournamentTime, detectConflicts, lateRegCloseOf, extractConditions, getVenueInfo, getVenueCoords, isOnline } from '../utils/utils.js';
 import { suggestTravelDay } from '../utils/travel-suggest.js';
+import { tripBreaks, homeTravelDays } from '../utils/trip-runs.js';
+import { readLocalLocation } from '../utils/location-prefs.js';
+import { useToast } from '../contexts/ToastContext.jsx';
 import { detectOverlaps } from '../utils/overlaps.js';
 import { clockAskable } from '../utils/live-clocks.js';
 import { useDisplayName } from '../contexts/DisplayNameContext.jsx';
 import { landOn } from '../utils/land-on.js';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// The series a Travel Day home has been added after (homeTravelDays' keys), so each is added once on this device and
+// one the player removes stays removed; and the ones being added now, which both My Schedules (phone and desktop) see.
+const AUTO_TRAVEL_KEY = 'autoTravelDays';
+const autoTravelInFlight = new Set();
+function autoTravelDone() {
+  try { return new Set(JSON.parse(localStorage.getItem(AUTO_TRAVEL_KEY) || '[]')); } catch (e) { return new Set(); }
+}
+function rememberAutoTravel(key) {
+  try { localStorage.setItem(AUTO_TRAVEL_KEY, JSON.stringify([...autoTravelDone(), key].slice(-200))); } catch (e) { /* private mode */ }
+}
 
 // ── Travel Day Picker ──
 // suggestion: the move the schedule implies (utils/travel-suggest.js; UX pick 33), so Save is ready.
@@ -143,6 +157,8 @@ export default function ScheduleView({
   onSelectEvent, selectedEventId,
   // The Features' My Schedule blocks (2026-11-11): the calendar feed (1), changed events (4), trip budgets (5).
   token = null, isGuestView = false,
+  // An account's own schedule: a Travel Day is added after each series away from home (2026-11-29).
+  autoTravel = false,
 }) {
   // The scroll container is whatever pane this view is mounted in: the phone's
   // .content-area, or a desktop pane's .dk-scroll. Resolved from the view's own
@@ -327,6 +343,42 @@ export default function ScheduleView({
     }
     return result;
   }, [sorted]);
+
+  /* Where a new block starts (owner, 2026-11-29: "When there are a few days and a different city between events in my
+     schedule, make sure there is a gap and put the first day/travel day/summary on the left side"): those days carry
+     data-trip-break, which opens a gap above them and, in two columns, starts their row on the left. */
+  const tripBreakDays = useMemo(() => tripBreaks(groups.map(g => ({ date: g.date, items: g.events.map(e => e.t) })), {
+    coordsOf: (t) => getVenueCoords(t.venue, t.property), isOnline,
+  }), [groups]);
+
+  /* A Travel Day after each series away from home (owner, 2026-11-29: "Also add a travel day after each series away
+     from home"): a real Travel Day, so it takes flights and stays like any other, added once per series (remembered on
+     this device, so one removed stays removed), for an account only. Home is the player's location. */
+  const toast = useToast();
+  useEffect(() => {
+    if (!autoTravel || !onAddPersonalEvent) return;
+    const loc = readLocalLocation();
+    const wanted = homeTravelDays(sorted, {
+      home: loc && loc.userLocation, todayIso: getToday(),
+      dateOf: (t) => normaliseDate(t.date),
+      placeOf: (t) => { const v = getVenueInfo(t.venue, t.property); return (v && v.longName) || t.property || t.venue; },
+      coordsOf: (t) => getVenueCoords(t.venue, t.property), isOnline,
+    }).filter(w => !autoTravelDone().has(w.key) && !autoTravelInFlight.has(w.key));
+    if (!wanted.length) return;
+    wanted.forEach(w => autoTravelInFlight.add(w.key));
+    (async () => {
+      const added = [];
+      for (const w of wanted) {
+        // eslint-disable-next-line no-await-in-loop
+        if (await onAddPersonalEvent(w.date, 'Travel Day', '')) { rememberAutoTravel(w.key); added.push(w); }
+      }
+      if (!added.length) return;
+      const when = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      toast.info(added.length === 1
+        ? `Travel day added on ${when(added[0].date)}, after your events at ${added[0].place}`
+        : `${added.length} travel days added, one after each series away from home`);
+    })();
+  }, [sorted, autoTravel, onAddPersonalEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Today/Next FAB — mirrors TournamentsView. Renders a button into
   // fabContainerRef, then toggles its `.visible` class based on whether
@@ -584,7 +636,8 @@ export default function ScheduleView({
             const past = group.date < todayISO;
             const needsRef = gi === anchorIdx;
             return (
-              <div key={group.date} ref={needsRef ? todayRef : null} data-today-scroll={needsRef ? 'true' : undefined} data-date-group={group.date}>
+              <div key={group.date} ref={needsRef ? todayRef : null} data-today-scroll={needsRef ? 'true' : undefined} data-date-group={group.date}
+                data-trip-break={gi > 0 && tripBreakDays.has(group.date) ? '' : undefined}>
                 <DateBreak date={group.date} top={schedDateTop} isToday={isGroupToday}
                   onPillClick={(e) => { e.stopPropagation(); scrollDayToTop(e.currentTarget.closest('[data-date-group]')); }} />
                 {group.events.map(({ t, globalIdx: gIdx }) => {

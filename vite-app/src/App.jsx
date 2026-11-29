@@ -2538,6 +2538,7 @@ function App() {
               <ScheduleView
                 key={debugTimeKey}
                 token={isGuest ? null : token}
+                autoTravel={!isGuest && !!token}
                 onNavigate={(v) => setCurrentView(v)}
                 onSwitchView={isDesktop ? undefined : switchScheduleView}
                 mineCount={mineCount}
@@ -2904,6 +2905,7 @@ function App() {
       onClearOverrides={canEditEvents ? clearTournamentOverrides : undefined}
       onSelectEvent={selectEvent}
       selectedEventId={dkSelectedId}
+      autoTravel={!isGuest && !!token}
     />
   )) : null;
   // The phone's bottom nav and the desktop rail run this one handler, so the two behave alike.

@@ -394,6 +394,16 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   reads them (`GET`/`PUT /api/personal-event/:id/travel`), and they go with the day and with the account
   (`USER_TABLES`). A save whose flights give a departure and an arrival rewrites the day's note as the picker writes it
   ("Depart 8:00 AM → Arrive 11:00 AM"), which the closed band and the card's times read.
+  **A Travel Day home after each away series, and My Schedule's blocks** (owner, 2026-11-29: "Also add a travel day
+  after each series away from home"; "When there are a few days and a different city between events in my schedule,
+  make sure there is a gap and put the first day/travel day/summary on the left side"; `utils/trip-runs.js`
+  `homeTravelDays`, `tripBreaks`, `trip-runs.test.mjs`). An upcoming series (a trip's rule: one place within 40 miles,
+  no gap over a week) more than 100 miles (`AWAY_MILES`) from the player's first location, with no Travel Day after it
+  before the next series, gets a REAL Travel Day the day after its last event, added by My Schedule for an account
+  (`autoTravel`), once per series per device (`localStorage.autoTravelDays`, so one removed stays removed), with a
+  toast. A day of events more than 40 miles from the day of events before, two days or more later, starts a block
+  (`data-trip-break`): 5r above it, and in My Schedule's two columns its row starts on the left; the Personal days just
+  before it that are nearer to it (a Travel Day out, with its trip card) go with it.
 - **Venue map**: an event card's venue strip (not online or Personal) opens `VenueMapSheet.jsx`, a
   map of the room. The provider is chosen per platform in `utils/venue-map/providers.js`: Google on
   Android, else MapKit JS, else OpenStreetMap. Each key's env is unset until the owner sets it up;
