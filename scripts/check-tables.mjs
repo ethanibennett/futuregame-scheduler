@@ -218,7 +218,7 @@ async function otherGame(ava, bo, game, label) {
     let moved = false;
     for (const [who, p] of [['Bo', bo], ['Ava', ava]]) {
       const text = await bar(p);
-      if (/Tap your cards to throw/.test(text)) {
+      if (/Tap your cards to discard/.test(text)) {
         const key = who === 'Bo' ? 'bo' : 'ava';
         if (!threw[key]) {
           const card = p.locator('.card-tap').first();

@@ -46,7 +46,7 @@ function DrillBar({ drill, game, thrown, busy, onAct }) {
     const n = thrown.size;
     return (
       <div className="hs-view rd-bar snap-place">
-        <div className="hs-t hs-sm rd-status" style={T(2)}>{note ? note + '. ' : ''}Tap your cards to throw</div>
+        <div className="hs-t hs-sm rd-status" style={T(2)}>{note ? note + '. ' : ''}Tap your cards to discard</div>
         <button type="button" className="hs-btn rd-primary" disabled={busy} onClick={() => onAct(encodeDiscard([...thrown]))}>
           <span className="hs-t" style={T(3)}>{n === 0 ? 'Stand pat' : `Draw ${n}`}</span>
         </button>

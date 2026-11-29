@@ -152,7 +152,7 @@ test('inside a band of several there is no rank to give, and it says so with no 
   assert.equal(v.headline, 'Not rankable');
   assert.match(v.detail, /2 of 3/);
   assert.doesNotMatch(v.headline + v.detail, /−/);
-  assert.deepEqual(v.band, ['Throw Jc']);
+  assert.deepEqual(v.band, ['Discard Jc']);
 });
 
 test('outside the band it reports the loss; alone at the top it says best', () => {
@@ -192,7 +192,7 @@ test('which tool answered is named', () => {
 test('discards read as words', () => {
   assert.equal(discardWords('d:'), 'Stand pat');
   assert.equal(discardWords('d0'), 'Stand pat');
-  assert.equal(discardWords('d:7c9sJc'), 'Throw 7c 9s Jc');
+  assert.equal(discardWords('d:7c9sJc'), 'Discard 7c 9s Jc');
 });
 
 console.log(`replayer-drill: ${passed} passed`);

@@ -150,7 +150,7 @@ test('triple draw: each draws in turn after the betting, the hero sees his own n
   assert.deepEqual(timeoutMove(s), { action: 'draw', discard: [] }, 'a draw timed out stands pat');
   assert.equal(act(s, 0, { action: 'draw', discard: [] }).error, 'It is not your draw');
   assert.equal(act(s, 1, { action: 'check' }).error, 'Draw or stand pat');
-  assert.equal(act(s, 1, { action: 'draw', discard: ['Ah'] }).error, 'Throw cards from your hand');
+  assert.equal(act(s, 1, { action: 'draw', discard: ['Ah'] }).error, 'Discard cards from your hand');
   const thrown = s.holes[1].slice(0, 2);
   assert.ok(act(s, 1, { action: 'draw', discard: thrown }).ok);
   const got = s.holes[1].slice(-2);

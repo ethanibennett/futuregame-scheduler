@@ -1391,17 +1391,33 @@ function App() {
   // Plain fetch, not guardedFetch: that one signs the user out on 401 OR 403, and a 403 here just
   // means this account is not on the server's admin list.
   const adminEditTournament = useCallback(async (tournamentId, fields) => {
-    const res = await fetch(`${API_URL}/tournaments/${tournamentId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(fields),
-    });
-    if (!res.ok) {
-      const e = await res.json().catch(() => ({}));
+    /* A deploy restarts futurega.me, and for a while Render answers in the app's place (owner, 2026-11-29: "failed to
+       save why": an edit saved at 16:27, as a push went live, read only "Failed to save"). The PUT sets the same
+       fields again, so an answer that is not the app's own (no answer, or a 5xx or 429 that is not the app's JSON) is
+       asked again, for up to a minute, while the button reads Saving. */
+    const appAnswered = (r) => /application\/json/i.test(r.headers.get('content-type') || '');
+    const deadline = Date.now() + 60000;
+    let res = null;
+    for (let wait = 1500; ; wait = Math.min(Math.round(wait * 1.5), 8000)) {
+      try {
+        res = await fetch(`${API_URL}/tournaments/${tournamentId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(fields),
+        });
+        if (res.ok || appAnswered(res) || !(res.status >= 500 || res.status === 429)) break;
+      } catch (e) { res = null; }
+      if (Date.now() + wait > deadline) break;
+      await new Promise(r => setTimeout(r, wait));
+    }
+    if (!res || !res.ok) {
+      const e = res ? await res.json().catch(() => ({})) : {};
       // Carry the server's per-field detail through. Throwing only `.message` is what forced the
       // editor into a single alert() — the 400/409 bodies name the offending fields.
-      const err = new Error(e.error || 'Failed to save');
-      err.status = res.status;
+      const err = new Error(e.error || (!res ? 'Not saved: futurega.me didn’t answer. Check the connection and save again.'
+        : res.status >= 500 || res.status === 429 ? 'Not saved: futurega.me is restarting. Save again in a minute.'
+        : `Not saved (the server answered ${res.status})`));
+      err.status = res ? res.status : 0;
       err.fields = Array.isArray(e.fields) ? e.fields : [];
       err.fieldErrors = e.fieldErrors && typeof e.fieldErrors === 'object' ? e.fieldErrors : {};
       throw err;

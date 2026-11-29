@@ -248,7 +248,7 @@ export function heroActionIndexForStreet(state, heroSeat, street) {
 export function discardWords(action) {
   const a = String(action || '');
   if (a === 'd:' || a === 'd0') return 'Stand pat';
-  if (a.startsWith('d:')) return 'Throw ' + cardsOf(a.slice(2)).join(' ');
+  if (a.startsWith('d:')) return 'Discard ' + cardsOf(a.slice(2)).join(' ');
   return a;
 }
 

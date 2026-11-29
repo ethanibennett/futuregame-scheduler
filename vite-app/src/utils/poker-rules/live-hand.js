@@ -243,7 +243,7 @@ export function act(state, seat, move, opts = {}) {
     if (nextDrawer(state) !== seat) return { error: 'It is not your draw' };
     const hand = state.holes[seat];
     const thrown = Array.isArray(m.discard) ? m.discard.map(String) : [];
-    if (new Set(thrown).size !== thrown.length || !thrown.every((c) => hand.includes(c))) return { error: 'Throw cards from your hand' };
+    if (new Set(thrown).size !== thrown.length || !thrown.every((c) => hand.includes(c))) return { error: 'Discard cards from your hand' };
     const fresh = dealCards(state, thrown.length, opts.reshuffle);
     const out = thrown.slice(0, fresh.length);   // only if the deck itself ran short: keep the rest
     state.holes[seat] = hand.filter((c) => !out.includes(c)).concat(fresh);

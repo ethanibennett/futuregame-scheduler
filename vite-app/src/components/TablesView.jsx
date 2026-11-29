@@ -186,7 +186,7 @@ function TableBar({ view, busy, onAct, onPost, left, levelLeft, chat, thrown }) 
     const n = thrown ? thrown.size : 0;
     return (
       <div className="hs-view rd-bar tb-bar snap-place">
-        <div className="hs-t hs-sm rd-status" style={T(2)}>{`Tap your cards to throw${clock}`}</div>
+        <div className="hs-t hs-sm rd-status" style={T(2)}>{`Tap your cards to discard${clock}`}</div>
         <div className="hs-cols3" style={{ '--hs-n': 2 }}>
           <button type="button" className="hs-btn rd-primary" disabled={busy} onClick={() => onAct({ action: 'draw', discard: [...(thrown || [])] })}>
             <span className="hs-t" style={T(3)}>{n === 0 ? 'Stand pat' : `Draw ${n}`}</span>
