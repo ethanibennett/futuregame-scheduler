@@ -69,11 +69,9 @@ export function tripBreaks(dayList, { coordsOf, isOnline = () => false }) {
    than that day (on a one-day series it is the way there). Online events and Personal days are in no series.
    Returns [{ date, key, place }]: key names the series, so it is added once. */
 export const AWAY_MILES = 100;
-export function homeTravelDays(sorted, { home, todayIso, dateOf, placeOf, coordsOf, isOnline = () => false }) {
-  const from = placedAt(home);
-  if (!from) return [];
-  const list = (sorted || []).filter(Boolean);
-  const travel = list.filter(isTravelDay).map(dateOf).filter(Boolean);
+// The series in a schedule: runs of saved events in one place (within TRIP_RADIUS_MILES of the run's first placed event)
+// with no gap over TRIP_GAP_DAYS; online events and Personal days are in none. [{ first, last, at, place, events }].
+function staysOf(list, { dateOf, placeOf, coordsOf, isOnline }) {
   const stays = [];
   let cur = null;
   for (const e of list) {
@@ -82,10 +80,19 @@ export function homeTravelDays(sorted, { home, todayIso, dateOf, placeOf, coords
     if (!d) continue;
     const at = placedAt(coordsOf(e));
     if (cur && (days(cur.last, d) > TRIP_GAP_DAYS || (cur.at && at && miles(cur.at, at) > TRIP_RADIUS_MILES))) { stays.push(cur); cur = null; }
-    if (!cur) cur = { first: d, last: d, at, place: placeOf(e) };
-    else { if (d > cur.last) cur.last = d; if (!cur.at && at) cur.at = at; }
+    if (!cur) cur = { first: d, last: d, at, place: placeOf(e), events: [e] };
+    else { if (d > cur.last) cur.last = d; if (!cur.at && at) cur.at = at; cur.events.push(e); }
   }
   if (cur) stays.push(cur);
+  return stays;
+}
+
+export function homeTravelDays(sorted, { home, todayIso, dateOf, placeOf, coordsOf, isOnline = () => false }) {
+  const from = placedAt(home);
+  if (!from) return [];
+  const list = (sorted || []).filter(Boolean);
+  const travel = list.filter(isTravelDay).map(dateOf).filter(Boolean);
+  const stays = staysOf(list, { dateOf, placeOf, coordsOf, isOnline });
   const out = [];
   stays.forEach((s, i) => {
     if (!s.at || miles(from, s.at) <= AWAY_MILES || s.last < todayIso) return;
@@ -99,7 +106,12 @@ export function homeTravelDays(sorted, { home, todayIso, dateOf, placeOf, coords
   return out;
 }
 
-export function tripRuns(sorted, todayISO, { dateOf, placeOf, coordsOf = () => null, isOnline = () => false }) {
+/* `home` (the player's location, optional): an upcoming series more than AWAY_MILES from it that no Travel Day opens
+   still has a trip, whose card stands above its first event (owner, 2026-11-29: the Florida trip's summary belongs where
+   the trip starts); it runs to a Travel Day within a week of its last event, as any trip does. The map is keyed by the
+   row the card stands above (the Travel Day's id, else the first event's), and each trip's `key` names it for its
+   stored lodging and travel figures ('e' and the event's id for one with no Travel Day). */
+export function tripRuns(sorted, todayISO, { dateOf, placeOf, coordsOf = () => null, isOnline = () => false, home = null }) {
   const out = new Map();
   const list = (sorted || []).filter(Boolean);
   const isTravel = (t) => t.venue === 'Personal' && /travel/i.test(t.event_name || '');
@@ -128,6 +140,9 @@ export function tripRuns(sorted, todayISO, { dateOf, placeOf, coordsOf = () => n
       last = d;
     }
     if (!events.length) continue;
+    // A Travel Day opens the trip that starts within a week of it, never the next events a month on (owner,
+    // 2026-11-29: "this summary is in the wrong place": the Travel Day home on Dec 18 opened a Florida trip in January).
+    if (days(start, dateOf(events[0])) > TRIP_GAP_DAYS) continue;
     if (homeward.has(t.id) && events.filter((e) => !e.is_restart).length < 2) continue;
     // The Travel Day that follows within a week is the way home (or on): the trip runs to it.
     const end = home && home >= last && days(last, home) <= TRIP_GAP_DAYS ? home : last;
@@ -135,7 +150,21 @@ export function tripRuns(sorted, todayISO, { dateOf, placeOf, coordsOf = () => n
     if (past) continue;
     const rooms = [...new Set(events.map(placeOf).filter(Boolean))];
     const nights = Math.max(1, end === last ? days(start, end) + 1 : days(start, end));
-    out.set(t.id, { travelDay: t, events, start, end, nights, room, rooms, homeDay: end === last ? null : end });
+    out.set(t.id, { key: t.id, travelDay: t, events, start, end, nights, room, rooms, homeDay: end === last ? null : end });
+  }
+  const from = placedAt(home);
+  if (!from) return out;
+  const covered = new Set();
+  for (const tr of out.values()) for (const e of tr.events) covered.add(e);
+  const travel = list.filter(isTravel).map((t) => dateOf(t)).filter(Boolean);
+  for (const s of staysOf(list, { dateOf, placeOf, coordsOf, isOnline })) {
+    if (!s.at || miles(from, s.at) <= AWAY_MILES || s.first < todayISO || s.events.some((e) => covered.has(e))) continue;
+    const homeDay = travel.find((d) => (d > s.last || (d === s.last && s.first < s.last)) && days(s.last, d) <= TRIP_GAP_DAYS) || null;
+    const end = homeDay || s.last;
+    const nights = Math.max(1, homeDay ? days(s.first, end) : days(s.first, end) + 1);
+    const rooms = [...new Set(s.events.map(placeOf).filter(Boolean))];
+    const first = s.events[0];
+    out.set(first.id, { key: `e${first.id}`, travelDay: null, events: s.events, start: s.first, end, nights, room: s.place, rooms, homeDay });
   }
   return out;
 }

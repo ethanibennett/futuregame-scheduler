@@ -68,7 +68,7 @@ import { backerTokenFromPath } from './utils/backer-page.js';
 import SkeletonDashboard from './components/SkeletonDashboard.jsx';
 import SkeletonSchedule from './components/SkeletonSchedule.jsx';
 import RealNamePrompt from './components/RealNamePrompt.jsx';
-import { hasOnboarded, markOnboarded, clearOnboarded, readLocalLocation, readLocalFilters, migrateLiveOnlyDefaults, pushServerLocation } from './utils/location-prefs.js';
+import { hasOnboarded, markOnboarded, clearOnboarded, readLocalLocation, readLocalFilters, migrateLiveOnlyDefaults, pushServerLocation, LOCATION_EVENT } from './utils/location-prefs.js';
 import { fetchServerOnboarding, adoptServerOnboarding, pushServerOnboarding, wizardSubset } from './utils/onboarding.js';
 import NotificationsPanel from './components/NotificationsPanel.jsx';
 import SwapModal from './components/SwapModal.jsx';
@@ -360,8 +360,20 @@ function App() {
 
   const [tournaments, setTournaments] = useState([]);
   // Header subtitle — the months the loaded feed actually spans, so it tracks
-  // the window instead of naming a season that goes stale.
-  const seasonLabel = useMemo(() => formatSeasonLabel(tournaments), [tournaments]);
+  // the window instead of naming a season that goes stale. The events near the player's location, as the Schedule
+  // shows them (owner, 2026-11-29: "Why does this say dec 2027?": the whole world's feed reached a Unibet stop in
+  // Aix-en-Provence that December); with no location, or nothing near it, the whole feed.
+  const [locTick, setLocTick] = useState(0);
+  useEffect(() => {
+    const on = () => setLocTick((n) => n + 1);
+    window.addEventListener(LOCATION_EVENT, on);
+    return () => window.removeEventListener(LOCATION_EVENT, on);
+  }, []);
+  const seasonLabel = useMemo(() => {
+    const loc = readLocalLocation();
+    const near = loc && (loc.userLocation || loc.locationRegion) ? tournaments.filter((t) => matchesLocation(t, loc)) : tournaments;
+    return formatSeasonLabel(near.length ? near : tournaments);
+  }, [tournaments, locTick]);
   const [mySchedule, setMySchedule] = useState([]);
   // A guest's saved events stay on this device (owner, 2026-11-10): every guest token is the same
   // id 0, so a list on the server would be every guest's at once. Ids only; the rows come from the

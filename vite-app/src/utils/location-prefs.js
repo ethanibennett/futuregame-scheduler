@@ -52,7 +52,10 @@ export function writeLocalLocation(loc) {
     // A private window with storage blocked still gets a working filter for
     // this session; it just will not survive the reload.
   }
+  // The header's months follow the location (App.jsx seasonLabel, 2026-11-29).
+  try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOCATION_EVENT)); } catch (e) { /* no window */ }
 }
+export const LOCATION_EVENT = 'fg-location';
 
 /* Pull the account's copy. Returns undefined when there is nothing to say —
  * no token, a guest, or the request failed — so the caller can tell "the

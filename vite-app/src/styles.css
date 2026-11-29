@@ -17925,8 +17925,13 @@
     /* The day beside it in that row takes the same 4r, so the two start on one line (owner, 2026-11-29: "Why are these
        not on the same datum"; the gap was on the left day only). Not a day of two cards or more, which takes a row of its
        own, nor another block's first day. */
-    :root:not([data-theme^="swiss"]) .dk-mine-block.is-two-col:has(.sched-days > [data-date-group] > :nth-child(3)) .sched-days > [data-date-group][data-trip-break]:not(:has(> :nth-child(3))) + [data-date-group]:not([data-trip-break]):not(:has(> :nth-child(3))) {
+    :root:not([data-theme^="swiss"]) .dk-mine-block.is-two-col:has(.sched-days > [data-date-group] > :nth-child(3)) .sched-days > [data-date-group][data-trip-break]:not([data-trip-solo]):not(:has(> :nth-child(3))) + [data-date-group]:not([data-trip-break]):not(:has(> :nth-child(3))) {
       margin-top: calc(var(--subrow) * 4);
+    }
+    /* A trip's summary on a day with no event (a Travel Day alone): the trip's first event starts the next row, on the
+       left, not beside the summary (owner, 2026-11-29). */
+    :root:not([data-theme^="swiss"]) .dk-mine-block.is-two-col:has(.sched-days > [data-date-group] > :nth-child(3)) .sched-days > [data-date-group][data-trip-solo] + [data-date-group] {
+      grid-column-start: 1;
     }
     /* Overlaps (UX pick 21): a 3r amber line under the card's name, the plan as a pill at its right (whole
        g, label centred); and one 3r summary under My Schedule's header. */

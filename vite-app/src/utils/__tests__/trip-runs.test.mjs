@@ -139,3 +139,27 @@ test('each away series gets its own; past series and no home get none', () => {
   // The key names the series, so it is added once.
   assert.equal(homeTravelDays(list, hopts)[0].key, '2026-12-11|2026-12-14|Orleans');
 });
+
+// Where a trip's summary stands (owner, 2026-11-29: "this summary is in the wrong place").
+test('a Travel Day a month before the events opens no trip; a Travel Day home is not a trip to the next series', () => {
+  const list = [travel(1, '2026-12-10'), ev(2, '2026-12-11', 'Orleans'), ev(3, '2026-12-17', 'Wynn'), travel(4, '2026-12-18'),
+    ev(5, '2027-01-17', 'Seminole'), ev(6, '2027-01-18', 'Seminole')];
+  const trips = tripRuns(list, '2026-11-29', opts);
+  assert.equal(trips.get(1).end, '2026-12-18', 'Vegas runs to the Travel Day home');
+  assert.equal(trips.has(4), false, 'the Dec 18 Travel Day does not open the January series');
+});
+
+test('an away series with no Travel Day before it has its trip above its first event', () => {
+  const list = [travel(1, '2026-12-10'), ev(2, '2026-12-11', 'Orleans'), travel(4, '2026-12-18'),
+    ev(5, '2027-01-17', 'Seminole'), ev(6, '2027-01-24', 'Seminole'), travel(7, '2027-01-26'), ev(8, '2027-02-02', 'Parx')];
+  const trips = tripRuns(list, '2026-11-29', { ...opts, home: PHL });
+  const fl = trips.get(5);
+  assert.ok(fl, 'keyed by the first event');
+  assert.equal(fl.key, 'e5');
+  assert.deepEqual(fl.events.map((e) => e.id), [5, 6]);
+  assert.equal(fl.end, '2027-01-26', 'to the Travel Day home');
+  assert.equal(fl.nights, 9);
+  assert.equal(trips.get(1).key, 1, 'a Travel Day trip keeps its own key');
+  assert.equal(trips.has(8), false, 'home is no trip');
+  assert.equal(tripRuns(list, '2026-11-29', opts).has(5), false, 'with no home, none');
+});

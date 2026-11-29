@@ -636,8 +636,12 @@ export default function ScheduleView({
             const past = group.date < todayISO;
             const needsRef = gi === anchorIdx;
             return (
+              /* A day with a trip's summary starts a block too, and when it holds no event (a Travel Day alone) the trip's
+                 first event starts the next row (owner, 2026-11-29: "If there's no event on the travel day, put the first
+                 event of the trip on the next line, not beside the summary"). */
               <div key={group.date} ref={needsRef ? todayRef : null} data-today-scroll={needsRef ? 'true' : undefined} data-date-group={group.date}
-                data-trip-break={gi > 0 && tripBreakDays.has(group.date) ? '' : undefined}>
+                data-trip-break={gi > 0 && (tripBreakDays.has(group.date) || group.events.some(e => trips.has(e.t.id))) ? '' : undefined}
+                data-trip-solo={group.events.some(e => trips.has(e.t.id)) && !group.events.some(e => e.t.venue !== 'Personal') ? '' : undefined}>
                 <DateBreak date={group.date} top={schedDateTop} isToday={isGroupToday}
                   onPillClick={(e) => { e.stopPropagation(); scrollDayToTop(e.currentTarget.closest('[data-date-group]')); }} />
                 {group.events.map(({ t, globalIdx: gIdx }) => {
