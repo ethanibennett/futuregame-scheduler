@@ -4469,6 +4469,11 @@
       grid-template-columns: repeat(9, minmax(0, 1fr));
       grid-template-columns: repeat(9, round(down, 100% / 9, var(--gu)));
     }
+    /* On desktop the cards stop at 13 whole-g columns, short of the pane's edge, so a field over them is their width,
+       not the pane's (owner, 2026-11-29: "this box should not be so much wider than the cards on desktop"): the same
+       columns, measured from the same block. Where round() is unsupported the grid fills the block and so does the field. */
+    :root.dk-on .replayer-entry-view .replayer-field:has(~ .card-picker-grid) { max-width: calc(round(down, 100% / 13, var(--gu)) * 13); }
+    :root.dk-on .replayer-entry-view .replayer-field:has(~ .card-picker-grid.is-short-deck) { max-width: calc(round(down, 100% / 9, var(--gu)) * 9); }
     /* On the phone the ranks fill the block's whole width, edge to edge with the rows above (owner, 2026-11-23: "scale up
        the cards to the full width of the box above it on mobile"): a 13th of it each (a 9th in Short Deck), and each
        card's row whole r, the first r that holds the 5:7 face at that width. The grid is its cards' container, so 100cqw
