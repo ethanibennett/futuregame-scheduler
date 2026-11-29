@@ -1589,17 +1589,37 @@ function App() {
     } catch { setError('Failed to update anchor status'); }
   }, [token, isGuest, toast]);
 
-  const setPlannedEntries = useCallback(async (tournamentId, plannedEntries) => {
+  /* Max Entries moves on the tap (owner, 2026-11-28: "I'm not able to change the number of entries on mobile"). The
+     figure used to wait for the server's write (the whole database saved) and a fresh My Schedule, a second or more on
+     a phone, and a tap meanwhile sent the figure still showing, so + + + ended on 2. Now the figure is set here at once;
+     an event's taps are sent when they stop (300 ms), only the last, or at once when the page is hidden; a refusal puts
+     the server's figure back. */
+  const plannedSends = useRef(new Map());
+  const sendPlanned = useCallback((id, flush = false) => {
+    const p = plannedSends.current.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    plannedSends.current.delete(id);
+    fetch(`${API_URL}/schedule/${id}/entries`, {
+      method: 'PUT', keepalive: flush,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plannedEntries: p.value })
+    }).then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); })
+      .catch(() => { setError('Failed to update planned entries'); fetchMySchedule(); });
+  }, [token]);
+  const setPlannedEntries = useCallback((tournamentId, plannedEntries) => {
     if (isGuest) { toast.info(GUEST_PLAN_NOTE); return; }
-    try {
-      await fetch(`${API_URL}/schedule/${tournamentId}/entries`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plannedEntries })
-      });
-      fetchMySchedule();
-    } catch { setError('Failed to update planned entries'); }
-  }, [token, isGuest, toast]);
+    const id = Number(tournamentId);
+    setMySchedule(prev => prev.map(t => (Number(t.id) === id ? { ...t, planned_entries: plannedEntries } : t)));
+    const was = plannedSends.current.get(id);
+    if (was) clearTimeout(was.timer);
+    plannedSends.current.set(id, { value: plannedEntries, timer: setTimeout(() => sendPlanned(id), 300) });
+  }, [isGuest, toast, sendPlanned]);
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === 'hidden') [...plannedSends.current.keys()].forEach(id => sendPlanned(id, true)); };
+    document.addEventListener('visibilitychange', flush);
+    return () => { document.removeEventListener('visibilitychange', flush); [...plannedSends.current.keys()].forEach(id => sendPlanned(id, true)); };
+  }, [sendPlanned]);
 
   // ── Pull-to-refresh ──
   const contentAreaRef = useRef(null);
