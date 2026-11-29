@@ -169,6 +169,20 @@ async function test(name, fn) {
     }
   });
 
+  // The bot reaches only the player (2026-11-29): each name opens the player's chat with that backer, and the noon DM
+  // says who the morning's email or push reached (lib/settle-reminders.js).
+  await test('names link to each backer\'s Discord profile, and the noon DM says who was emailed', () => {
+    const ids = { 'Sam Okafor': '111111111111111111' };
+    const idOf = (b) => ids[b.name] || null;
+    assert.strictEqual(ds.reminderText(backers, { idOf }),
+      '**Settling today at noon ET:**\n• You pay [Sam Okafor](https://discord.com/users/111111111111111111) $7,349\n• Dan Whitcombe pays you $499');
+    const noon = [{ name: 'Sam Okafor', dueCents: 734890 }, { name: 'Dan Whitcombe', dueCents: -49925 }];
+    assert.strictEqual(ds.noonPlayerText(noon, [], { idOf, emailed: ['Dan Whitcombe'] }),
+      '**A gentle reminder: it is settling day.**\n• You pay [Sam Okafor](https://discord.com/users/111111111111111111) $7,349\n• Dan Whitcombe pays you $499\n' +
+      'Reminded this morning by email or push: Dan Whitcombe.');
+    assert.match(ds.noonPlayerText(noon, []), /No backer has a Discord id on file, so only you were reminded\.$/, 'nobody reached reads as before');
+  });
+
   stub.close();
   console.log(`\ndiscord-settle.test.js - ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

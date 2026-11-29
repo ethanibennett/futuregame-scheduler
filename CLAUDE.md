@@ -613,6 +613,16 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   Sunday, scheduled at 12:00 ET beside the 09:00 DM (wired 2026-11-10: until then it never ran).
   `…/discord-settle/test?noon=1` sends what everyone would get to the player only.
   Test: `npm run test:discord-settle`.
+  **The backers hear by email and push, not Discord** (owner, 2026-11-29: "I don't want anyone to have to join a new
+  server"; Discord lets a bot DM only people who share a server with it, and an app can never message as the player):
+  `lib/settle-reminders.js`, Sunday 09:00 ET, each backer not at $0 gets one email (where they take email, the weekly
+  digest's rule) in the noon DM's words with their page's link, and a push where they turned it on; once per backer
+  per Sunday (`settle_reminders`); scheduled from `lib/feature-mounts.js` under backer delivery's gate (boot logs
+  `[backers] settling-day email and push are ON|OFF`). The player's DMs name each backer as a link to their Discord
+  profile when the id is on file (one tap to message them from the player's own account), and the noon DM says who the
+  morning reached. The player adds the bot to their own account (Installation: User Install, then Add to My Apps), so
+  no server is needed. Admin's "Settling-day reminders" (`DiscordTest.jsx`): the two Discord tests and a preview of
+  who gets what (`GET /api/admin/settle-reminders/preview`, owner). Test: `npm run test:settle-reminders` (ports 4760-4769).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on
     (default: on when `RENDER` is set; `BACKER_DELIVERY=1|0` overrides; a typo is off). This box has
