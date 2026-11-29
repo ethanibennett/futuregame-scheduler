@@ -61,6 +61,19 @@ export function applySuperThrow(cards, pick) {
   return { hero: kept.join('') + door, heroThrown: pick.join('') };
 }
 
+/** Whether the hero has chosen the discard (owner, 2026-11-29: "Don't pre-dim discards, let the user choose them"): the
+ *  split above only holds a place for it, so the discard screen marks no card until it has been chosen there (its
+ *  Continue writes the pick as `cards.heroThrowPicked`; a new deal re-split under it no longer matches), or the hand goes
+ *  past 3rd street (a hand saved before that mark, or read from a link, which does not carry it). */
+export function superThrowChosen(hand) {
+  const st = (hand && hand.streets) || [];
+  const c = (st[0] && st[0].cards) || {};
+  const t = known(c.heroThrown);
+  if (t.length !== SUPER_THROW) return false;
+  if (typeof c.heroThrowPicked === 'string') return known(c.heroThrowPicked).join('') === t.join('');
+  return st.slice(1).some((s) => s && (((s.actions || []).length > 0) || known(s.cards && s.cards.hero).length > 0));
+}
+
 /** Whether the hero has a throw to record: in the hand at the end of 3rd street, with all five cards known. */
 export function superThrowAsked(hand, heroFolded) {
   if (!hand || !hand.superStud || heroFolded) return false;

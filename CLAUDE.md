@@ -155,7 +155,9 @@ sessions opened here own scheduler work.
   `hand.superStud`; 3rd street's `cards.hero` stays two down and the door, as in every stud hand, so scoring, the felt's
   awards and the readers of a stud hand are unchanged, and the hero's throw is `cards.heroThrown` beside it (an opponent's
   is never seen). The entry asks the five on 3rd Street ("Four down, one up", typed into `cards.heroSuper`) and the throw on
-  its own screen after 3rd street's betting ("Super: the throw", `super_throw`). The felt holds four down and the door
+  its own screen after 3rd street's betting ("Super: the discard", `super_throw`; owner, 2026-11-29: "Don't pre-dim
+  discards, let the user choose them. Also say "discard" instead of "throw"": no card marked until chosen there,
+  `superThrowChosen`, its Continue writing `cards.heroThrowPicked`). The felt holds four down and the door
   through 3rd street (`superThirdOnFelt`, CardRow's `studDown`), dims the two thrown as its betting closes and fades them
   as 4th is dealt (`cardsAway`, as a draw's throw); the hero's throw joins Dead cards from 4th. Links: `*S` and a `q` token
   on 3rd street, which an older decoder drops. The pill and the title say "Super Stud Hi". Not exported (PokerStars has

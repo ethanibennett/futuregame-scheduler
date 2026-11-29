@@ -91,8 +91,8 @@ const TRUTH = {
   // Three aces leave K-T-5, a bust; the opponent's nines leave K-Q-A, 21.
   'Omajack': { plan: { hero: 'AsAdKhTc5c', opp: '9h9cKdQsAc', boards: [['Ah7d2c', '9s', '4c']], expect: 'split' } },
 };
-/* Super (owner, 2026-11-28): four down and the door; the throw is chosen on its own screen (the deal's last two down cards
-   picked until changed, so this throws the first two). Each throws the cards that would win the pot if they still played:
+/* Super (owner, 2026-11-28): four down and the door; the discard is chosen on its own screen, nothing marked until it is
+   (2026-11-29), and this discards the first two. Each throws the cards that would win the pot if they still played:
    kept, hero's aces make two pair over the kings, and the ace and deuce a wheel. */
 const SUPER_HI = { hero: ['AhAd2c2d', '7s', '3d', '4c', '9h', 'Jc'], throw: 'AhAd', opp: ['KhKc', 'Qs', '5c', '8d', 'Td', '6s'], expect: 'opp' };
 const SUPER_RAZZ = { hero: ['Ah2hKcQc', '3d', '4c', '5s', '9d', 'Jc'], throw: 'Ah2h', opp: ['6c7d', '2c', '3s', '8h', 'Kh', 'Qh'], expect: 'opp' };
@@ -314,10 +314,15 @@ async function runRow(browser, row) {
         doorDone = true;
         continue;
       }
-      if (screen.section === 'Super: the throw') {
-        // Unmark what is not to be thrown first: a third pick is refused while two are marked.
+      if (screen.section === 'Super: the discard') {
         const want = new Set(cards(plan.throw));
         const throwCards = p.locator('.gto-dce-hand button.gto-discard-card');
+        // Nothing marked on arrival, and no going on until two are (owner, 2026-11-29: "Don't pre-dim discards, let the
+        // user choose them").
+        const marked = await p.locator('.gto-dce-hand button.gto-discard-card[aria-pressed="true"]').count();
+        if (marked) problem(`the discard screen opened with ${marked} card(s) already marked`);
+        if (await primary('Continue').isEnabled().catch(() => false)) problem('Continue was open on the discard screen before two were picked');
+        // Unmark what is not to be thrown first: a third pick is refused while two are marked.
         for (const pass of [true, false]) {
           for (const b of await throwCards.all()) {
             const c = await b.locator('img').getAttribute('alt');

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SUPER_THROW, SUPER_DOWN, SUPER_THROWN_IDX, SUPER_DOWN_IDX, superDealText, splitSuperDeal, superDowns, applySuperThrow,
-  superThrowAsked, superThirdOnFelt, superName,
+  superThrowAsked, superThrowChosen, superThirdOnFelt, superName,
 } from '../super-stud.js';
 import { evaluateShowdown, parseCardNotation as P } from '../poker-engine.js';
 
@@ -45,6 +45,23 @@ test('the entry field and the throw screen read the deal back', () => {
   assert.equal(superThrowAsked({ superStud: true, streets: [{ cards: { hero: '2c2d7s', heroThrown: 'AhAd' } }] }, true), false, 'a folded hero throws nothing');
   assert.equal(superThrowAsked({ superStud: true, streets: [{ cards: { hero: '', heroThrown: '' } }] }, false), false, 'unknown cards: nothing to ask');
   assert.equal(superThrowAsked({ streets: [{ cards: { hero: '2c2d7s', heroThrown: 'AhAd' } }] }, false), false);
+});
+
+test('the discard screen marks nothing until the discard is chosen', () => {
+  // Owner, 2026-11-29: "Don't pre-dim discards, let the user choose them". The split's placeholder is not a choice.
+  const st0 = (cards) => ({ superStud: true, streets: [{ cards }, { cards: {}, actions: [] }] });
+  const split = splitSuperDeal(C('AhAd2c2d7s'), {});
+  assert.equal(superThrowChosen(st0(split)), false, 'a fresh deal: nothing chosen');
+  // Chosen on the screen (its Continue writes the pick beside the throw).
+  const picked = { ...applySuperThrow(split, ['Ah', 'Ad']), heroThrowPicked: 'AhAd' };
+  assert.equal(superThrowChosen(st0(picked)), true);
+  // The same five entered again keep it; other cards split afresh under the old pick, which no longer matches.
+  assert.equal(superThrowChosen(st0({ ...picked, ...splitSuperDeal(C('AhAd2c2d7s'), picked) })), true);
+  assert.equal(superThrowChosen(st0({ ...picked, ...splitSuperDeal(C('AhKd2c3d7s'), picked) })), false);
+  // A hand from before the mark, or from a link (which does not carry it): chosen once it goes past 3rd street.
+  const past = { superStud: true, streets: [{ cards: { hero: '2c2d7s', heroThrown: 'AhAd' } }, { cards: { hero: '9h' }, actions: [] }] };
+  assert.equal(superThrowChosen(past), true);
+  assert.equal(superThrowChosen({ superStud: true, streets: [{ cards: { hero: '', heroThrown: '' } }] }), false, 'no cards: nothing chosen');
 });
 
 test('on the felt, 3rd street holds four down and the door before the throw', () => {

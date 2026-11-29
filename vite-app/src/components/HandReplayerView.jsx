@@ -26,7 +26,7 @@ import { STRUCTURE_GAME_MAP, DEFAULT_STRUCTURE, variantName, buildCatalog, build
 import { Palette, GuessCard } from './VariantPicker.jsx';
 import { VariantWheels } from './VariantWheels.jsx';
 import { buildDrawStudySpot } from '../utils/draw-study-spot';
-import { SUPER_DOWN, SUPER_THROWN_IDX, SUPER_DOWN_IDX, superDealText, splitSuperDeal, superDowns, applySuperThrow, superThrowAsked, superThirdOnFelt, superName } from '../utils/super-stud.js';
+import { SUPER_DOWN, SUPER_THROWN_IDX, SUPER_DOWN_IDX, superDealText, splitSuperDeal, superDowns, applySuperThrow, superThrowAsked, superThrowChosen, superThirdOnFelt, superName } from '../utils/super-stud.js';
 import { parseCardNotation, evaluateHand, evaluateShowdown, assignNeutralSuits, GAME_EVAL, gameEvalFor,
          bestHighFor, bestLow8For, bestLowA5Hand, bestLow27Hand, bestLowFor, bestBadugiHand, scoreHalves, halvesWinnersAmong, halvesHandName, oddChipToLo,
          computePotAwards, hiLoWinnersAmong, potLayerWinners, reconcileLayersToPot, studOddChipKey, studOddChipOrder,
@@ -5095,11 +5095,12 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
   }
 
   // ── STUD DEAL PHASE ──
-  // ── SUPER: THE THROW (owner, 2026-11-28: "discard is after 3rd street betting, before 4th is dealt") ──
+  // ── SUPER: THE DISCARD (owner, 2026-11-28: "discard is after 3rd street betting, before 4th is dealt") ──
   if (phase === 'super_throw') {
     const c0 = (hand.streets[0] && hand.streets[0].cards) || {};
     const downs = superDowns(c0);
-    const was = parseCardNotation(c0.heroThrown || '').filter(c => c.suit !== 'x').map(c => c.rank + c.suit);
+    // Nothing marked until the player has chosen (owner, 2026-11-29: "Don't pre-dim discards, let the user choose them").
+    const was = superThrowChosen(hand) ? parseCardNotation(c0.heroThrown || '').filter(c => c.suit !== 'x').map(c => c.rank + c.suit) : [];
     const pick = superPick || was;
     const throwN = SUPER_THROWN_IDX.length;
     const tapThrow = (card) => setSuperPick(p => {
@@ -5111,16 +5112,17 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
       <div className="gto-entry">
         <div className="gto-phase-card">
           <div className="replayer-section">
-            <div className="replayer-section-title">Super: the throw</div>
-            <div className="gto-entry-note">Everyone still in throws two down cards before 4th street.</div>
+            {/* "Discard", never "throw" (owner, 2026-11-29: "say "discard" instead of "throw""). */}
+            <div className="replayer-section-title">Super: the discard</div>
+            <div className="gto-entry-note">Everyone still in discards two down cards before 4th street.</div>
             <div className="gto-dce-hand">
-              <span className="gto-picker-label">Tap the two you threw</span>
+              <span className="gto-picker-label">Tap the two you discard</span>
               <div className="card-row gto-card-run">
                 {downs.map(card => {
                   const on = pick.includes(card);
                   return (
                     <button key={card} type="button" className="gto-discard-card" aria-pressed={on}
-                      aria-label={(on ? 'Keep ' : 'Throw ') + card} onClick={() => tapThrow(card)}>
+                      aria-label={(on ? 'Keep ' : 'Discard ') + card} onClick={() => tapThrow(card)}>
                       <img className={'card-img draw-selectable' + (on ? ' draw-discarded' : '')} src={cardFaceSrc(card)} alt={card} loading="eager" />
                     </button>
                   );
@@ -5133,7 +5135,7 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
           {footBar(<>
             <button className="btn btn-ghost btn-sm" onClick={() => { setSuperPick(null); setPhase('action'); }}>Back</button>
             <button className="btn btn-primary btn-sm" disabled={pick.length !== throwN} onClick={() => {
-              setHand(prev => ({ ...prev, streets: prev.streets.map((s, i) => i !== 0 ? s : { ...s, cards: { ...s.cards, ...applySuperThrow(s.cards, pick) } }) }));
+              setHand(prev => ({ ...prev, streets: prev.streets.map((s, i) => i !== 0 ? s : { ...s, cards: { ...s.cards, ...applySuperThrow(s.cards, pick), heroThrowPicked: pick.join('') } }) }));
               setSuperPick(null);
               setPhase('stud_deal');
             }}>Continue</button>
