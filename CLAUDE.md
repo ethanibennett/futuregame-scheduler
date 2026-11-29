@@ -145,7 +145,8 @@ sessions opened here own scheduler work.
   Action under Razz (`SWITCH_GAMES` in variant-wheels.js: on picks the Action Razz row, which stands at Razz's position; the
   palette and the quick picks still find it by name) and Super under any stud game (`superStud` in HandReplayerView, which
   Create makes `hand.superStud`; the button reads "Create Super Stud Hi Hand"; leaving the stud games turns it off). Hidden, a
-  row (its name and the switch, no note: owner, "No explanations needed") is folded to no height and faded out; picked, it
+  row (its name 1g left of the switch on the right edge, no note: owner, "No explanations needed", "move Action and super next
+  to their toggles") is folded to no height and faded out; picked, it
   opens to its 4r and fades in (`grid-template-rows` 0fr to 1fr), so
   Create moves down with it. Guards: `hands-wheels-switches` (controls), "hands wheels, switches on" (clipping).
 - **Super Stud** (owner, 2026-11-28: "discard is after 3rd street betting, before 4th is dealt, applies to any stud game";
@@ -282,7 +283,8 @@ sessions opened here own scheduler work.
   that is not the player's own or the board's, the bar on the screen, a latecomer dealt in on the big blind).
 - **Hands > Study** (owner, 2026-11-04: one training experience; `components/StudyHub.jsx`, `StudyHead.jsx`, `study-hub.css`):
   the Hands row is Replayer, Study, Scanner, and Study is one list of the solver tools: Practice (Play a hand, Hand trainer,
-  Quick spots, Three-way Razz), Look up (Watch the solver, Solve a spot, Price a draw, Pre-draw ranges). Each opens under the same header and
+  Quick spots, Three-way Razz), Look up (Price a draw, Pre-draw ranges; Watch the solver and Solve a spot are hidden for now, owner
+  2026-11-28/29, `HIDDEN_TOOLS`, the tools unchanged). Each opens under the same header and
   game pills, in player-facing wording (no blueprint, CFR, oracle or infoset on screen; a player's figures sit behind a
   disclosure). `GET /api/solver/availability` says which blueprints are on disk, by file alone, and Study hides the rest:
   a5td, stud8 and razz3 here and on Render.
