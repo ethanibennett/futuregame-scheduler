@@ -1279,9 +1279,9 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   shrink behind the box"; `foldAway` / `FOLD_STYLES` / `foldStyleOf` in `utils/replayer-card-moments.js`,
   `fold-styles.test.mjs` in `npm test`): Replayer settings › Animation › Fold Motion (`replayerFoldStyle`, a viewer
   preference). Kept (owner, 2026-11-28: "okay keep 1, 2, 3, 4, 5, 8, and 11"): Spin in, Behind the seat, Spread, Lift and
-  drop, Flicked, Thrown and Stud flip under; Pushed, Lobbed, Coin spin and Each their own are gone (a stored one reads as
-  Random). **Random is the default** ("default to a random one in all games but stud, add an option to turn them off
-  (which just makes everyone use #2)"): each fold one of the six that play in any game (`RANDOM_FOLDS`), fixed by the fold
+  drop, Thrown and Stud flip under; Pushed, Lobbed, Coin spin and Each their own are gone, and Flicked (owner, 2026-11-28:
+  "Disable the flick fold"); a stored one reads as Random. **Random is the default** ("default to a random one in all games but stud, add an option to turn them off
+  (which just makes everyone use #2)"): each fold one of the five that play in any game (`RANDOM_FOLDS`), fixed by the fold
   (`foldSeed`: hand, street, action, seat), so Back and an export play it the same; in stud, Stud flip under. **Off** is
   Behind the seat for everyone (in stud, the 2026-11-22 stud fold: the down cards behind the seat, the up cards to the
   strip); a chosen motion plays as chosen, in stud on the down cards. Each motion is a pose per card over the moment's clock
@@ -1289,9 +1289,7 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   flow ("shouldn't pause before the spread ... finish with the farthest card under the pot"): the stack sets off while the
   gather closes and opens into a row on the way, along its way out of the seat toward the pot ("spread in the direction
   that they leave the seat box toward the pot", "expand only toward the middle, not backward"), the top card on the pot.
-  Lift and drop lands just past the betting line after one half turn in the air. Flicked gathers into a stack centred on
-  the hand ("gather them together centered before the flicks"), then each card slides from its top straight in under the
-  pot with no turn. Thrown lands under the pot too, on the arm's spring, each card turning 35 to 65 degrees ("Make 8 less
+  Lift and drop lands just past the betting line after one half turn in the air. Thrown lands under the pot too, on the arm's spring, each card turning 35 to 65 degrees ("Make 8 less
   violent"). A landing hand is dimmed to 0.7, not 0.42. **Stud flip under** (11, `studFlipUnder`; "any upcards slide
   together in a stack, flip over, and slide under the downcards before shrinking behind the seat"): the down cards wait,
   still, until the turned stack slides in, then close on its spring round the fan's own arc to where a card stands

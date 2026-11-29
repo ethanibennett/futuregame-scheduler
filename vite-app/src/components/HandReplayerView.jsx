@@ -11907,7 +11907,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
         /* Where a folded hand can go (foldAway, utils/replayer-card-moments.js), in the fold layer's px: the felt's middle
            (Spin in), the dealer's muck beside the deck, just past the seat's betting line (the wager's spot, as the bets'
            own placement works it out, and a fifth of the way on toward the pot), the seat's plaque, and the pot's graphic
-           (its chips and figure, which a flicked hand slides under). */
+           (its chips and figure, which a hand spun in, spread or thrown lands under). */
         const foldPoints = (pi, R0) => {
           const at = (pct) => { const p = ptOf(pct); return { x: p.x - R0.left, y: p.y - R0.top }; };
           const sp = seats[pi] || [50, 50];

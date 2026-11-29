@@ -610,9 +610,10 @@ function ghostOf(host, c, layerRect, back, i) {
  * The ways a folded hand can leave the table (owner, 2026-11-27: "Let's make a few more folding motions other than the
  * helicopter into the muck and the shrink behind the box"), the Replayer setting Fold Motion. Kept (owner, 2026-11-28:
  * "okay keep 1, 2, 3, 4, 5, 8, and 11"): Spin in and Behind the seat (foldToStack's two), Spread, Lift and drop,
- * Flicked, Thrown, and Stud flip under (studFlipUnder). Pushed, Lobbed, Coin spin and Each their own are gone.
+ * Thrown, and Stud flip under (studFlipUnder). Pushed, Lobbed, Coin spin and Each their own are gone, and Flicked
+ * (owner, 2026-11-28: "Disable the flick fold").
  * Random is the default (owner, 2026-11-28: "default to a random one in all games but stud, add an option to turn them
- * off (which just makes everyone use #2)"): each fold one of the six that play in any game, fixed by the fold (its
+ * off (which just makes everyone use #2)"): each fold one of the five that play in any game, fixed by the fold (its
  * hand, street, action and seat), so Back and an export play it the same; in stud, Stud flip under. Off is Behind the
  * seat for everyone (in stud, stud's 2026-11-22 fold: the down cards behind the seat, the up cards to the strip).
  */
@@ -622,16 +623,15 @@ export const FOLD_STYLES = [
   { id: 'tuck', label: 'Behind the seat' },
   { id: 'spread', label: 'Spread' },
   { id: 'drop', label: 'Lift and drop' },
-  { id: 'flick', label: 'Flicked' },
   { id: 'throw', label: 'Thrown' },
   { id: 'flipunder', label: 'Stud flip under' },
   { id: 'off', label: 'Off' },
 ];
 const FOLD_IDS = new Set(FOLD_STYLES.map((s) => s.id));
-// A stored style no longer offered (Pushed, Lobbed, Coin spin, Each their own), or none, is Random.
+// A stored style no longer offered (Pushed, Lobbed, Coin spin, Each their own, Flicked), or none, is Random.
 export const normalizeFoldStyle = (v) => (FOLD_IDS.has(v) ? v : 'random');
 /** The motions Random picks from outside stud. */
-export const RANDOM_FOLDS = ['spin', 'tuck', 'spread', 'drop', 'flick', 'throw'];
+export const RANDOM_FOLDS = ['spin', 'tuck', 'spread', 'drop', 'throw'];
 
 const hashStr = (s) => {
   let h = 2166136261;
@@ -705,7 +705,7 @@ function dimTrack({ dimTo, dimMs, delay = 0, end, h, lift = null, steps = 28 }) 
  * A folded hand leaving in one of FOLD_STYLES: ghost copies of its cards in the fold layer, under every seat. Points
  * are in the layer's px: `middle` the felt's middle (Spin in), `muck` the dealer's muck beside the deck (where a hand
  * thrown in lands), `line` just past the seat's betting line (Lift and drop), `seat` its plaque's centre (Behind the
- * seat), `pot` the pot's graphic (Flicked). `seed` fixes the scatter, so a fold plays the same way every time.
+ * seat), `pot` the pot's graphic (Spin in, Spread, Thrown). `seed` fixes the scatter, so a fold plays the same way every time.
  *   spin    gathered into one stack, which spins in under the pot's graphic and fades (25; to the middle of the felt
  *           until 2026-11-28).
  *   tuck    gathered, then shrinks to nothing behind the seat's plaque (the stud fold's down cards).
@@ -713,10 +713,6 @@ function dimTrack({ dimTo, dimMs, delay = 0, end, h, lift = null, steps = 28 }) 
  *           top card coming to rest under the pot's graphic; nothing turns but the gather.
  *   drop    gathered, the stack is picked up (it grows, its shadow lengthening), makes one half turn in the air and is
  *           dropped just past the betting line.
- *   flick   gathered into one stack centred on the hand, then flicked in one at a time from its top, each sliding
- *           straight in without turning and coming to rest under the pot's graphic (owner, 2026-11-27: "For 5 let's have
- *           them land under the pot graphic, and slide without spinning"; 2026-11-28: "gather them together centered
- *           before the flicks").
  *   throw   the whole hand thrown in at once, every card spinning its own way and skidding apart under the pot.
  */
 export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, back = null, dimTo = 0.42, middle, muck, line, seat, pot, seed = '' }) {
@@ -809,35 +805,6 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
         const ang = geo.angleAt(c, q) + (restAngle - geo.aS) * kk * 0.6 + halfTurn(t);
         return { x: p.x + v.dx * kk, y: p.y + v.dy * kk, rotate: ang,
           scale: (1 + (0.92 - 1) * clamp01(kk)) * (1 + 0.2 * lift(t) - 0.035 * dip(t)), scaleX: 1, opacity: fade(t) };
-      } });
-  }
-
-  if (id === 'flick') {
-    /* Gathered first into one stack, centred on the hand (owner, 2026-11-28: "In #5 let's gather them together centered
-       before the flicks"), then flicked in one at a time from the top of the stack, each sliding straight in at the
-       stack's tilt and coming to rest under the pot's graphic (the fold layer is under it), a little apart. They went
-       each from its own place in the hand before. */
-    const M = page(pot || muck || middle);
-    const fly = tierSpring(set, 'flick');
-    const F = timeTo(fly, 0.98) / rate;
-    const stag = 0.75 * B;
-    // From the top of the stack (the last card dealt sits over the rest) to the first.
-    const slots = cards.map((c, i) => {
-      const j = n - 1 - i, t0 = tMeet + 0.3 * B + j * stag;
-      const to = { x: M.x + (R() - 0.5) * 0.5 * W, y: M.y + (R() - 0.5) * 0.3 * H };
-      return { t0, v: towards(S, to), k: sprAt(fly, t0) };
-    });
-    const last = Math.max(...slots.map((s) => s.t0)) + F;
-    const tFade = last + 1.0 * B;
-    const end = tFade + 2 * B;
-    const fade = fadeFrom(tFade, 2 * B);
-    return flyPoses(reg, { layer, layerRect, cards, back, end,
-      // Dimmed as it gathers, as every stack is.
-      filter: () => dimTrack({ dimTo, dimMs: tMeet, end, h: H }),
-      pose: (i, t) => {
-        const c = cards[i], s = slots[i], q = gq(t), p = geo.at(c, q), kk = s.k(t);
-        return { x: p.x + s.v.dx * kk, y: p.y + s.v.dy * kk, rotate: geo.angleAt(c, q),
-          scale: 1 + (LAND - 1) * clamp01(kk), scaleX: 1, opacity: fade(t) };
       } });
   }
 

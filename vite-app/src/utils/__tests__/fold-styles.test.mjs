@@ -56,7 +56,7 @@ for (const { id } of FOLD_STYLES.filter((s) => s.id !== 'random' && s.id !== 'of
 }
 
 test('the landing styles come to rest where they were sent', () => {
-  const near = { spread: pts.pot, drop: pts.line, flick: pts.pot, throw: pts.pot };
+  const near = { spread: pts.pot, drop: pts.line, throw: pts.pot };
   for (const [id, to] of Object.entries(near)) {
     runs.length = 0;
     foldAway(reg, { style: id, set: 'B', rate: 0.5, layer, layerRect, cards: hand, ...pts, seed: 's' });
@@ -67,25 +67,6 @@ test('the landing styles come to rest where they were sent', () => {
       assert.ok(Math.hypot(x - to.x, y - to.y) < 2 * 56, `${id} card ${i} rests ${Math.hypot(x - to.x, y - to.y).toFixed(0)}px off`);
     });
   }
-});
-
-test('Flicked gathers into a centred stack, then slides each card under the pot without turning it', () => {
-  runs.length = 0;
-  foldAway(reg, { style: 'flick', set: 'B', rate: 0.5, layer, layerRect, cards: hand, ...pts, seed: 'f' });
-  // Gathered first (owner, 2026-11-28: "gather them together centered before the flicks"): a moment where all four are
-  // one stack at the hand's middle (x 200), before any has gone.
-  let stack = null;
-  for (let t = 0; t <= runs[0].end && !stack; t += 4) {
-    const ps = runs.map((spec, i) => ({ x: hand[i].cx + val(spec, 'x', t), y: hand[i].cy + val(spec, 'y', t) }));
-    if (ps.every((p) => Math.hypot(p.x - ps[0].x, p.y - ps[0].y) < 1)) stack = { t, ...ps[0] };
-  }
-  assert.ok(stack && Math.abs(stack.x - 200) < 1, `one stack, centred (${stack && stack.x.toFixed(1)})`);
-  runs.forEach((spec, i) => {
-    // From the stack on, one tilt (the stack's), never turning on the way in.
-    for (let t = stack.t; t <= spec.end; t += 16.7) assert.ok(Math.abs(val(spec, 'rotate', t) - val(spec, 'rotate', spec.end)) < 1, `card ${i} turned at ${t.toFixed(0)}ms`);
-    const x = hand[i].cx + val(spec, 'x', spec.end * 0.7), y = hand[i].cy + val(spec, 'y', spec.end * 0.7);
-    assert.ok(Math.abs(x - pts.pot.x) <= 0.25 * 40 + 0.5 && Math.abs(y - pts.pot.y) <= 0.15 * 56 + 0.5, `card ${i} rests on the pot (${x.toFixed(0)}, ${y.toFixed(0)})`);
-  });
 });
 
 test('Spread: one flow, no pause, the row opening on the way, its top card ending on the pot, nothing turning', () => {
@@ -269,12 +250,12 @@ test('the same fold plays the same way (seeded)', () => {
   assert.deepEqual(play(), play());
 });
 
-test('Random by default: one of the six per fold, fixed by the fold; Stud flip under in stud; Off is Behind the seat', () => {
+test('Random by default: one of the five per fold, fixed by the fold; Stud flip under in stud; Off is Behind the seat', () => {
   // Owner, 2026-11-28: "okay keep 1, 2, 3, 4, 5, 8, and 11", "default to a random one in all games but stud, add an
-  // option to turn them off (which just makes everyone use #2)".
-  assert.deepEqual(FOLD_STYLES.map((s) => s.id), ['random', 'spin', 'tuck', 'spread', 'drop', 'flick', 'throw', 'flipunder', 'off']);
-  assert.deepEqual(RANDOM_FOLDS, ['spin', 'tuck', 'spread', 'drop', 'flick', 'throw']);
-  for (const v of [undefined, null, 'nonsense', 'each', 'lob', 'push', 'coin']) assert.equal(normalizeFoldStyle(v), 'random', String(v));
+  // option to turn them off (which just makes everyone use #2)"; "Disable the flick fold": a stored Flicked is Random.
+  assert.deepEqual(FOLD_STYLES.map((s) => s.id), ['random', 'spin', 'tuck', 'spread', 'drop', 'throw', 'flipunder', 'off']);
+  assert.deepEqual(RANDOM_FOLDS, ['spin', 'tuck', 'spread', 'drop', 'throw']);
+  for (const v of [undefined, null, 'nonsense', 'each', 'lob', 'push', 'coin', 'flick']) assert.equal(normalizeFoldStyle(v), 'random', String(v));
   const seen = new Set();
   for (let a = 0; a < 60; a++) {
     const seed = 'h7:2:' + a + ':3', s = foldStyleOf('random', seed);
@@ -282,9 +263,10 @@ test('Random by default: one of the six per fold, fixed by the fold; Stud flip u
     assert.equal(foldStyleOf('random', seed), s, 'fixed by the fold');
     seen.add(s);
   }
-  assert.equal(seen.size, 6, 'sixty folds play all six');
+  assert.equal(seen.size, 5, 'sixty folds play all five');
   assert.equal(foldStyleOf('random', 'x', { stud: true }), 'flipunder');
   assert.equal(foldStyleOf('off', 'x'), 'tuck');
   assert.equal(foldStyleOf('off', 'x', { stud: true }), 'tuck');
-  assert.equal(foldStyleOf('flick', 'x', { stud: true }), 'flick', 'a choice plays as chosen, in stud too');
+  assert.equal(foldStyleOf('throw', 'x', { stud: true }), 'throw', 'a choice plays as chosen, in stud too');
+  assert.notEqual(foldStyleOf('flick', 'x'), 'flick', 'Flicked is not played');
 });
