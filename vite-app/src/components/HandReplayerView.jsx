@@ -11988,12 +11988,13 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             /* Stud flip under (owner, 2026-11-27): the up cards turn face down and go under the down ones, behind the seat,
                instead of flying to the strip. The strip's copies turn face UP on the same turn, at the same moment (owner,
                2026-11-28: "they should flip open in the dead card section at the same time they flip down in the hand"):
-               shown as backs, faded in over the two beats before it, then turned over with the hand's own rate. */
+               shown as backs, faded in before it (two beats, or from the fold's start), then turned over with the hand's own rate. */
             const flipUnder = downStyle === 'flipunder' && up.length && down.length && fl && FLr && downPts && downPts.seat;
             writes.push(() => {
               if (flipUnder) {
                 const { flipAt } = studFlipUnder(motion, { set, rate: rate * 0.75, layer: fl, layerRect: FLr, up, down, seat: downPts.seat, back: backPaint });
-                const fadeMs = 2 * cardTimes(set).beat / rate;
+                // In by the turn's start, which is half a beat into the fold since the up cards turn as they gather (2026-11-29).
+                const fadeMs = Math.min(2 * cardTimes(set).beat / rate, flipAt);
                 flights.forEach(f => {
                   appearAt(motion, { set, rate, el: f.target, at: Math.max(0, flipAt - fadeMs), size: f.size, duration: fadeMs });
                   turnOver(motion, { set, rate: rate * 0.75, el: f.target, delay: flipAt, size: f.size, back: backPaint });

@@ -1296,8 +1296,9 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   that they leave the seat box toward the pot", "expand only toward the middle, not backward"), the top card on the pot.
   Lift and drop lands just past the betting line after one half turn in the air. Thrown lands under the pot too, on the arm's spring, each card turning 35 to 65 degrees ("Make 8 less
   violent"). A landing hand is dimmed to 0.7, not 0.42. **Stud flip under** (11, `studFlipUnder`; "any upcards slide
-  together in a stack, flip over, and slide under the downcards before shrinking behind the seat"): the down cards wait,
-  still, until the turned stack slides in, then close on its spring round the fan's own arc to where a card stands
+  together in a stack, flip over, and slide under the downcards before shrinking behind the seat"): the up cards turn over
+  AS they slide together (owner, 2026-11-29: "can the upcards flip as they are joining together into a stack"; the turn
+  starts half a beat in, the gather slowed to close as it ends); the down cards wait, still, until the turned stack slides in, then close on its spring round the fan's own arc to where a card stands
   upright, the top of the arc, and the turned stack slides there round the same arc ("along the natural radius, so that
   when they are combined into one stack they are exactly vertical"; `stackGeometry`'s `aim`), across from the plaque's
   centre ("join the downcards in the center of the seat box"). The turned cards show the down cards' own back ("upcards

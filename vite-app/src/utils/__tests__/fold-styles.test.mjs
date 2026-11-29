@@ -147,6 +147,12 @@ test('Stud flip under: the up cards stack, turn face down, go under the down car
   const all = [...up, ...up, ...down];
   // flipAt is when the turn starts (the Dead cards strip turns its copies face up from then, on the same turn).
   assert.ok(flipAt > 0 && flipAt < faceDownAt && val(faces[0], 'scaleX', flipAt) === 1 && val(faces[0], 'scaleX', flipAt + 40) < 1, `the turn starts at flipAt (${flipAt.toFixed(0)}ms)`);
+  // They turn as they slide together (owner, 2026-11-29: "can the upcards flip as they are joining together into a
+  // stack"): the outer up cards are still closing at the turn's start and at its half, and meet as it ends.
+  const gap = (t) => Math.hypot(up[0].cx + val(faces[0], 'x', t) - (up[1].cx + val(faces[1], 'x', t)), up[0].cy + val(faces[0], 'y', t) - (up[1].cy + val(faces[1], 'y', t)));
+  const turnEnd = 2 * faceDownAt - flipAt;
+  assert.ok(gap(0) > 15 && gap(flipAt) > 8 && gap(faceDownAt) > 0.5, `still apart while turning (${gap(flipAt).toFixed(1)}px at the start, ${gap(faceDownAt).toFixed(1)}px at the half)`);
+  assert.ok(gap(faceDownAt) < gap(flipAt) && gap(turnEnd) < 0.5, `one stack as the turn ends (${gap(turnEnd).toFixed(2)}px)`);
   faces.forEach((spec, u) => {
     // A face turns over once, edge on at the half turn, and is gone from then; its back, in the same place and turn,
     // shows from then.
@@ -227,9 +233,10 @@ test('Stud flip under, a fanned hand: the stack they make stands upright at the 
   assert.ok(met.every((p) => Math.hypot(p.x - met[0].x, p.y - met[0].y) < 1), 'they make one stack');
   met.forEach((p, i) => assert.ok(Math.abs(p.r) < 0.5, `card ${i} stands at ${p.r.toFixed(2)} degrees`));
   assert.ok(Math.abs(met[0].x - P.x) < 1.5 && Math.abs(met[0].y - (P.y - R)) < 1.5, `at the top of the arc (${met[0].x.toFixed(1)}, ${met[0].y.toFixed(1)})`);
-  // The 7th card goes round the arc, not across it: its distance from the pivot stays the fan's radius.
+  // The 7th card goes round the arc, not across it: its distance from the pivot stays the fan's radius, until the stack
+  // sets off for the seat.
   const seven = runs[10];
-  for (let t = 0; t <= runs[0].end * 0.6; t += 16.7) {
+  for (let t = 0; t <= t1; t += 16.7) {
     const d = Math.hypot(fan[6].cx + val(seven, 'x', t) - P.x, fan[6].cy + val(seven, 'y', t) - P.y);
     assert.ok(Math.abs(d - R) < 1.5, `the 7th card keeps to the arc (${d.toFixed(1)} from the pivot at ${t.toFixed(0)}ms)`);
   }

@@ -843,8 +843,9 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
  * up cards' drawn under the down cards':
  *   gather  the up cards slide together into one stack round their arc (stackGeometry), dimming as they close; the down
  *           cards stay where they are;
- *   flip    a beat later the up stack turns over where it is (scaleX 1 to 0 to 1, an even ease over turnMs, as turnOver
- *           turns a card), its faces swapped for the back at the half turn;
+ *   flip    while they slide (owner, 2026-11-29: "can the upcards flip as they are joining together into a stack") each
+ *           up card turns over (scaleX 1 to 0 to 1, an even ease over turnMs, as turnOver turns a card), its face swapped
+ *           for the back at the half turn; the gather is slowed to close the stack as the turn ends;
  *   under   the turned stack slides in beneath the down cards AS they close, on the one spring, so all of them become
  *           one stack together (owner, 2026-11-28: "Don't push the downcards together until the upcard stack combines,
  *           it should slide under as they all combine into one stack"), at the middle of the hand, across from the
@@ -874,9 +875,12 @@ export function studFlipUnder(reg, { set, rate = 1, layer, layerRect, up = [], d
   const J = { x: seat.x + layerRect.left, y: ga.S.y }, jx = J.x - ga.S.x;
   // The turned stack, as a card where it stands: its way round the arc to J.
   const upStack = { cx: gu.S.x, cy: gu.S.y, angle: gu.aS };
-  const tMeet = timeTo(gather, 0.985) / rate;
-  const g = (t) => (t <= 0 ? 0 : gather.at(t * rate));
-  const tFlip = tMeet + 0.3 * B, dFlip = turnMs(set) / rate, faceDownAt = tFlip + dFlip / 2;
+  /* The up cards turn over AS they slide together (owner, 2026-11-29: "can the upcards flip as they are joining together
+     into a stack"; they closed first and turned a beat later): the turn starts half a beat into the gather, and the
+     gather, slowed evenly (the same spring on a longer clock), closes the stack as the turn ends. */
+  const dFlip = turnMs(set) / rate, tFlip = 0.5 * B, faceDownAt = tFlip + dFlip / 2;
+  const tMeet0 = timeTo(gather, 0.985) / rate, tMeet = Math.max(tMeet0, tFlip + dFlip), pace = tMeet0 / tMeet;
+  const g = (t) => (t <= 0 ? 0 : gather.at(t * rate * pace));
   const flip = (t) => (t <= tFlip ? 0 : smooth((t - tFlip) / dFlip));
   const tUnder = tFlip + dFlip + 0.25 * B;
   const k = (t) => (t <= tUnder ? 0 : slide.at((t - tUnder) * rate));
