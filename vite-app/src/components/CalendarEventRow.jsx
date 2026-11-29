@@ -132,6 +132,15 @@ function landRow(el) {
   });
 }
 
+/* The rows a tap has just opened on the phone, by event id, with when: a closed row (CalendarEventRowLite) asks its view
+   to swap in the full row, which mounts open and lands (landRow) only if it is here. A full row also mounts open
+   whenever its day comes back into the Schedule's window (TournamentsView's activatedIds, UX pick 97), and it used to
+   land then too: every card opened earlier smooth-scrolled the list to itself as its day came into view, so scrolling
+   was dragged back to card after card (owner, 2026-11-28, on Android: "Scrolling on web on android is a complete
+   fucking disaster"). */
+const tappedOpen = new Map();
+const TAP_LANDS_MS = 3000;
+
 /* An event that starts while an earlier one of the player's is still in late reg (UX pick 21): an amber
    line after the name, and the plan that answers it in one tap ("Only if I bust Flight C"). */
 function OverlapLine({ overlap, id, onSetCondition }) {
@@ -697,8 +706,17 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
   // scales per view (Schedule = filters + date-break, My Schedule =
   // schedule-header + date-break, Calendar = filters only). A desktop list row
   // selects instead of opening and lands from its click (toggle), same landRow.
+  // A row that mounts open lands only when a tap opened it (tappedOpen); one opened or reopened in place always does.
+  const openWas = useRef(null);
   useEffect(() => {
+    const was = openWas.current;
+    openWas.current = open;
     if (!open || detail || !rowRef.current) return;
+    if (was === null) {
+      const at = tappedOpen.get(tournament.id);
+      if (!(at && Date.now() - at < TAP_LANDS_MS)) return;
+      tappedOpen.delete(tournament.id);
+    }
     const raf = landRow(rowRef.current);
     return () => cancelAnimationFrame(raf);
   }, [open]);
@@ -1328,7 +1346,7 @@ function CalendarEventRowLite({ tournament, isInSchedule, isPast, isAnchor, cond
   // the right pane and lands the same way from the click (landRow), or, already selected, closes
   // its details without moving, as the full row does.
   const expand = (e) => {
-    if (!onSelect) { if (onExpand) onExpand(e); return; }
+    if (!onSelect) { tappedOpen.set(tournament.id, Date.now()); if (onExpand) onExpand(e); return; }
     if (selected) { onSelect(null); return; }
     landRow(e.currentTarget);
     onSelect(tournament.id);
