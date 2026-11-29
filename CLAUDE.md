@@ -340,6 +340,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   Render + in the local pm2 config; both sides self-disable without it). The push also
   carries `feedVenues` so prod prunes series that left the window (see Hazards). The
   nightly 05:00 restart is no longer the ingest trigger, just hygiene.
+- **Every feed name says its game once, as its short name** (owner, 2026-11-29: "Need to work harder on normalizing
+  event names more consistently, this is redundant"; `lib/game-names.js` `canonicalEventName`, `npm run
+  test:game-names`): "O8 Omaha 8 or Better Championship" is "O8 Championship", "No Limit Hold'em Bounty" "NLH Bounty",
+  "7-Card Stud Stud 8" "Stud8". Applied where every feed row enters this app: `ingestFeed` (both feeds, so the push to
+  production carries it) and the feed-sync receiver; `nameSig` (listed twice, bridge twins) reads names through it too.
+  The watcher's normalizer put the short name in front but took out only NLH and PLO in words, and most of its sources
+  and the online watcher never pass through it. It changes only how the games are written (no reordering; a list of
+  games keeps every game; Super, Swap and Showtime Hold'em keep their names) and is idempotent: of 4,206 names in both
+  feeds on 29 Nov, 274 change and one still names a game in words.
 - **Venue strips**: the feed's `venue` is a SERIES title, but the UI shows the poker ROOM.
   `VENUE_MAP` in `vite-app/src/utils/utils.js` maps series → property; property names come
   from the watcher's `series_directory` table (PokerAtlas `venue_name`), never guessed.
