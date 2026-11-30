@@ -5,12 +5,37 @@ Rolling handoff for a fresh Claude Code session on this repo. CLAUDE.md is the
 handoff — what just changed, what is waiting, and the traps worth knowing before
 touching any of it.
 
-Last updated: 2026-11-26 (from Windows) — newest section first. Earlier notes: 2026-10-21, 2026-10-13, then 2026-09-30, live
+Last updated: 2026-11-30 (from Windows) — newest section first. Earlier notes: 2026-10-21, 2026-10-13, then 2026-09-30, live
 tournament clocks + the event audit fixes (below). Before it, 2026-09-28, the
 Dashboard grid pass + Schedule header-peek fix (`df32787`, pushed to master).
 Below it the 2026-09-25 Schedule grid sweep, then the dated sections back through
 2026-08-30; "Seams to the dashboard" and "The build pipeline" were added from the
 wsop-console side and verified against both live services.
+
+---
+
+## 2026-11-30 — Island pictures, the launch-build native pieces, StoreKit in February, Lifetime Pro
+
+- **The Mac sleeps through its jobs.** It takes a queued job during a brief dark wake, then sleeps, and GitHub kills
+  the job at 10 minutes (run 46363133498 overnight, 46474259662 today; the runner reads offline while "busy"). It
+  needs about 25 minutes awake (`caffeinate -i -t 3600` with the lid open). Queued: `ios-build-check` on
+  **`launch-native`**, which holds everything native from 29-30 Nov in one stack: `island-native` (the Live
+  Activity's buttons), the Debug-only made-up activity for the pictures, and the InAppReview and Attribution plugins.
+  When it passes, merge `launch-native` into master (it carries `island-native`) before the Fri 4 Dec freeze.
+- **Island pictures:** the build check runs `scripts/island-shots.sh` after the hand-link check (artifact
+  `island-shots`): compact and expanded island on an iPhone 17 Pro, the lock screen's card as a banner on an iPhone
+  16e, for a cash session running and paused and a tournament with re-entry open and closed. The owner has seen only
+  HTML mock-ups so far; send them the real pictures.
+- **#279 for the launch build:** ratings prompt and install attribution (`utils/attribution.js`, web half live on
+  master and inert until the plugins ship). AdAttributionKit's own conversion call is left out on purpose (iOS 17.4
+  framework, iOS 15 target). Still the Mac's: the widgets' distribution profile, and universal links checked on a
+  TestFlight device.
+- **Owner decisions:** StoreKit and the seven in-app purchases ship in a February update, not the 11 Dec build
+  ("February it is"). **Lifetime Pro**, $149 once, first 500, 1 Mar to 15 Apr only, never Pro+
+  (`docs/launch-plan.md` section 11, `docs/app-store-listing.md`); the server and the app enforce the cap.
+- **Next, no Mac needed:** the nine App Store screenshots (not yet captured), the corpus jitter
+  `check:replayer-smooth` still finds (Stud Hi, Razz, Badugi mostly), and on the submission branch by 4 Dec:
+  `webContentsDebuggingEnabled: false` and the β dropped from the name.
 
 ---
 
@@ -70,6 +95,26 @@ wsop-console side and verified against both live services.
   thinking, measured from Admin before any switch; `docs/quick-add-model-runs.md` lists the runs to start.
 - **Cash heatmaps:** the nationwide sweep has every Bravo room (Las Vegas: 57 days each), but the box pushes summaries
   only for the picked location's rooms, so a new location's heatmaps arrive with the next push (~20 min).
+
+---
+
+## 2026-11-17 — The launch plan, version 2 (`docs/launch-plan.md`)
+
+- The owner asked for a comprehensive launch and marketing plan. The 13 Oct plan (artifact `5k5qVK6Y8cPmzdMXjJEDgW`)
+  already covered channels, budgets, policy and sources, so v2 brings it to today and is the working document: the
+  status of its ten actions and seven questions, the pillars revised (the replayer, the calendar feed, change alerts and
+  the Live Activity are claims now), a week-by-week countdown from 17 Nov to 4 Jan with owner / Claude / Mac columns, a
+  launch-week run-sheet, the 90-day gates and budget carried, every ad's status and its guardrail edit, the Mac's #279
+  list with a 4 Dec date, the risks, and the owner's dated decisions. The artifact stays the source for the research.
+  Published as an artifact too: https://claude.ai/artifact/MuMh23jRPFqngqsdRnQnZK (the markdown file is the source).
+- **Facts gathered on the way:** /live counts 2,302 events / 109 series / 84 rooms for 18 Nov–18 Dec; the feed holds 39
+  series with events 28 Dec–15 Feb and only ONE in the Mid-Atlantic (Borgata's Pure Grind, 5 events), so the BWPO pins
+  wait for Borgata's December announcement (the 2027 schedule is not published; neither is the WSOP 2027's). Catalogue
+  pick 2 (flights side by side, `FlightCompareSheet.jsx`) is built, which closes launch-features gap 3. The ratings
+  prompt is built on the web side and waits for the Mac's InAppReview plugin. The Sunday carousels render Texas, Florida
+  and Northeast US (8 tournaments on 15 Nov); the plan wants Philadelphia/AC and DC/Baltimore regions added.
+- **Owner decisions the plan dates (section 14):** resume ads or not, and clash free or Pro, both by Fri 20 Nov; the
+  privacy CHECK answers and a support address; Beta App Review by Tue 24 Nov; playing the BWPO by 30 Nov.
 
 ---
 

@@ -1538,7 +1538,9 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
     Rows no longer use content-visibility. Re-showing the tab went from ~0.9 s / 1.3 s to ~0.2 s / 0.33 s (phone /
     desktop) on the 474-row scratch feed. A tab's scroll comes back in a layout effect after the tab commits
     (`restoreTabScroll`), since a tab press is a transition.
-- **What we tout at launch:** `docs/launch-features.md`, with the plan's guardrails and what is open to everyone today.
+- **The launch:** `docs/launch-plan.md` (v2, 2026-11-17: the countdown to Tue 5 Jan 2027, launch week, the 90-day gates,
+  channels, creative status, the Mac's native list, the owner's dated decisions; it supersedes the 13 Oct artifact) and
+  `docs/launch-features.md` (what each ad and screenshot may claim, with status). The store page is `docs/app-store-listing.md`.
 - Update this file when architecture or suite topology changes — it is the handoff.
 - **Session state** lives in `docs/session-handoff.md` — what shipped recently,
   what is waiting on Ethan, published artifact URLs, and the traps that have

@@ -5,6 +5,8 @@ Written 2026-11-04 for the 5 January 2027 launch (App Store submission Fri 11 De
 code does today. The lines are drafts in the plan's approved language. **Status** says what a person can do today: a
 feature admins can see is not yet a feature we can advertise.
 
+The working plan built on this list is `docs/launch-plan.md` (v2, 17 Nov 2026).
+
 ## The rules every line follows
 
 From the plan's section 11 and the listing:

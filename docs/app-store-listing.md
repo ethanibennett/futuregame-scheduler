@@ -155,6 +155,7 @@ Create these in App Store Connect (prices from MONETIZATION-PLAN.md; the server 
 | app.futurega.me.proplus.monthly | Auto-renewable | Pro+, $14.99 a month |
 | app.futurega.me.proplus.annual | Auto-renewable | Pro+, $99.99 a year |
 | app.futurega.me.proplus.summer | Non-renewing | Pro+ for the summer, $34.99, ends 1 August |
+| app.futurega.me.pro.lifetime | Non-consumable | Lifetime Pro, $149 once: sold 1 Mar to 15 Apr to the first 500 (owner, 30 Nov; `docs/launch-plan.md` section 11). The server does not map it yet |
 
 Then, in App Store Connect, App Information, App Store Server Notifications: version 2, production and
 sandbox URL `https://futurega.me/api/subscription/apple/webhook`. The server side is built and tested
