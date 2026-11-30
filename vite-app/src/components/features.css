@@ -215,6 +215,9 @@
 .bx-clock-stack { font-family: var(--font-condensed); font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: calc(var(--subrow) * 2); color: var(--text); font-variant-numeric: var(--num-tabular); white-space: nowrap; text-box-trim: trim-both; text-box-edge: cap alphabetic; }
 .bx-pane > .bp-live.cal-event-row:has(.bx-clock) .cal-event-bar { height: auto; padding-bottom: calc(var(--subrow) * 1.5); }
 /* Against the money on the card's label line (2026-11-30): the label's own colour from the money, the positive green in it. */
+/* The live card's priority ring (2026-11-30): the Schedule's .cal-event-row.anchor::after, on the card's own corners
+   (the backer page sets the row's radius to 0 and rounds its content). */
+.bp-live.cal-event-row.anchor::after { border-radius: var(--radius-sm); }
 .bp-live-money { color: var(--text-muted); }
 .bp-live-money.is-itm { color: var(--pos); }
 /* Where the series stands, at the top of the Results pane: what is owed in the display face (3r), then two 3r rows,

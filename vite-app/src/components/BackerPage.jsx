@@ -157,7 +157,10 @@ function LiveBeacon({ live, children }) {
   const since = liveSince(live.since);
   const [clock, run] = since ? [since.replace(/^since /, '').split(' · ')[0], since.split(' · ')[1]] : ['', ''];
   return (
-    <section className="cal-event-row bp-session bp-live" aria-live="polite" aria-label={`Playing now: ${live.title}${live.room ? ', ' + live.room : ''}`}>
+    <section className="cal-event-row bp-session bp-live anchor" aria-live="polite" aria-label={`Playing now: ${live.title}${live.room ? ', ' + live.room : ''}`}
+      // The Schedule's priority outline (owner, 2026-11-30: "give the live pane the priority outline"): the anchor ring
+      // in the room's colour, over the strip and the content.
+      style={{ '--anchor-color': abbr ? getVenueBrandColor(abbr) : 'var(--border-strong)' }}>
       <div className={'cal-venue-strip' + (abbr ? '' : ' is-neutral')} aria-hidden="true"
         style={{ background: abbr ? getVenueBrandColor(abbr) : 'var(--border-strong)', color: '#ffffff' }}>
         <span className="venue-strip-abbr">{abbr ? getStripAbbr(abbr) : ''}</span>
