@@ -147,6 +147,8 @@ function liveSweep(since) {
    keeps its name as the stage line. */
 function LiveBeacon({ live }) {
   const what = live.kind === 'cash' ? 'Cash game' : 'Tournament';
+  // A series' event in play comes here too (BackerExtras SeriesCard): it may be bagged, and says how it stands.
+  const state = live.state || 'Playing now';
   const strip = stripFor(live.room || '', VENUE_MAP);
   const abbr = strip.abbr || (live.room ? getVenueInfo(live.room).abbr : null) || null;
   const since = liveSince(live.since);
@@ -161,7 +163,7 @@ function LiveBeacon({ live }) {
         <div className="cal-event-bar">
           <div className="cal-bar-row1">
             <span className="cal-event-time bp-live-when">
-              <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />Playing now · {what}
+              {state === 'Playing now' && <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />}{state} · {what}
             </span>
             <span className="cal-event-money">
               <span className="cal-event-buyin bp-live-run">{run}</span>
@@ -175,6 +177,7 @@ function LiveBeacon({ live }) {
           </div>
           {/* Where they sit (Features 12), and the run's chips where the player shares them (23). */}
           {live.seat && <div className="bx-seat">{live.seat}</div>}
+          {live.detail && <div className="bx-meta bx-live">{live.detail}</div>}
           {live.sweat && <SweatBlock sweat={live.sweat} />}
         </div>
       </div>
@@ -604,19 +607,24 @@ export default function BackerPage({ token }) {
   } else {
     const { events, sum, options, series, months, bbs } = view;
     const name = feed.name || (seriesData && seriesData.name) || 'Your action';
+    // The player's own name where the server gives it (the series route), else the page's.
+    const playerFull = (seriesData && seriesData.player) || PLAYER;
+    // A series' event in play is drawn in the series' Live pane, so the Playing now card leaves it to that pane.
+    const seriesLive = new Set(((seriesData && seriesData.series) || []).flatMap((x) => (x.inPlay || []).map((e) => e.name)));
+    const beacon = live && !(live.kind === 'tournament' && seriesLive.has(live.title)) ? live : null;
     const baseNote = view.range !== 'all' ? 'start' : !sum.complete ? 'carried in' : sum.opening ? 'opening' : 'start';
     const label = view.range === 'all' ? 'Balance' : `Change, ${RANGE_NOUN[view.range]}`;
     body = (
       <>
         <div className="bp-left">
         <div className="bp-hero">
-          <h2 className="an-cell bp-name an-clip">{PLAYER}</h2>
+          <h2 className="an-cell bp-name an-clip">{playerFull}</h2>
           <p className="an-cell bp-stakes an-clip">{[name === 'Your action' ? name : `${name}'s action`, feed.stakes].filter(Boolean).join(' · ')}</p>
         </div>
 
-        {live && <LiveBeacon live={live} />}
+        {beacon && <LiveBeacon live={beacon} />}
         {feed.comingUp && <ComingUpCard up={feed.comingUp} />}
-        <SeriesCards data={seriesData} player="Ethan" />
+        <SeriesCards data={seriesData} player={playerFull.split(' ')[0]} Live={LiveBeacon} />
 
         {(events.length > 0 || sum.opening !== 0) && (
           <section className="bp-total" aria-label="Running total">

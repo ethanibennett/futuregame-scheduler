@@ -32,12 +32,25 @@ export function ComingUpCard({ up }) {
 /* MTT series action (owner, 2026-11-29: "up next lists on mtt backer pages", on "the existing backer page"): one
    card a series the backer is in, from GET /api/backer/:token/series (lib/backer-series.js): their action, what is up
    next and in play, the results so far with their share, and where it stands, all the settlement sheet's figures. */
-export function SeriesCards({ data, player = 'The player' }) {
+export function SeriesCards({ data, player = 'The player', Live = null }) {
   if (!data || !Array.isArray(data.series) || !data.series.length) return null;
-  return data.series.map((s) => <SeriesCard key={s.id} s={s} player={player} />);
+  return data.series.map((s) => <SeriesCard key={s.id} s={s} player={player} Live={Live} />);
 }
 
-function SeriesCard({ s, player }) {
+/* An event's start as an instant, for "since" on a card with no live update yet (the room's own clock time). */
+function startOf(e) {
+  const m = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(e.time || '').trim());
+  const [y, mo, d] = String(e.date || '').slice(0, 10).split('-').map(Number);
+  if (!y || !mo || !d) return null;
+  const h = m ? (Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0) : 12;
+  return new Date(y, mo - 1, d, h, m ? Number(m[2]) : 0).toISOString();
+}
+
+/* One series in three panes (owner, 2026-11-30: "separate live from upcoming from results in discrete panes"): its
+   heading, then Live, each event in play as the Playing now card a live cash game gets ("Show a live event the same
+   way we show a live cash game"; Live is BackerPage's LiveBeacon), then Up next, then the Results with where the series
+   stands. */
+function SeriesCard({ s, player, Live }) {
   const cur = s.currency && s.currency !== 'USD' ? s.currency : '';
   const money = (v) => formatBuyin(Math.round(Math.abs(Number(v) || 0)), cur);
   const dates = [s.start && day(s.start), s.end && day(s.end)].filter(Boolean).join(' – ');
@@ -47,7 +60,7 @@ function SeriesCard({ s, player }) {
   const standing = !st ? null
     : st.settled ? (owed === 0 ? 'Settled, even' : `Settled: ${owed > 0 ? `${player} paid you` : `you paid ${player}`} ${money(owed)}${st.paid ? '' : ' (not marked paid yet)'}`)
       : owed === 0 ? 'Even so far' : owed > 0 ? `So far ${player} owes you ${money(owed)}` : `So far you owe ${player} ${money(owed)}`;
-  // A row's room only where it says more than the card's heading (owner, 2026-11-30: every line repeated the series),
+  // A row's room only where it says more than the series' heading (owner, 2026-11-30: every line repeated the series),
   // and the event's number first, as a player names a WSOP event.
   const roomOf = (e) => (e.room && e.room !== s.series && e.room !== s.room ? e.room : null);
   const numOf = (e) => (e.num ? `Event #${e.num}` : null);
@@ -56,34 +69,63 @@ function SeriesCard({ s, player }) {
       <span className="bx-main">
         <span className="bx-name">{e.name}</span>
         <span className="bx-meta">{[numOf(e), roomOf(e), `${day(e.date)}${e.time ? ' ' + e.time : ''}`, e.buyin ? formatBuyin(e.buyin, cur) : null].filter(Boolean).join(' · ')}</span>
-        {e.live && <span className="bx-meta bx-live">{liveLine(e.live)}</span>}
       </span>
       {yours && <span className="bx-yours">{yours}</span>}
     </div>
   );
+  const liveCard = (e, i) => {
+    const l = e.live || null;
+    const since = l && l.since ? parseServerStamp(l.since) : NaN;
+    const shown = {
+      kind: 'tournament', title: e.name, room: e.room || s.room,
+      since: Number.isFinite(since) ? new Date(since).toISOString() : startOf(e),
+      state: l && l.bagged ? 'Bagged' : 'Playing now',
+      sweat: l && l.stack ? { stack: l.stack, sb: l.sb, bb: l.bb, entries: l.entries, startingStack: l.startingStack, points: l.points || [] } : null,
+      detail: [numOf(e), l && !l.stack ? liveLine(l, { state: false }) : null].filter(Boolean).join(' · ') || null,
+    };
+    return Live ? <Live key={i} live={shown} /> : row(e, i);
+  };
+  const empty = !s.inPlay.length && !s.upNext.length && !s.results.length;
   return (
-    <section className="bx-card" aria-label={`Your action in ${s.series}`}>
-      <div className="bx-label">{s.series}</div>
-      <div className="bx-meta">{[s.room, dates, `Your action: ${action}`].filter(Boolean).join(' · ')}</div>
-      {s.inPlay.length > 0 && <div className="bx-label">In play</div>}
-      {s.inPlay.map((e, i) => row(e, `p${i}`, e.pct != null ? `Yours · ${e.pct}%` : null))}
-      {s.upNext.length > 0 && <div className="bx-label">{`Up next · ${s.upNext.length}`}</div>}
-      {s.upNext.map((e, i) => row(e, `u${i}`, e.pct != null ? `Yours · ${e.pct}%` : null))}
-      {s.results.length > 0 && <div className="bx-label">{`Results · ${s.results.length}`}</div>}
-      {s.results.map((r, i) => (
-        <div key={`r${i}`} className="bx-row">
-          <span className="bx-main">
-            <span className="bx-name">{r.name}</span>
-            <span className="bx-meta">{[numOf(r), r.date && day(r.date), r.result === 'cashed' ? `Cashed ${money(r.cash)}` : 'Busted'].filter(Boolean).join(' · ')}</span>
-          </span>
-          {r.share != null && <span className="bx-yours">{r.share ? `Yours ${money(r.share)}` : 'Yours $0'}</span>}
+    <section className="bx-series" aria-label={`Your action in ${s.series}`}>
+      <div className="bx-series-head">
+        <h3 className="bx-series-name">{s.series}</h3>
+        <div className="bx-meta">{[s.room, dates, `Your action: ${action}`].filter(Boolean).join(' · ')}</div>
+      </div>
+      {s.inPlay.length > 0 && (
+        <div className="bx-pane" aria-label="Live">
+          <div className="bx-label">Live</div>
+          {s.inPlay.map(liveCard)}
         </div>
-      ))}
-      {!s.inPlay.length && !s.upNext.length && !s.results.length && <div className="bx-meta">No events in it on the schedule yet.</div>}
-      {st && st.pieces > 0 && (
-        <div className="bx-foot bx-cost">{`Your pieces so far ${money(st.pieces)} · back so far ${money(st.back)}`}</div>
       )}
-      {standing && <div className="bx-foot">{standing}</div>}
+      {s.upNext.length > 0 && (
+        <div className="bx-pane" aria-label="Up next">
+          <div className="bx-label">{`Up next · ${s.upNext.length}`}</div>
+          <div className="bx-card">{s.upNext.map((e, i) => row(e, `u${i}`, e.pct != null ? `Yours · ${e.pct}%` : null))}</div>
+        </div>
+      )}
+      {(s.results.length > 0 || (st && st.pieces > 0)) && (
+        <div className="bx-pane" aria-label="Results">
+          <div className="bx-label">{`Results · ${s.results.length}`}</div>
+          <div className="bx-card">
+            {s.results.map((r, i) => (
+              <div key={`r${i}`} className="bx-row">
+                <span className="bx-main">
+                  <span className="bx-name">{r.name}</span>
+                  <span className="bx-meta">{[numOf(r), r.date && day(r.date), r.result === 'cashed' ? `Cashed ${money(r.cash)}` : 'Busted'].filter(Boolean).join(' · ')}</span>
+                </span>
+                {r.share != null && <span className="bx-yours">{r.share ? `Yours ${money(r.share)}` : 'Yours $0'}</span>}
+              </div>
+            ))}
+            {st && st.pieces > 0 && (
+              <div className="bx-foot bx-cost">{`Your pieces so far ${money(st.pieces)} · back so far ${money(st.back)}`}</div>
+            )}
+            {standing && <div className="bx-foot">{standing}</div>}
+          </div>
+        </div>
+      )}
+      {empty && <div className="bx-card"><div className="bx-meta">No events in it on the schedule yet.</div></div>}
+      {empty && standing && <div className="bx-foot">{standing}</div>}
     </section>
   );
 }
@@ -91,12 +133,12 @@ function SeriesCard({ s, player }) {
 /* An event in play, from the player's latest live update (lib/backer-series.js liveOf): bagged or the blinds, the
    field and when it was posted; the chips (and big blinds) only where the player turned the sweat on. */
 const count = (v) => Number(v).toLocaleString('en-US');
-export function liveLine(l) {
+export function liveLine(l, { state = true } = {}) {
   const chips = l.stack ? `${count(l.stack)} chips${l.bb ? ` (${Math.round(l.stack / l.bb)} BB)` : ''}` : null;
   const blinds = l.sb && l.bb ? `Blinds ${count(l.sb)}/${count(l.bb)}${l.ante ? `/${count(l.ante)}` : ''}` : null;   // small/big/ante, as a structure sheet writes it
   const ms = l.at ? parseServerStamp(l.at) : NaN;   // milliseconds (a server stamp is UTC)
   const when = Number.isFinite(ms) ? `updated ${new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : null;
-  return [l.bagged ? 'Bagged' : 'Playing', chips, l.bagged ? null : blinds, l.entries ? `${count(l.entries)} entries` : null, when].filter(Boolean).join(' · ');
+  return [state ? (l.bagged ? 'Bagged' : 'Playing') : null, chips, l.bagged ? null : blinds, l.entries ? `${count(l.entries)} entries` : null, when].filter(Boolean).join(' · ');
 }
 
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };

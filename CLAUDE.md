@@ -637,6 +637,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   #10", `eventNo`) and no room that repeats the card's heading; an event in play carries the player's latest live update
   (`liveOf`: blinds, field, when; the chips only where the link's sweat is on); the foot says what the pieces cost so far
   and what came back (`standing.pieces`, `back`, the sheet's); and a series-only backer gets no "No sessions yet".
+  Same day, from the sample for Keith McCormack and his backer M. Goulet: the heading is the player's `users.real_name`
+  (the series route's `player`; the page keeps `PLAYER` without it), and a series is three panes under its name: **Live**,
+  each event in play as the Playing now card a live cash game gets (`LiveBeacon`, passed to `SeriesCards` as `Live`,
+  with the sweat block where the link's sweat is on; the page's own beacon leaves an event the pane shows), **Up next**
+  and **Results** with the standing. A series-only backer never got the Playing now card: `hasAction` reads standing
+  stakes only, so the series' Live pane is where such a backer sees the run.
   Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on

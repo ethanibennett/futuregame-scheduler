@@ -81,6 +81,7 @@ async function test(name, fn) {
       const d = await resp.json();
       if (!d.series) console.log('       answered', resp.status, JSON.stringify(d).slice(0, 300));
       assert.strictEqual(d.name, 'Sam Okafor');
+      assert.strictEqual(d.player, 'Owner', 'the heading names the player');
       assert.strictEqual(d.series.length, 1);
       const s = d.series[0];
       assert.strictEqual(s.series, 'Winter Series');
@@ -100,6 +101,7 @@ async function test(name, fn) {
       const live = s.inPlay[0].live;
       assert.ok(live && live.sb === 1500 && live.bb === 3000 && live.entries === 412 && live.bagged === false, JSON.stringify(live));
       assert.ok(!('stack' in live), 'no chips without the sweat');
+      assert.ok(live.since, 'since when, for the Playing now card');
       assert.ok(s.upNext.every((e) => !('num' in e)), 'a feed key (S1) is not an event number');
       for (const e of [...s.upNext, ...s.results]) assert.ok(!('notes' in e) && !('conditions' in e), 'events only');
     });
@@ -113,6 +115,7 @@ async function test(name, fn) {
       srv = await boot(sc.dbPath, {}, { ports: PORTS });
       const d = await (await fetch(at(`/api/backer/${token}/series`))).json();
       assert.strictEqual(d.series[0].inPlay[0].live.stack, 84500);
+      assert.deepStrictEqual(d.series[0].inPlay[0].live.points.map((x) => x.stack), [84500], 'the course of the chips, as the sweat draws it');
     });
 
     await test('a link with no series action answers empty, and a malformed one 404', async () => {
