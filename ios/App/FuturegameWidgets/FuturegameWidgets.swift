@@ -54,6 +54,11 @@ struct PlayingAttributes: ActivityAttributes {
         var elapsed: Int?
         var canReenter: Bool?
         var bullet: Int?
+        // A run not started yet (owner, 2026-11-30: "start the live activity when the event starts, with a button to
+        // indicate when the user starts playing"): waiting for "I'm playing", and the event's start while it is ahead.
+        // Optional, so an older state still decodes.
+        var waiting: Bool?
+        var startsAt: Date?
     }
     // "cash" for a cash session; nil for a tournament run (and every activity from an older app).
     var kind: String?
@@ -92,6 +97,16 @@ struct IslandRebuyIntent: LiveActivityIntent {
     @Parameter(title: "Amount") var amount: Int
     init() {}
     init(sessionId: Int, amount: Int) { self.sessionId = sessionId; self.amount = amount }
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+@available(iOS 17.0, *)
+struct IslandStartIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Start playing the tournament"
+    @Parameter(title: "Tournament") var tournamentId: Int
+    @Parameter(title: "Starting stack") var startingChips: Int
+    init() {}
+    init(tournamentId: Int, startingChips: Int) { self.tournamentId = tournamentId; self.startingChips = startingChips }
     func perform() async throws -> some IntentResult { .result() }
 }
 
@@ -198,6 +213,14 @@ private func rebuyLabel(_ a: PlayingAttributes) -> String {
     return "Rebuy " + (f.string(from: NSNumber(value: amt)) ?? "\(amt)")
 }
 
+private func isWaiting(_ s: PlayingAttributes.ContentState) -> Bool { s.waiting == true }
+
+/// The event's start while it is still ahead (a waiting run's countdown).
+private func startsIn(_ s: PlayingAttributes.ContentState) -> Date? {
+    guard isWaiting(s), let t = s.startsAt, t > Date() else { return nil }
+    return t
+}
+
 private func liveEnd(_ s: PlayingAttributes.ContentState) -> Date? {
     guard let end = s.levelEndsAt, end > Date() else { return nil }
     return end
@@ -235,6 +258,18 @@ private struct ActionRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
+          if isWaiting(s) {
+            // A run not started: the one button says so (2026-11-30); before iOS 17 it opens Home.
+            if #available(iOS 17.0, *) {
+                if let tid = a.tournamentId {
+                    Button(intent: IslandStartIntent(tournamentId: tid, startingChips: a.startingChips ?? 0)) {
+                        ActionFace(label: "I'm playing", fill: fill, ink: ink)
+                    }.buttonStyle(.plain)
+                }
+            } else if let url = URL(string: "futurega.me://dashboard") {
+                Link(destination: url) { ActionFace(label: "Open", fill: fill, ink: ink) }
+            }
+          } else {
             if #available(iOS 17.0, *) {
                 if let id = a.sessionId {
                     Button(intent: IslandPauseIntent(sessionId: id, pause: !isPaused(s))) {
@@ -257,6 +292,7 @@ private struct ActionRow: View {
                     }.buttonStyle(.plain)
                 }
             }
+          }
         }
     }
 }
@@ -307,7 +343,9 @@ private struct TournamentCardBody: View {
             HStack(spacing: 8) {
                 StatBox(look: look, value: Text(s.blinds.isEmpty ? "\u{2014}" : s.blinds), label: levelLabel(s))
                 StatBox(look: look, value: Text(s.stack > 0 ? s.stack.formatted() : "\u{2014}"), label: stackLabel(s))
-                if let end = liveEnd(s) {
+                if let start = startsIn(s) {
+                    StatBox(look: look, value: Text(timerInterval: Date()...start, countsDown: true), label: "Starts in")
+                } else if let end = liveEnd(s) {
                     StatBox(look: look, value: Text(timerInterval: Date()...end, countsDown: true), label: "Live")
                 } else {
                     StatBox(look: look, value: Text("\u{2014}"), label: "Clock")
@@ -445,7 +483,13 @@ struct PlayingActivityWidget: Widget {
                         }
                     } else {
                         VStack(alignment: .trailing, spacing: 2) {
-                            if let end = liveEnd(s) {
+                            if let start = startsIn(s) {
+                                Text(timerInterval: Date()...start, countsDown: true)
+                                    .font(Face.figure(17)).monospacedDigit().foregroundColor(Look.islandText)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(maxWidth: 72, alignment: .trailing)
+                                Text("STARTS IN").font(Face.label(10)).tracking(0.8).foregroundColor(Look.islandMuted)
+                            } else if let end = liveEnd(s) {
                                 Text(timerInterval: Date()...end, countsDown: true)
                                     .font(Face.figure(17)).monospacedDigit().foregroundColor(Look.islandText)
                                     .multilineTextAlignment(.trailing)
@@ -473,7 +517,7 @@ struct PlayingActivityWidget: Widget {
                                     .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
                                 + Text("  IN PLAY")
                                     .font(Face.label(11)).foregroundColor(Look.islandMuted)
-                            } else if liveEnd(s) != nil {
+                            } else if liveEnd(s) != nil || isWaiting(s) {
                                 Text(s.stack > 0 ? s.stack.formatted() : "\u{2014}")
                                     .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
                                 + Text(s.bigBlinds.map { "  \($0) BB" } ?? "")

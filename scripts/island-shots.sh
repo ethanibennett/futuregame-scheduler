@@ -15,7 +15,7 @@
 set -uo pipefail
 
 DEVICES="${DEVICES:-iPhone 17 Pro|iPhone 16 Pro;iPhone 16e|iPhone SE (3rd generation)}"
-DEMOS="${DEMOS:-cash paused tournament closed}"
+DEMOS="${DEMOS:-cash paused tournament closed waiting}"
 APPID="app.futurega.me.beta"
 OUT="${OUT:-island-shots}"
 BUILD_DIR="${RUNNER_TEMP:-/tmp}/alc-build"

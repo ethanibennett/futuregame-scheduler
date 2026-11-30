@@ -634,7 +634,41 @@ export default function DashboardView({
       if (play) { syncLiveActivity(play, { token }); return; }
     }
     const ev = whatsNextEvents.find(e => !!activeEventMap[e.id]);
-    if (!ev) { syncLiveActivity(null); return; }
+    if (!ev) {
+      // Before the run (owner, 2026-11-30: "start the live activity when the event starts, with a button to indicate
+      // when the user starts playing, along with the current clock and starting stack/bb conversion"): the next saved
+      // event, from an hour before its start until its late registration closes, waits on the lock screen with its
+      // start counting down, then the room's clock (or Home's estimate), the starting stack in big blinds, and
+      // "I'm playing", which starts the run as Start Event does.
+      const nowMs = Date.now();
+      const startOf = (e) => clockStartMs(e) ?? parseTournamentTime(e);
+      const soon = whatsNextEvents.find(e => !e._cash && e._type !== 'bagged' && !bustedEventMap[e.id]
+        && Number.isFinite(startOf(e)) && nowMs >= startOf(e) - 3600e3 && nowMs - startOf(e) < 12 * 3600e3 && !isLateRegClosed(e));
+      if (!soon) { syncLiveActivity(null); return; }
+      const startMs = startOf(soon);
+      const started = nowMs >= startMs;
+      const lc = started ? liveClockFor(soon) : null;
+      const est = !lc && started ? estimateBlindLevel(startMs, parseLevelDuration(soon)) : null;
+      const c = lc || est;
+      const chips = Number(soon.starting_chips) || 20000;
+      const cbb = c && Number(c.bb) > 0 ? Number(c.bb) : null;
+      const end = effectiveLateRegEnd(soon);
+      const close = end ? lateRegCloseOf(soon, end) : NaN;
+      const vi = getVenueInfo(soon.venue, soon.property);
+      syncLiveActivity({
+        id: soon.id, event: soon.event_name, room: soon.property || soon.venue,
+        tournamentId: Number(soon.id) || undefined, startingChips: chips, bullet: 1, canReenter: false,
+        waiting: true, startsAt: started ? 0 : startMs,
+        strip: getVenueBrandColor(vi.abbr), stripLabel: vi.longName || vi.abbr,
+        level: c ? c.level : 0,
+        blinds: c ? `${formatChips(c.sb)}/${formatChips(c.bb)}${c.ante ? '/' + formatChips(c.ante) : ''}` : '',
+        levelEndsAt: lc && Number.isFinite(lc.remaining) ? nowMs + lc.remaining * 1000 : 0,
+        stack: chips, bigBlinds: cbb ? Math.floor(chips / cbb) : undefined,
+        lateRegClosesAt: Number.isFinite(close) && close > nowMs ? close : 0,
+        note: 'Starting stack',
+      }, { token });
+      return;
+    }
     const u = activeEventMap[ev.id];
     const live = liveClockFor(ev);
     const bb = live && Number(live.bb) > 0 ? Number(live.bb) : (Number(u.bb) || null);
@@ -657,7 +691,7 @@ export default function DashboardView({
       lateRegClosesAt: Number.isFinite(close) && close > Date.now() ? close : 0,
     }, { token });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [whatsNextEvents, activeEventMap, liveClocks, demoStates, cashSession, cashStacks, cashSkew]);
+  }, [whatsNextEvents, activeEventMap, bustedEventMap, liveClocks, demoStates, cashSession, cashStacks, cashSkew, Math.floor(now / 60000)]);
 
   const nextUpEventId = useMemo(() => {
     if (hasActivePlaying) return null;
