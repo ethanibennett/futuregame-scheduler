@@ -257,10 +257,28 @@ function canonMixTitle(name) {
     .replace(/\bmixed\s+(?=dealer's choice)/gi, '');                             // Big Bet Mixed Dealer's Choice
 }
 
-/* The games a title spells out: "Mixed: A, B", "(A, B, C)", "A / B / C" or "A/B Mix". */
+/* Every game a mix list names, and the long names the feeds also write, longest first, each word-bounded as
+   MIX_KEY_RE is. */
+const KNOWN_GAMES = [...new Set([
+  ...Object.values(MULTI_GAME_MAP).flat(), ...Object.keys(PILL_DISPLAY),
+  'PLO5', 'PLO6', '5-Card PLO', 'Omaha', "Hold'em", 'Stud', 'Short Deck',
+])].sort((a, b) => b.length - a.length);
+const KNOWN_GAME_RE = KNOWN_GAMES.map(g => [g, new RegExp("(^|[^\\w'])" + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(?![\\w'])", 'i')]);
+/* The game one piece of a split title names (owner, 2026-11-30, of "High Roller PLO/NLH", whose open card listed
+   "High Roller PLO" and "NLH": "This should just say PLO and NLH"): the piece itself when it is a game, else the
+   longest game inside it, else the piece as it was. */
+function gameIn(piece) {
+  const t = String(piece || '').trim();
+  if (!t) return t;
+  const hit = KNOWN_GAME_RE.find(([g, re]) => g.toLowerCase() === t.toLowerCase() || re.test(t));
+  return hit ? hit[0] : t;
+}
+
+/* The games a title spells out: "Mixed: A, B", "(A, B, C)", "A / B / C" or "A/B Mix", each piece the game it names. */
 function listedGames(name) {
-  const s = String(name || '');
-  const split = t => t.split(/\s*[,/]\s*/).map(x => pillName(x.trim())).filter(Boolean);
+  // A buy-in in the title ("$25,000 High Roller PLO/NLH") goes first: its comma stopped every pattern below.
+  const s = String(name || '').replace(/\$\s?\d[\d,]*(?:\.\d+)?\s*[kK]?(?![\w])/g, ' ').replace(/\s+/g, ' ').trim();
+  const split = t => t.split(/\s*[,/]\s*/).map(x => pillName(gameIn(x))).filter(Boolean);
   for (const re of [/mixed:\s*(.+)$/i, /\(([^()]*[,/][^()]*)\)/, /^(?:mixed\s+)?([^():,]+?\/[^():,]+?)(?:\s+mix(?:ed)?)?$/i]) {
     const m = s.match(re);
     if (m) { const list = split(m[1]); if (list.length >= 2) return list; }

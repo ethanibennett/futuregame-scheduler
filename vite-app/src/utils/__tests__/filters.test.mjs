@@ -378,6 +378,14 @@ eq("Dealer's Choice by variant", dg("Dealer's Choice", "Dealer's Choice"), "Deal
 eq('9-Game named only by the title', dg('Mixed', '9-Game Mixed Championship'), '9-Game Mix [9]');
 eq('8-Game after "Mixed", with a stage', dg('Mixed', 'Mixed 8-Game Championship High Roller - Final'), '8-Game Mix [8]');
 eq('"Mixed 10-Game Mix"', dg('Mixed', 'Mixed 10-Game Mix'), '10-Game Mix [10]');
+{
+  // A title that splits on its slash lists only the games, not the words before or after them (owner, 2026-11-30).
+  const gamesOf = (v, n) => (describeGame(v, n) || { games: [] }).games.join(',');
+  eq('"High Roller PLO/NLH": PLO and NLH', gamesOf('Mixed', 'High Roller PLO/NLH'), 'PLO,NLH');
+  eq('with a buy-in and a variant naming the pair', gamesOf('PLO/NLH', '$25,000 High Roller PLO/NLH'), 'PLO,NLH');
+  eq('a word after the last game goes too', gamesOf('Mixed', 'NLH/PLO High Roller'), 'NLH,PLO');
+  eq('a game written out in full keeps its pill', gamesOf('Mixed', "Mixed: Limit Hold'em, 7-Card Stud"), 'LHE,Stud Hi');
+}
 eq('"(9-game)" in parentheses', dg('9-Game Mix', 'The Sunday Mixer (9-game)'), '9-Game Mix [9]');
 eq('a title N-game outranks a single-game variant', dg('PLO', '10 Game Mix (HORSE-NLH-PLO-Limit 2-7 Triple Draw-Badugi-A5)'), '10-Game Mix [10]');
 eq('an N-game mix the map does not know keeps its name', dg('2-7 Triple Draw', '2-7 Triple Draw 5-Game Draw Mix'), '5-Game Mix [0]');
