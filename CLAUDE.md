@@ -1404,12 +1404,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   and light) and 1440 and reading every painted colour off the cards (backgrounds, borders, shadows, text, SVG, ::before and
   ::after): none with any chroma.
 - **The white deck** (owner, 2026-11-29: "a standard white background four color deck option"; `utils/card-faces.js`,
-  `card-deck.test.mjs` in `npm test`): Replayer settings > Cards > Deck, Colored (the deck as it was) or White: the same 52
+  `card-deck.test.mjs` in `npm test`): Replayer settings > Cards > Deck, Filled (the deck as it was) or Standard: the same 52
   faces on a white card with a hairline edge, the rank and both pips in the suit's ink (`WHITE_INK`: spades black, hearts
   red, diamonds blue, clubs green, each 5:1 or more on white). Made from the coloured faces in code (`whiteFace`), so
   `public/cards` stays the one source. A viewer preference (`replayerCardDeck`), not carried by a link; `cardFaceSrc` reads
   it, so the replayer, saved rows, trainers, camera overlay and exports all draw it. HandReplayerView sets it in the render
-  (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on White.
+  (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on Standard. The labels are never "Colored" beside "White" (owner,
+  2026-11-30: together they read as segregation-era signage); the ids `color` / `white` stay as stored.
   In both decks every suit's pips have the same ink area, scaled in `public/cards` itself (owner, 2026-11-29: "make the
   diamond and spade closer in height to the heart and club", then "Try to get the suits as close to the same overall area as
   possible"): every large pip 6,920 square units of the card's 180 x 252 (about its own foot; the diamond drawn 0.88 as wide

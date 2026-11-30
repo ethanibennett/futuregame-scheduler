@@ -21,9 +21,12 @@ const built = new Map();
    source. A viewer preference, chosen in Replayer settings > Cards > Deck (localStorage 'replayerCardDeck'), and
    read by every face drawn: the replayer, saved rows, the trainers, the camera
    overlay and the exports. A shared link does not carry it, as it does not carry the card back. */
+/* The labels (owner, 2026-11-30): never "Colored" beside "White", which together read as segregation-era signage.
+   Filled is each card filled with its suit's colour; Standard the white card the owner asked for ("a standard white
+   background four color deck"). The ids stay as stored. */
 export const CARD_DECKS = [
-  { id: 'color', label: 'Colored' },
-  { id: 'white', label: 'White' },
+  { id: 'color', label: 'Filled' },
+  { id: 'white', label: 'Standard' },
 ];
 export const CARD_DECK_KEY = 'replayerCardDeck';
 /* Each measured against white for the rank's sake: 17.0, 5.4, 5.8 and 5.1 to 1. */
