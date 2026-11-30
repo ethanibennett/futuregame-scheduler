@@ -132,7 +132,9 @@ const MEASURE = () => {
           }
           const t = deg * Math.PI / 180, cos = Math.cos(t), sin = Math.sin(t);
           const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-          const pts = [[-w / 2, -h / 2], [-w / 2 + 0.3 * w, -h / 2], [-w / 2, -h / 2 + 0.32 * h], [-w / 2 + 0.3 * w, -h / 2 + 0.32 * h]]
+          // A 10's two figures reach 46% across (set in from the edge, 2026-11-30): its index is 48% wide.
+          const k = /^T/.test(c.getAttribute('alt') || '') ? 0.48 : 0.3;
+          const pts = [[-w / 2, -h / 2], [-w / 2 + k * w, -h / 2], [-w / 2, -h / 2 + 0.32 * h], [-w / 2 + k * w, -h / 2 + 0.32 * h]]
             .map(([x, y]) => [cx + x * cos - y * sin, cy + x * sin + y * cos]);
           const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
           const x0 = Math.min(...xs), y0 = Math.min(...ys);

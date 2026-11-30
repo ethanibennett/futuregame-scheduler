@@ -84,7 +84,7 @@ export function rankOnlyFaceSrc(rank) {
     + ".r,.q{font-family:'Univers Condensed','Univers-Condensed-Bold',sans-serif;font-weight:700}"
     + '.r{fill:#fff;font-size:78px}.q{fill:#3a414d;font-size:150px}</style></defs>'
     + '<rect width="180" height="252" rx="18" ry="18" fill="#59616e"/>'
-    + '<text class="r" transform="translate(' + (text.length > 1 ? '-1.4' : '17.3') + ' 72)">' + text + '</text>'   // as the deck sets 10
+    + '<text class="r" transform="translate(' + (text.length > 1 ? '14.5' : '17.3') + ' 72)">' + text + '</text>'   // as the deck sets 10 (its ink from x 18.3, as 2, 9 and J)
     + '<text class="q" x="128" y="236" text-anchor="middle">?</text></svg>';
   uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(FONT_MARK, FONT));
   built.set(key, uri);
