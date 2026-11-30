@@ -150,6 +150,7 @@ function liveSweep(since) {
 function LiveBeacon({ live, children }) {
   const what = live.kind === 'cash' ? 'Cash game' : 'Tournament';
   // A series' event in play comes here too (BackerExtras SeriesCard): it may be bagged, and says how it stands.
+  // "Playing now" alone for a tournament (owner, 2026-11-30: "No need for tournament after playing now"); a cash game keeps its word.
   const state = live.state || 'Playing now';
   const strip = stripFor(live.room || '', VENUE_MAP);
   const abbr = strip.abbr || (live.room ? getVenueInfo(live.room).abbr : null) || null;
@@ -165,7 +166,7 @@ function LiveBeacon({ live, children }) {
         <div className="cal-event-bar">
           <div className="cal-bar-row1">
             <span className="cal-event-time bp-live-when">
-              {state === 'Playing now' && <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />}{state} · {what}
+              {state === 'Playing now' && <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />}{state}{live.kind === 'cash' ? ` · ${what}` : ''}
             </span>
             <span className="cal-event-money">
               <span className="cal-event-buyin bp-live-run">{run}</span>
