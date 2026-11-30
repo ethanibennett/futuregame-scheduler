@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { parseServerStamp } from '../utils/utils.js';
+import { noteInstallMoment } from '../utils/attribution.js';
 import { createPortal } from 'react-dom';
 import Avatar from './Avatar.jsx';
 import Icon from './Icon.jsx';
@@ -665,6 +666,7 @@ export default function SocialView({
       const data = await res.json();
       if (!res.ok) { setSearchMsg(data.error || 'Failed'); return; }
       setSearchMsg('Request sent to ' + username);
+      noteInstallMoment('social');
       setSearchResults(prev => prev.filter(u => u.username !== username));
       if (fetchShareBuddies) fetchShareBuddies();
     } catch { setSearchMsg('Failed to send request'); }

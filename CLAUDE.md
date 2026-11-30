@@ -851,6 +851,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   `GrowthScorecard.jsx`): last week's new accounts and organic share, each cohort figure from the newest week old
   enough to have it, against the day-90 KPIs (statuses from launch day), and the cost per activated paid account
   from the weekly ad spend entered per channel (`growth_spend`, `PUT /api/admin/growth/spend`).
+  **Install attribution and the ratings prompt on the iPhone** (handoff #279, 2026-11-30; `utils/attribution.js`,
+  `attribution.test.mjs` in `npm test`): the app's `Attribution` plugin gives AdServices' token, posted once a device to
+  `/api/growth/apple-ads` after sign-in within the token's day, and sets the install's SKAdNetwork conversion value at
+  each milestone of its first 48 hours (`noteInstallMoment`: open, account, setup, save, social, result; fine bits +1 +2
+  +4 +8 +16 +32, coarse low / medium / high), sent only when it rises. `InAppReview` answers `utils/review-prompt.js`.
+  Info.plist names futurega.me for SKAdNetwork's and AdAttributionKit's postback copies. AdAttributionKit's own
+  conversion call waits: the framework exists from iOS 17.4 and the app supports iOS 15. The web half does nothing
+  until a build has the plugins (branch `launch-native`, compiled by the Mac's build check).
 - **The Features catalogue, built** (owner picks 2026-11-11: every one of `docs/catalogues/features` but 3, 6, 7,
   24, 28 and 50). Server modules are registered in ONE place, `lib/feature-mounts.js` (`init` at load, `migrateAll`
   in initDatabase AND again at boot, after every late table exists, `mountAll` beside the MCP endpoint);

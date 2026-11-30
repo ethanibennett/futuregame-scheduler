@@ -46,6 +46,7 @@ const LivePage = lazy(() => import('./components/LivePage.jsx'));            // 
 const BackerPage = lazy(() => import('./components/BackerPage.jsx'));        // /b/<token> only
 const OnboardingWizard = lazy(() => import('./components/OnboardingWizard.jsx'));   // first run, or a re-run from Settings
 import { noteReviewMoment } from './utils/review-prompt.js';
+import { noteInstallMoment, sendAppleAdsToken } from './utils/attribution.js';
 import { captureLanding } from './utils/live-page.js';
 import DesktopRail from './components/DesktopRail.jsx';
 import DesktopEventDetail from './components/DesktopEventDetail.jsx';
@@ -466,6 +467,14 @@ function App() {
     window.addEventListener('reopen-onboarding', reopen);
     return () => window.removeEventListener('reopen-onboarding', reopen);
   }, []);
+  // Install attribution (utils/attribution.js; launch plan §12): the first open, then a signed-in account and its
+  // Apple Ads token. Only the iPhone app does anything.
+  useEffect(() => { noteInstallMoment('open'); }, []);
+  useEffect(() => {
+    if (!token || isGuest) return;
+    noteInstallMoment('account');
+    sendAppleAdsToken(token, API_URL);
+  }, [token, isGuest]);
   const [nameMode, setNameMode] = useState(localStorage.getItem('displayNameMode') || 'real');
   const displayName = useCallback((user) => {
     if (nameMode === 'username') return user.username;
@@ -993,6 +1002,7 @@ function App() {
         return { ok: false, status: res.status, error: err.error || null };
       }
       const made = await res.json().catch(() => ({}));
+      noteInstallMoment('result');
       if (totalFieldSize) await saveFieldSize(data.tournamentId, totalFieldSize);
       fetchTracking();
 
@@ -1145,6 +1155,7 @@ function App() {
       const res = await fetch(`${API_URL}/share-token`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       setShareToken(data.token);
+      if (res.ok) noteInstallMoment('social');
     } catch {}
   };
 
@@ -1538,8 +1549,9 @@ function App() {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ tournamentId })
         });
-        // The third saved event is a moment to ask for a rating (utils/review-prompt.js).
-        if (res.ok) noteReviewMoment('saved');
+        // The third saved event is a moment to ask for a rating (utils/review-prompt.js), and every save a milestone
+        // of the install (utils/attribution.js).
+        if (res.ok) { noteReviewMoment('saved'); noteInstallMoment('save'); }
       }
       if (!res.ok) throw new Error(String(res.status));
       if (firstSave) confirmFirstSave();
@@ -1978,6 +1990,7 @@ function App() {
     fetch(`${API_URL}/invite/${encodeURIComponent(inv)}/connect`, { method: 'POST', headers: { Authorization: 'Bearer ' + token } })
       .then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
         if (!ok) { toast.error(d.error || 'That invite has expired'); return; }
+        noteInstallMoment('social');
         toast.success(d.status === 'connected' ? `You and ${d.username} are connected` : d.status === 'pending' ? `A request to ${d.username} is waiting` : `Request sent to ${d.username}`);
         setCurrentView('social');
       }).catch(() => {});
@@ -3118,6 +3131,7 @@ function App() {
           pushPerm={pushSupported ? pushPerm : 'denied'}
           onDone={(res) => {
             setShowOnboarding(false);
+            if (res && res.applied) noteInstallMoment('setup');
             if (res && res.applied && onboardingFirstRun) setCurrentView('tournaments');
           }}
         /></Suspense>

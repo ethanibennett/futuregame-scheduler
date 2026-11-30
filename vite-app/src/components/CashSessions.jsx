@@ -51,6 +51,7 @@ import { cashPreviewQuery } from '../utils/standing-ui.js';
 import MoneyField from './MoneyField.jsx';
 import { FirstRun, LoadFailed } from './EmptyState.jsx';
 import { SkeletonBlocks } from './SkeletonBankroll.jsx';
+import { noteInstallMoment } from '../utils/attribution.js';
 
 const money = (v, cur) => formatCurrencyAmount(Math.round(v || 0), cur || 'USD');
 const signed = (v, cur) => (v > 0 ? '+' : '') + money(v, cur);
@@ -651,6 +652,7 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Request failed');
+    if (method === 'POST') noteInstallMoment('result');   // a session logged: a milestone of the install (utils/attribution.js)
     return data;
   }, [token]);
 
