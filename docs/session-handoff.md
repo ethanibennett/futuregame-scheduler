@@ -21,11 +21,13 @@ wsop-console side and verified against both live services.
   needs about 25 minutes awake (`caffeinate -i -t 3600` with the lid open). Queued: `ios-build-check` on
   **`launch-native`**, which holds everything native from 29-30 Nov in one stack: `island-native` (the Live
   Activity's buttons), the Debug-only made-up activity for the pictures, and the InAppReview and Attribution plugins.
-  When it passes, merge `launch-native` into master (it carries `island-native`) before the Fri 4 Dec freeze.
+  **Merged into master the same day** (`60db083b`) once that check passed (run 46475484446, 12 island pictures,
+  archived and signed), so the nightly TestFlight build carries it.
 - **Island pictures:** the build check runs `scripts/island-shots.sh` after the hand-link check (artifact
   `island-shots`): compact and expanded island on an iPhone 17 Pro, the lock screen's card as a banner on an iPhone
   16e, for a cash session running and paused and a tournament with re-entry open and closed. The owner has seen only
-  HTML mock-ups so far; send them the real pictures.
+  HTML mock-ups so far; send them the real pictures. The first run's artifact could not be downloaded on 30 Nov:
+  GitHub answered "Egress is over the account limit" (`gh run download 46475484446 -n island-shots`).
 - **#279 for the launch build:** ratings prompt and install attribution (`utils/attribution.js`, web half live on
   master and inert until the plugins ship). AdAttributionKit's own conversion call is left out on purpose (iOS 17.4
   framework, iOS 15 target). Still the Mac's: the widgets' distribution profile, and universal links checked on a

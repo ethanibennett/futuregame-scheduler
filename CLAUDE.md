@@ -868,8 +868,9 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   each milestone of its first 48 hours (`noteInstallMoment`: open, account, setup, save, social, result; fine bits +1 +2
   +4 +8 +16 +32, coarse low / medium / high), sent only when it rises. `InAppReview` answers `utils/review-prompt.js`.
   Info.plist names futurega.me for SKAdNetwork's and AdAttributionKit's postback copies. AdAttributionKit's own
-  conversion call waits: the framework exists from iOS 17.4 and the app supports iOS 15. The web half does nothing
-  until a build has the plugins (branch `launch-native`, compiled by the Mac's build check).
+  conversion call waits: the framework exists from iOS 17.4 and the app supports iOS 15. The plugins are on master
+  since 30 Nov (`launch-native` merged after the Mac's build check passed); a build before that has none, and the web
+  half does nothing there.
 - **The Features catalogue, built** (owner picks 2026-11-11: every one of `docs/catalogues/features` but 3, 6, 7,
   24, 28 and 50). Server modules are registered in ONE place, `lib/feature-mounts.js` (`init` at load, `migrateAll`
   in initDatabase AND again at boot, after every late table exists, `mountAll` beside the MCP endpoint);
