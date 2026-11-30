@@ -124,6 +124,14 @@ function SeriesCard({ s, player, Live, clocks }) {
       {yours && <span className="bx-yours">{yours}</span>}
     </div>
   );
+  // Against the money, from the player's last update: the final table, in the money, or how many from it.
+  const moneyOf = (l) => {
+    if (!l) return null;
+    if (l.finalTable) return { text: `Final table${l.placesLeft ? ` · ${l.placesLeft} left` : ''}`, itm: true };
+    if (l.itm) return { text: 'In the money', itm: true };
+    if (l.bubble > 0) return { text: l.bubble === 1 ? 'On the bubble' : `${l.bubble.toLocaleString('en-US')} from the money`, itm: false };
+    return null;
+  };
   // The Playing now card as a Schedule card: the event as the title, its number (or a room the heading does not name)
   // as the stage line under it, and the clock row at its foot (owner, 2026-11-30: "Space the live event card the way
   // we ordinarily would space a schedule card").
@@ -134,6 +142,7 @@ function SeriesCard({ s, player, Live, clocks }) {
       kind: 'tournament', title: e.name, stage: numOf(e) || roomOf(e), room: e.room || s.room,
       since: Number.isFinite(since) ? new Date(since).toISOString() : startOf(e),
       state: l && l.bagged ? 'Bagged' : 'Playing now',
+      money: moneyOf(l),
     };
     return Live ? <Live key={i} live={shown}><LiveClock clock={clocks && clocks[e.id]} live={l} /></Live> : row(e, i);
   };

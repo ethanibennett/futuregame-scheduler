@@ -650,7 +650,9 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   /api/backer/:token/clocks`, which answers only that link's events in play, each asked of its provider once in 15 s;
   else the blinds and field of the last update) with the stack on the card's right edge where the sweat is on. The
   standing is a graphic at the top of Results (`StandingGraphic`: what is owed, then the pieces' cost and what came
-  back as two bars on one scale). The sweat's "You see the chips because…" line is gone.
+  back as two bars on one scale). The sweat's "You see the chips because…" line is gone. The card's label line says where the run
+  stands against the money from the player's last update (`liveOf` itm, bubble, finalTable, placesLeft; BackerExtras
+  `moneyOf`): "Final table · 6 left", "In the money" in green, "On the bubble", "18 from the money"; never an amount.
   Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on
@@ -975,6 +977,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact
     island, and the app's alert from the background shows the expanded island (a phone with one) or the lock screen's
     card as a banner (one without; the simulator has no lock a script can press).
+    **A run waiting** (owner, 2026-11-30: "start the live activity when the event starts, with a button to indicate
+    when the user starts playing, along with the current clock and starting stack/bb conversion"): with no run or cash
+    session going, Home starts the activity for the next saved event from an hour before its start until its late
+    registration closes (`waiting`, `startsAt` in BOTH structs): its start counting down ("Starts in"), then the room's
+    clock or Home's estimate, the starting stack over its big blinds, and one button, I'm playing (`IslandStartIntent`:
+    a live update at the starting stack with play started now, as Start Event posts; the activity then shows the run).
+    Only while the app is open: starting one with the app closed would need push-to-start (APNs, iOS 17.2), not built.
+    The build check photographs it (`FG_ISLAND_DEMO=waiting`).
     Android links need `ANDROID_CERT_SHA256`.
     **The safe area comes from the app** (owner, 2026-11-27, a hand link opened in the app: "why is it so high"): on the
     page a link reloads to, env(safe-area-inset-*) came back 0 (the replay under the clock, its buttons on the home bar).

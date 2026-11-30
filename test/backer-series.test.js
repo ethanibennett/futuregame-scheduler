@@ -55,7 +55,7 @@ async function test(name, fn) {
     const playing = ev('NLH Main Event - Day 1B', 0, 3500);
     db.run("UPDATE tournaments SET event_number = '10' WHERE id = ?", [playing]);
     db.run("INSERT INTO backer_event_status (agreement_id, tournament_id, bullets_used, cash_amount, status) VALUES (?, ?, 1, 0, 'playing')", [agId, playing]);
-    db.run("INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, total_entries) VALUES (?, ?, 'Day 1B', 84500, 1500, 3000, 412)", [me.id, playing]);
+    db.run("INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, total_entries, is_reg_closed, bubble) VALUES (?, ?, 'Day 1B', 84500, 1500, 3000, 412, 1, 18)", [me.id, playing]);
     sc.save(db);
     srv = await boot(sc.dbPath, {}, { ports: PORTS });
 
@@ -102,6 +102,8 @@ async function test(name, fn) {
       assert.ok(live && live.sb === 1500 && live.bb === 3000 && live.entries === 412 && live.bagged === false, JSON.stringify(live));
       assert.ok(!('stack' in live), 'no chips without the sweat');
       assert.ok(live.since, 'since when, for the Playing now card');
+      assert.strictEqual(live.bubble, 18, 'how many from the money, as posted');
+      assert.strictEqual(live.itm, false);
       assert.ok(s.upNext.every((e) => !('num' in e)), 'a feed key (S1) is not an event number');
       for (const e of [...s.upNext, ...s.results]) assert.ok(!('notes' in e) && !('conditions' in e), 'events only');
     });

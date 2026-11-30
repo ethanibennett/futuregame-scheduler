@@ -166,7 +166,7 @@ function LiveBeacon({ live, children }) {
         <div className="cal-event-bar">
           <div className="cal-bar-row1">
             <span className="cal-event-time bp-live-when">
-              {state === 'Playing now' && <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />}{state}{live.kind === 'cash' ? ` · ${what}` : ''}
+              {state === 'Playing now' && <span className="bp-live-dot" aria-hidden="true" style={{ '--sweep': liveSweep(live.since) }} />}<span>{state}{live.kind === 'cash' ? ` · ${what}` : ''}{live.money && <> · <span className={'bp-live-money' + (live.money.itm ? ' is-itm' : '')}>{live.money.text}</span></>}</span>
             </span>
             <span className="cal-event-money">
               <span className="cal-event-buyin bp-live-run">{run}</span>
