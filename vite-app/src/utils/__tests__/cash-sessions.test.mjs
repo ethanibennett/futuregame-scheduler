@@ -128,3 +128,14 @@ test('chart path: zero always in range, x by time or by index', () => {
   assert.equal(q.zeroY, 50);
   assert.equal(chartPath([{ t: 0, v: 1 }]), null);
 });
+// Pausing (2026-11-29): the clock leaves every pause out, and stands still while paused.
+test('liveElapsed leaves out the closed pauses and the one in progress', async () => {
+  const { liveElapsed: le, isPaused } = await import('../cash-sessions.js');
+  const start = Date.parse('2026-11-29T18:00:00Z');
+  const s = { started_at: '2026-11-29T18:00:00Z', paused_secs: 600, paused_at: null, live: true };
+  assert.equal(le(s, start + 3600e3), 3000e3);
+  const p = { ...s, paused_at: '2026-11-29T19:00:00Z' };
+  assert.equal(le(p, start + 3600e3 + 900e3), 3000e3, 'paused at 19:00: the clock stands there');
+  assert.equal(isPaused(p), true);
+  assert.equal(isPaused(s), false);
+});

@@ -269,12 +269,42 @@ async function down(child) {
       assert.strictEqual(st.sessions, 1);
       assert.strictEqual(st.live, 1);
     });
+    // Pausing (2026-11-29): the live screen, Home's card and the Live Activity pause and resume a session.
+    await test('pause: on, a second pause is a 409; B cannot pause A\'s (404); resume closes it into paused_secs', async () => {
+      const p1 = await post(`${S}/${live.id}/pause`, A, {});
+      assert.strictEqual(p1.status, 200, p1.body);
+      assert.ok(p1.json.session.paused_at, 'paused_at set');
+      assert.strictEqual(p1.json.session.live, true);
+      assert.strictEqual((await post(`${S}/${live.id}/pause`, A, {})).status, 409);
+      assert.strictEqual((await post(`${S}/${live.id}/pause`, B, {})).status, 404);
+      assert.strictEqual((await post(`${S}/${live.id}/resume`, B, {})).status, 404);
+      assert.ok((await get(`${S}/live`, A)).json.session.paused_at, '/live carries the pause');
+      await new Promise((r) => setTimeout(r, 1100));
+      const r1 = await post(`${S}/${live.id}/resume`, A, {});
+      assert.strictEqual(r1.status, 200, r1.body);
+      assert.strictEqual(r1.json.session.paused_at, null);
+      assert.ok(r1.json.session.paused_secs >= 1, 'the pause is counted: ' + r1.json.session.paused_secs);
+      assert.strictEqual((await post(`${S}/${live.id}/resume`, A, {})).status, 409);
+      // Left paused, so the end below closes a pause in progress.
+      assert.strictEqual((await post(`${S}/${live.id}/pause`, A, {})).status, 200);
+    });
+    await test('pause: hours are the span less every pause (pausedHours, pausedSecondsAt)', async () => {
+      const cs = require('../lib/cash-sessions');
+      assert.strictEqual(cs.pausedHours('2026-11-29T18:00:00Z', '2026-11-29T22:00:00Z', 1800), 3.5);
+      assert.strictEqual(cs.pausedHours('2026-11-29T18:00:00Z', '2026-11-29T19:00:00Z', 7200), 0, 'never below 0');
+      assert.strictEqual(cs.pausedSecondsAt({ paused_secs: 60, paused_at: '2026-11-29T18:00:00Z' }, Date.parse('2026-11-29T18:01:00Z')), 120);
+      assert.strictEqual(cs.pausedSecondsAt({ paused_secs: 60, paused_at: null }), 60);
+    });
     await test('live: end with a cash-out (tips, expenses); a second end is a 409', async () => {
       assert.strictEqual((await post(`${S}/${live.id}/end`, A, {})).status, 400);
       const r = await post(`${S}/${live.id}/end`, A, { cashOut: 1210, tips: 10 });
       assert.strictEqual(r.status, 200, r.body);
       assert.deepStrictEqual([r.json.session.live, r.json.session.net], [false, 400]);
       assert.ok(Date.parse(r.json.session.ended_at) > Date.parse(r.json.session.started_at));
+      // Ended while paused: the pause is closed at the end, and the hours leave it out.
+      assert.strictEqual(r.json.session.paused_at, null);
+      const span = (Date.parse(r.json.session.ended_at) - Date.parse(r.json.session.started_at)) / 3600e3;
+      assert.ok(r.json.session.hours <= span - r.json.session.paused_secs / 3600 + 0.001, `hours ${r.json.session.hours} of span ${span}`);
       assert.strictEqual((await post(`${S}/${live.id}/end`, A, { cashOut: 5 })).status, 409);
       assert.strictEqual((await post(`${S}/${live.id}/rebuy`, A, { amount: 5 })).status, 409);
       assert.strictEqual((await get(`${S}/live`, A)).json.session, null);

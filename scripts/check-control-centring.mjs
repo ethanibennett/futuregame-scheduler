@@ -1745,7 +1745,8 @@ function finalize(c) {
     await nav('Dashboard');
     if (!(await p.locator('.hm-cash-card').count())) throw new Error('no cash session running (the first Up Next card of an admin)');
     await fitCheck('dashboard-cash-entry');
-    await p.locator('.hm-cash-card .hm-cash-btn').first().click({ timeout: 4000, force: overlay });
+    // Update stack, the filled control (Pause comes first in the row since 2026-11-29).
+    await p.locator('.hm-cash-card .hm-cash-btn--brand').first().click({ timeout: 4000, force: overlay });
     await p.locator('.hm-cash-entry').waitFor({ timeout: 3000 });
     await fitCheck('dashboard-cash-entry');
   }, 0);

@@ -631,7 +631,7 @@ export default function DashboardView({
         cur: CURRENCY_CONFIG[cashSession.currency] || CURRENCY_CONFIG.USD,
         strip: room ? getVenueBrandColor(getVenueInfo(room).abbr) : undefined,
       });
-      if (play) { syncLiveActivity(play); return; }
+      if (play) { syncLiveActivity(play, { token }); return; }
     }
     const ev = whatsNextEvents.find(e => !!activeEventMap[e.id]);
     if (!ev) { syncLiveActivity(null); return; }
@@ -643,15 +643,19 @@ export default function DashboardView({
     const close = end ? lateRegCloseOf(ev, end) : NaN;
     // The venue band as Home's playing card draws it: the venue's colour, its long name or abbreviation.
     const vi = getVenueInfo(ev.venue, ev.property);
+    // The island's Re-enter (2026-11-29): the bullet being played and whether another entry is open, as the card's own.
+    const bullet = (u.bust_count || 0) + 1;
     syncLiveActivity({
       id: ev.id, event: ev.event_name, room: ev.property || ev.venue,
+      tournamentId: Number(ev.id) || undefined, startingChips: Number(ev.starting_chips) || 20000,
+      bullet, canReenter: bullet < getMaxEntries(ev.reentry) && !isLateRegClosed(ev),
       strip: getVenueBrandColor(vi.abbr), stripLabel: vi.longName || vi.abbr,
       level: live ? live.level : 0,
       blinds: live ? `${formatChips(live.sb)}/${formatChips(live.bb)}${live.ante ? '/' + formatChips(live.ante) : ''}` : (u.bb ? `${formatChips(u.sb)}/${formatChips(u.bb)}` : ''),
       levelEndsAt: live && Number.isFinite(live.remaining) ? Date.now() + live.remaining * 1000 : 0,
       stack, bigBlinds: bb ? Math.floor(stack / bb) : undefined,
       lateRegClosesAt: Number.isFinite(close) && close > Date.now() ? close : 0,
-    });
+    }, { token });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whatsNextEvents, activeEventMap, liveClocks, demoStates, cashSession, cashStacks, cashSkew]);
 

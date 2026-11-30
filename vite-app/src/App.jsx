@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useR
 import useBackToClose from './hooks/useBackToClose.js';
 import { tabHash, viewFromHash } from './utils/tab-address.js';
 import { applyStoredCardBack, CARD_BACKS_UNLOCKED_KEY } from './utils/card-back.js';
+import { clearLiveActivityAuth } from './utils/live-activity.js';
 import AppLockVeil from './components/AppLockVeil.jsx';
 import { applyMoneyMask, installRevealOnHold } from './utils/hide-money.js';
 import './components/features.css';
@@ -1327,6 +1328,7 @@ function App() {
 
   const handleLogout = () => {
     fetch(`${API_URL}/logout`, { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {} }).catch(() => {});
+    clearLiveActivityAuth();   // the Live Activity's buttons act for nobody now
     ['token','username','avatar','isGuest','realName','sessionOnly', CARD_BACKS_UNLOCKED_KEY].forEach(k => {
       localStorage.removeItem(k);
       sessionStorage.removeItem(k);
@@ -1992,6 +1994,18 @@ function App() {
     const go = (u) => {
       try {
         const url = new URL(u);
+        /* The Live Activity's own links (futurega.me://dashboard; 2026-11-29): Home, and with act=stack the stack entry
+           of the session (s=) or run (t=) it shows, since a number cannot be typed on the lock screen. */
+        if (url.protocol === 'futurega.me:') {
+          setCurrentView('dashboard');
+          if (url.searchParams.get('act') === 'stack') {
+            const t = Number(url.searchParams.get('t'));
+            setTimeout(() => window.dispatchEvent(t
+              ? new CustomEvent('openLiveUpdate', { detail: { tab: 'update', tournamentId: t } })
+              : new CustomEvent('openCashStack')), 400);
+          }
+          return;
+        }
         if (!/(^|\.)futurega\.me$/.test(url.hostname)) return;
         if (/^\/(h|shared|i)\//.test(url.pathname) && window.location.pathname !== url.pathname) window.location.assign(url.pathname + url.search);
       } catch { /* not a URL */ }

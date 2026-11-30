@@ -266,6 +266,8 @@
   text-align: center;
 }
 .cs-live-sub { --h: 3; --b: 2; font-size: var(--fs-xs); color: var(--text-muted); text-align: center; }
+/* A paused session's clock stands still, in the muted text (2026-11-29). */
+.cs-live-clock.is-paused { color: var(--text-muted); }
 .cs-tiles {
   display: grid;
   grid-template-columns: repeat(3, calc(var(--gu) * 11));

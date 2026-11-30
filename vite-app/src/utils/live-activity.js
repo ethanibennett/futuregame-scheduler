@@ -13,9 +13,21 @@
  * game and stakes as the name with when it started under it, then the session's clock (counting up on the lock
  * screen by itself, from the start), what is in play, and the last stack against what went in. Figures go as the
  * card's own text (the session's currency), since the widget has no money formatting of its own.
+ *
+ * Its buttons (owner, 2026-11-29: "catching up on the things we're only partly doing like the Dynamic Island"; iOS 17):
+ * a cash session's Pause or Resume, a rebuy of its first buy-in and Stack, a run's Stack and Re-enter. The native side
+ * runs each against futurega.me's API with the account's token, handed over here at the start (setAuth: the Keychain,
+ * never the activity's data) and cleared at sign-out (clearLiveActivityAuth). A paused session's clock stands still:
+ * `paused` and `elapsed` (seconds played); running, `startedAt` is its start moved on by its pauses, so the lock
+ * screen's timer counts the time played. Stack opens the app at the stack entry (futurega.me://dashboard?act=stack,
+ * App.jsx).
  */
 import { cashCard } from './home-upnext.js';
 import { fmtMoney } from './home.js';
+import { liveElapsed } from './cash-sessions.js';
+// The API the native side calls: what utils/api.js's API_URL is in the app (the plugin exists only there). Not imported:
+// api.js reads window as it loads, and this module's helpers are tested in Node.
+const NATIVE_API = 'https://futurega.me/api';
 
 let lastKey = null;
 let running = false;
@@ -70,11 +82,19 @@ export function cashPlay(session, stacks, opts = {}) {
   const money = (v) => fmtMoney(v, cur);
   const since = new Date(start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const skew = Number(opts.skew) || 0;
+  const paused = !!session.paused_at;
+  const pausedMs = (Number(session.paused_secs) || 0) * 1000;
+  const buyIn = Number(session.buy_in) || 0, rebuys = Number(session.rebuys) || 0;
   return {
     id: `cash-${c.id}`, kind: 'cash',
     event: c.name, room: c.room,
     strip: opts.strip, stripLabel: c.room || 'Cash game',
-    startedAt: Math.round((start - skew) / 1000) * 1000,
+    // Running: the start moved on by every closed pause, so the timer counts the time played. Paused: the time played.
+    startedAt: Math.round((start + pausedMs - skew) / 1000) * 1000,
+    paused, elapsed: paused ? Math.round(liveElapsed(session, Date.now(), skew) / 1000) : undefined,
+    // What the buttons act on: the session, and a rebuy of its first buy-in (the start's, or the buy-ins' average).
+    sessionId: Number(session.id) || undefined, currency: session.currency || 'USD',
+    rebuyAmount: buyIn > 0 ? Math.round(buyIn / (rebuys + 1)) : undefined,
     inPlay: money(c.inPlay),
     stackText: c.stack == null ? '' : money(c.stack),
     stackLabel: c.stack == null ? 'No update yet' : `Stack ${fmtMoney(c.result, cur, { signed: true })}`,
@@ -85,10 +105,11 @@ export function cashPlay(session, stacks, opts = {}) {
 
 /**
  * play: { id, event, room, strip (a CSS colour), stripLabel, level, blinds, levelEndsAt (ms), stack, bigBlinds,
- * lateRegClosesAt (ms) }, or a cash session's (cashPlay: kind 'cash', startedAt (ms), inPlay, stackText, stackLabel,
- * result, note), or null.
+ * lateRegClosesAt (ms), tournamentId, startingChips, bullet, canReenter }, or a cash session's (cashPlay: kind 'cash',
+ * startedAt (ms), inPlay, stackText, stackLabel, result, note, paused, elapsed, sessionId, rebuyAmount, currency), or
+ * null. opts.token: the account's, for the buttons (handed to the native side when the activity starts).
  */
-export async function syncLiveActivity(play) {
+export async function syncLiveActivity(play, opts = {}) {
   const p = plugin();
   if (!p) return;
   try {
@@ -97,18 +118,24 @@ export async function syncLiveActivity(play) {
       return;
     }
     const key = [play.id, play.level, play.blinds, play.stack, play.levelEndsAt ? Math.round(play.levelEndsAt / 60000) : 0,
-      play.startedAt || 0, play.inPlay, play.stackText, play.stackLabel, play.note].join('|');
+      play.startedAt || 0, play.inPlay, play.stackText, play.stackLabel, play.note, play.paused ? 'p' : '', play.bullet || 0,
+      play.canReenter ? 'r' : ''].join('|');
     if (key === lastKey) return;
     const state = {
       level: play.level || 0, blinds: play.blinds || '', levelEndsAt: play.levelEndsAt || 0, stack: play.stack || 0,
       bigBlinds: play.bigBlinds || undefined, lateRegClosesAt: play.lateRegClosesAt || 0,
       startedAt: play.startedAt || 0, inPlay: play.inPlay || undefined, stackText: play.stackText || undefined,
       stackLabel: play.stackLabel || undefined, result: play.result || undefined, note: play.note || undefined,
+      paused: play.paused === undefined ? undefined : !!play.paused, elapsed: play.elapsed != null ? play.elapsed : undefined,
+      canReenter: play.canReenter === undefined ? undefined : !!play.canReenter, bullet: play.bullet || undefined,
     };
     if (!running || (lastKey && lastKey.split('|')[0] !== String(play.id))) {
+      if (opts.token && p.setAuth) { try { await p.setAuth({ token: opts.token, api: NATIVE_API }); } catch { /* an older app: no buttons */ } }
       await p.start({
         kind: play.kind || undefined, event: play.event, room: play.room || '',
         strip: cssColorHex(play.strip), stripLabel: play.stripLabel || undefined, palette: themePalette(),
+        sessionId: play.sessionId || undefined, rebuyAmount: play.rebuyAmount || undefined, currency: play.currency || undefined,
+        tournamentId: play.tournamentId || undefined, startingChips: play.startingChips || undefined,
         ...state,
       });
       running = true;
@@ -117,4 +144,11 @@ export async function syncLiveActivity(play) {
     }
     lastKey = key;
   } catch { /* the player turned Live Activities off, or iOS is older than 16.2 */ }
+}
+
+/** At sign-out: the buttons act for nobody (the Keychain's token goes). */
+export async function clearLiveActivityAuth() {
+  const p = plugin();
+  if (!p || !p.clearAuth) return;
+  try { await p.clearAuth(); } catch { /* an older app */ }
 }

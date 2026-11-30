@@ -8,7 +8,9 @@ import { IMPORT_GUIDES } from '../utils/import-guides.js';
  * CSV import into the ledger (beta, app admins) — the dashboard's import step.
  *   1. pick the bankroll and the file;
  *   2. a recognised format (utils/bankroll-csv.js PRESETS: Poker Bankroll Tracker, Pokerbase's
- *      Custom Sheet) maps itself; anything else gets the column mapping;
+ *      Custom Sheet) maps itself; anything else gets the column mapping, read from the file by Claude
+ *      (POST /api/bankrolls/import/columns, lib/csv-columns.js; 2026-11-29) and shown for checking, or
+ *      guessed from the headers' names where that read is not available;
  *   3. PREVIEW: the server checks every row (new / already imported / error) and writes nothing;
  *   4. import the new rows. Re-importing the same file finds them all and imports nothing.
  */
@@ -68,6 +70,9 @@ export default function BankrollImport({ bk, toast, defaultKey, onDone }) {
   const [dayFirst, setDayFirst] = useState(false);
   const [preview, setPreview] = useState(null);    // { items, server }
   const [busy, setBusy] = useState(false);
+  // The columns read from an unrecognised file: null | { state: 'reading' | 'read' | 'off', note }.
+  const [read, setRead] = useState(null);
+  const readFor = useRef(0);
 
   const tb = targets.find((b) => b.id === target) || { currency: 'USD', name: 'Main' };
   const money = (v, cur) => formatCurrencyAmount(Math.round(v || 0), cur || tb.currency);
@@ -88,6 +93,31 @@ export default function BankrollImport({ bk, toast, defaultKey, onDone }) {
     const det = detectDateOrder(rows, g.date);
     if (det.order) setDayFirst(det.order === 'day');
     setPreview(null);
+    setRead(null);
+    if (!p) readColumns(rows);
+  };
+
+  /* An unrecognised file: its header and first rows read by Claude (lib/csv-columns.js), which says what the rows are and
+     which column holds each field. The pickers take the answer, ticked as matched, and every one can still be changed;
+     where the read is not available the header-name guess above stands. A newer file supersedes a read in flight. */
+  const readColumns = async (rows) => {
+    const ticket = ++readFor.current;
+    setRead({ state: 'reading', note: '' });
+    try {
+      const r = await bk.call('POST', '/import/columns', { headers: rows[0], rows: rows.slice(1, 9) });
+      if (ticket !== readFor.current) return;
+      if (!r || !r.mapping) throw new Error('no answer');
+      setRowsAre(r.rowsAre);
+      setMapping(r.mapping);
+      setGuessed(r.mapping);
+      const det = detectDateOrder(rows, r.mapping.date ?? -1);
+      if (det.order) setDayFirst(det.order === 'day');
+      else if (r.dayFirst != null) setDayFirst(!!r.dayFirst);
+      setPreview(null);
+      setRead({ state: 'read', note: r.note || '' });
+    } catch {
+      if (ticket === readFor.current) setRead({ state: 'off', note: '' });
+    }
   };
 
   const items = useMemo(() => {
@@ -192,10 +222,13 @@ export default function BankrollImport({ bk, toast, defaultKey, onDone }) {
         )}
         {file && !preset && (
           <p className="an-p">
-            Not a format we recognise, so say what the rows are and pick a column for each field. Pokerbase, Poker
-            Analytics and Poker Income publish no column list, so their files come through here.
+            {read && read.state === 'reading' ? 'Not a format we recognise: reading its columns (its header and first rows go to Claude to read)…'
+              : read && read.state === 'read' ? 'Not a format we recognise, so its columns were read from the file. Check each one below before Preview.'
+                : 'Not a format we recognise, so say what the rows are and pick a column for each field.'}
+            {' '}Pokerbase, Poker Analytics and Poker Income publish no column list, so their files come through here.
           </p>
         )}
+        {file && !preset && read && read.state === 'read' && read.note && <p className="an-p">{read.note}</p>}
       </section>
 
       {file && preset && (

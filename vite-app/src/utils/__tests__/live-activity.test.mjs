@@ -56,3 +56,26 @@ test('the session currency', () => {
   assert.equal(p.inPlay, '€1,000');
   assert.equal(p.stackLabel, 'Stack +€500');
 });
+
+// The island's buttons (2026-11-29): what they act on, and a paused session's clock.
+test('the buttons act on the session: its id, a rebuy of the first buy-in (the average once rebought), its currency', () => {
+  const p = cashPlay({ ...session, rebuys: 0, buy_in: 500 }, []);
+  assert.equal(p.sessionId, 7);
+  assert.equal(p.rebuyAmount, 500);
+  assert.equal(p.currency, 'USD');
+  assert.equal(cashPlay(session, []).rebuyAmount, 500, '1000 over two buy-ins');
+});
+
+test('running after a pause: the timer starts at the start moved on by the pauses', () => {
+  const p = cashPlay({ ...session, paused_secs: 600, paused_at: null }, []);
+  assert.equal(p.paused, false);
+  assert.equal(p.elapsed, undefined);
+  assert.equal(p.startedAt, Date.parse(session.started_at) + 600e3);
+});
+
+test('paused: the clock stands at the time played (the span to the pause, less the closed pauses)', () => {
+  const pausedAt = Date.parse(session.started_at) + 3600e3;
+  const p = cashPlay({ ...session, paused_secs: 600, paused_at: new Date(pausedAt).toISOString() }, []);
+  assert.equal(p.paused, true);
+  assert.equal(p.elapsed, 3000, 'an hour to the pause less 10 minutes paused before');
+});

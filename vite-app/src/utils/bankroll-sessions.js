@@ -326,8 +326,9 @@ export function cashFigures(row) {
       hourly: Number(f.hours) >= 0.25 ? (Number(f.profit) || 0) / Number(f.hours) : null, bb, display: Number(f.profit) || 0,
       startedAt: f.started_at || null, endedAt: null, notes: '', tags: [], stakes: f.stakes || '', game: f.game || '', room: f.room || '' };
   }
-  const ms = Date.parse(s.ended_at) - Date.parse(s.started_at);
-  const hours = Number.isFinite(ms) && ms > 0 ? ms / 36e5 : 0;
+  // The server's hours are the span less its pauses (2026-11-29); the span where a session has none to give.
+  const ms = Date.parse(s.ended_at) - Date.parse(s.started_at) - (Number(s.paused_secs) || 0) * 1000;
+  const hours = Number.isFinite(Number(s.hours)) && s.hours != null ? Number(s.hours) : Number.isFinite(ms) && ms > 0 ? ms / 36e5 : 0;
   const buyIn = Number(s.buy_in) || 0, cashOut = Number(s.cash_out) || 0;
   const tips = Number(s.tips) || 0, expenses = Number(s.expenses) || 0;
   const net = cashOut - buyIn - tips - expenses;

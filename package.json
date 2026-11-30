@@ -62,6 +62,7 @@
     "test:bankroll-fab": "cd vite-app && node --test src/utils/__tests__/bankroll-fab.test.mjs",
     "test:bankroll-reports": "node test/bankroll-reports.test.js && cd vite-app && node --test src/utils/__tests__/bankroll-reports.test.mjs src/utils/__tests__/bankroll-locations.test.mjs",
     "test:feed-dedupe": "node test/feed-dedupe.test.js",
+    "test:csv-columns": "node test/csv-columns.test.js",
     "test:game-names": "node --test test/game-names.test.js",
     "test:settle-reminders": "node test/settle-reminders.test.js",
     "test:backer-series": "node test/backer-series.test.js",

@@ -2371,6 +2371,15 @@ so they survive a compaction:
   should be one that covers any N-game mix rather than another special case.
 - **New card graphics for the replayer.**
 
+Added 2026-11-29 (owner: "I like the approach of making highlights of the features, let's put that on our todo list
+as well", after the Left Pocket comparison, https://claude.ai/artifact/YSyjyPdGEW5LpoYrj63ozG):
+
+- **Instagram highlights as a feature tour for @futuregame.** Left Pocket's profile carries eight highlights, one a
+  feature, so anyone landing on it gets the product tour without scrolling. Ours, one highlight each: Schedule (every
+  series near you, clashes, late reg), Live clocks, Replayer, Backers (the backer's own page), Cash board, Bankroll.
+  Each is a few Stories from screen recordings (the ad kit's classic tone, bright felt for the replayer), with a cover
+  in the app's design scheme. Needs the owner's account to post; the Stories can be cut here.
+
 Added 2026-09-30:
 
 - **Add BetMGM as an online room.** The 2026-09-14 recon found no public schedule

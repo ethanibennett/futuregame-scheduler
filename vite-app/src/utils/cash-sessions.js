@@ -30,7 +30,15 @@ export function formatHours(h) {
 /** Milliseconds a live session has been running, corrected by the server's clock skew. */
 export function liveElapsed(session, nowMs = Date.now(), skewMs = 0) {
   if (!session || !session.started_at) return 0;
-  return Math.max(0, nowMs + skewMs - Date.parse(session.started_at));
+  // Less every pause (2026-11-29): the closed ones' seconds and the one in progress, so a paused clock stands still.
+  const at = nowMs + skewMs;
+  const open = session.paused_at ? Math.max(0, at - Date.parse(session.paused_at)) : 0;
+  return Math.max(0, at - Date.parse(session.started_at) - (Number(session.paused_secs) || 0) * 1000 - (Number.isFinite(open) ? open : 0));
+}
+
+/** Whether a live session is paused now. */
+export function isPaused(session) {
+  return !!(session && session.live !== false && session.paused_at);
 }
 
 /** The LOCAL calendar day of a Date (or now) as YYYY-MM-DD — the day a session belongs to. */

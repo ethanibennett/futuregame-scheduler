@@ -39,6 +39,24 @@ export async function refreshLiveSession(token) {
   } catch { /* offline: keep what we had */ }
 }
 
+/**
+ * Pause or resume the live session (2026-11-29), from the live screen, Home's card or a tap on the Live Activity.
+ * The server's answer goes into the store either way (a 409 says it was already so, and carries the session).
+ * -> { ok, error? }
+ */
+export async function setPaused(token, session, paused) {
+  if (!token || !session) return { ok: false, error: 'No session running' };
+  try {
+    const res = await fetch(`${API_URL}/cash-sessions/${session.id}/${paused ? 'pause' : 'resume'}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data && data.session) setLiveSession(data.session, null, data.stacks);
+    if (!res.ok && res.status !== 409) return { ok: false, error: data.error || 'That did not save' };
+    return { ok: true };
+  } catch { return { ok: false, error: 'No connection' }; }
+}
+
 let pollers = 0;
 let stopPolling = null;
 /** Read the live session; `enabled` (admins) also keeps it fresh while mounted. */

@@ -31,13 +31,13 @@ import {
   CASH_GAMES, formatClock, formatHours, liveElapsed, localDay, localTime, sessionInstants, sessionGame,
   parseTagInput, amountOrUndefined, roomSuggestions, slugForRoom, groupByMonth, monthTotals,
   sessionHourly, sessionDefaults, hoursBetweenTimes, endTimeAfter, instantsFromHours, parseHours, hoursInput,
-  swingSeries, swingSummary, chartPath,
+  swingSeries, swingSummary, chartPath, isPaused,
 } from '../utils/cash-sessions.js';
 import { cashBbGroups, bbColumn, bbFigures, bbBasis, unitLabel } from '../utils/bb-hr.js';
 import { CardStrip, MonthBreak, BankrollGraph, runningToDate, useListView, ListBar, LinesHead, ResultLine } from './ResultCardParts.jsx';
 import { MoneyParts, SwissLines } from './SwissParts.jsx';
 import { fmtDay } from '../utils/backer-page.js';
-import useLiveCashSession, { setLiveSession } from '../hooks/useLiveCashSession.js';
+import useLiveCashSession, { setLiveSession, setPaused } from '../hooks/useLiveCashSession.js';
 import { useResultsFocus, clearResultsFocus, revealInScroller } from '../hooks/useResultsFocus.js';
 import useTick from '../hooks/useTick.js';
 import { useHideBankrollFab } from '../hooks/useBankrollFab.js';
@@ -241,7 +241,7 @@ function StartForm({ bk, rooms, sessions, onStart, onCancel, busy }) {
 }
 
 // ── The running session, focused ────────────────────────────────────────────
-function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, onEnd, endAt = null }) {
+function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, onEnd, onPause, endAt = null }) {
   useTick(true);
   const [panel, setPanel] = useState(endAt ? 'end' : null); // null | 'rebuy' | 'end'
   // The home's Cash out (its cash card) opens this screen with the cash-out panel open.
@@ -259,11 +259,12 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
   const now = Date.now() + skew;
   const recent = [...stacks].reverse();
   const cashNet = cashOut === '' ? null : Number(cashOut) - session.buy_in - (Number(tips) || 0) - (Number(expenses) || 0);
+  const paused = isPaused(session);
   return (
     <section className="cs-livescreen" aria-label="Session running">
       <p className="cs-t cs-live-what">{what || 'Cash game'}</p>
-      <p className="cs-t cs-live-clock" role="timer">{formatClock(liveElapsed(session, Date.now(), skew))}</p>
-      <p className="cs-t cs-live-sub">Started {clockTime(session.started_at)} · {session.rebuys ? plural(session.rebuys, 'rebuy') : 'no rebuys'}</p>
+      <p className={'cs-t cs-live-clock' + (paused ? ' is-paused' : '')} role="timer">{formatClock(liveElapsed(session, Date.now(), skew))}</p>
+      <p className="cs-t cs-live-sub">{paused ? 'Paused · ' : ''}Started {clockTime(session.started_at)} · {session.rebuys ? plural(session.rebuys, 'rebuy') : 'no rebuys'}</p>
       <div className="cs-tiles">
         <div className="cs-tile"><span className="cs-t cs-tile-label">In play</span><span className="cs-t cs-tile-value">{money(session.buy_in, cur)}</span></div>
         <div className="cs-tile"><span className="cs-t cs-tile-label">Stack</span><span className="cs-t cs-tile-value">{sw.last ? money(sw.last.amount, cur) : '—'}</span></div>
@@ -304,6 +305,8 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
       <div className="cs-actions">
         {panel === null && (
           <>
+            {/* A break off the clock (2026-11-29): the hours leave a pause out. */}
+            {onPause && <Btn w={8} disabled={busy} aria-pressed={paused} onClick={() => onPause(!paused)}>{paused ? 'Resume' : 'Pause'}</Btn>}
             <Btn w={11} onClick={() => setPanel('rebuy')}>Rebuy</Btn>
             <Btn kind="brand" w={11} onClick={() => setPanel('end')}>Cash out</Btn>
           </>
@@ -715,6 +718,11 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
     go('live');
   }, 'Clock started');
   const rebuy = (amount) => act(async () => { const r = await call('POST', `/${live.id}/rebuy`, { amount }); setLiveSession(r.session, null, r.stacks); }, 'Rebuy added');
+  const pause = async (on) => {
+    setBusy(true);
+    try { const r = await setPaused(token, live, on); if (!r.ok) toast.error(r.error); }
+    finally { setBusy(false); }
+  };
   const stackUpdate = async (amount) => {
     setBusy(true);
     try { const r = await call('POST', `/${live.id}/stack`, { amount }); setLiveSession(r.session, null, r.stacks); return true; }
@@ -768,7 +776,7 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   if (shown === 'live' && live) {
     head = <>{back}<h2 className="cs-t cs-title cs-title--live"><span className="cs-dot" aria-hidden="true">●</span> Live</h2></>;
     body = <LiveScreen key={live.id} session={live} stacks={liveStacks || []} skew={skew} busy={busy}
-      onStack={stackUpdate} onUnstack={unstack} onRebuy={rebuy} onEnd={end} endAt={endAt} />;
+      onStack={stackUpdate} onUnstack={unstack} onRebuy={rebuy} onEnd={end} onPause={pause} endAt={endAt} />;
   } else if (shown === 'add' || shown === 'start' || editId) {
     head = <>{back}<h2 className="cs-t cs-title">{shown === 'start' ? 'Start a session' : editId ? 'Edit session' : 'Add a session'}</h2></>;
     body = shown === 'start'

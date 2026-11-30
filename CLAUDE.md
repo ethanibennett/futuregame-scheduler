@@ -692,6 +692,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     moved since; one savepoint. **Undo replays the run's journal** and refuses an edited row, listing
     it. A delta re-pulls from the last cursor less 14 days.
   - Tests: `npm run test:money-import` (a stub dashboard in the test process), ports 4610-4619.
+  **A results file's columns read by Claude** (owner, 2026-11-29, after the Left Pocket comparison; `lib/csv-columns.js`,
+  `npm run test:csv-columns`): Bankroll > Import > Import CSV recognises Poker Bankroll Tracker and Pokerbase's Custom
+  Sheet on sight (`utils/bankroll-csv.js` PRESETS); any other file's header and first 8 rows (cells cut to 60 characters)
+  go to `POST /api/bankrolls/import/columns`, which answers what the rows are and a column for each field in the screen's
+  own terms (FIELDS, FIELDS_FOR, loaded from that file), and the pickers take it, ticked, for checking before Preview.
+  Thinking at low effort on `CSV_COLUMNS_MODEL`, else quick add's parse model, else claude-opus-5-5, through quick add's
+  `callTool`; the tool is strict (nothing nullable: the grammar takes 16 at most), 20 reads an hour a player, a 503
+  without `ANTHROPIC_API_KEY`, where the header-name guess stands.
   **Bankroll merge, Phase 6: the import review** (`docs/bankroll-merge.md` "Phase 6: as built"; code in
   `vite-app/src/components/BankrollImportDashboard.jsx` + `utils/bankroll-import-dashboard.js`):
   Bankroll › Import (a section chip since the dashboard sheet retired, 2026-10-16), "From the dashboard app", owner only (it hides itself on the routes'
@@ -915,6 +923,20 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     `kind: "cash"` and the card's figures as text in the session's currency (`inPlay`, `stackText`, `stackLabel`,
     `result`, the "Since" line as `note`) with `startedAt`, from which the lock screen's Session clock counts up by itself
     (`Text(date, style: .timer)`). Every one is optional, in BOTH structs, so an older activity still decodes.
+    **Its buttons, and pausing a cash session** (owner, 2026-11-29: "catching up on the things we're only partly doing like
+    the Dynamic Island", after the Left Pocket comparison): on iOS 17 the expanded island and the lock screen carry a
+    cash session's Pause or Resume, Rebuy (its first buy-in) and Stack, and a run's Stack and Re-enter (while another
+    entry is open). Pause, Rebuy and Re-enter are `LiveActivityIntent`s (`IslandPauseIntent`, `IslandRebuyIntent`,
+    `IslandReenterIntent`) declared in BOTH targets field for field: iOS runs the App target's copy in the app's process
+    (`IslandActions`: futurega.me's own API, then the activity redrawn from the answer), the widget's perform does nothing.
+    The token is handed over at the start (`setAuth`, `utils/live-activity.js`) into the Keychain
+    (`IslandAuth`, readable after first unlock, never in the activity's data) and cleared at sign-out (`clearAuth`).
+    Stack is a link, `futurega.me://dashboard?act=stack&s=` (or `&t=`), which App.jsx's link handler turns into Home's
+    cash stack entry (`openCashStack`) or the run's update (`openLiveUpdate`). A cash session pauses on the server
+    (`POST /api/cash-sessions/:id/pause|resume`, `paused_at` and `paused_secs`, added at boot by `ensurePauseColumns`
+    from `lib/feature-mounts.js`); every hours figure leaves pauses out (the session's shape, the ledger, Bankroll's
+    reports, a backer's notice, the owner API, `liveElapsed` for every clock), and Home's card and the live screen have
+    Pause / Resume. The Mac compiles the native half (`ios-build-check`); the activity's new fields are optional.
     Android links need `ANDROID_CERT_SHA256`.
     **The safe area comes from the app** (owner, 2026-11-27, a hand link opened in the app: "why is it so high"): on the
     page a link reloads to, env(safe-area-inset-*) came back 0 (the replay under the clock, its buttons on the home bar).
