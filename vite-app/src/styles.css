@@ -3497,6 +3497,12 @@
         repeating-linear-gradient(45deg, transparent, transparent calc(var(--subrow) * 0.125), rgba(255,255,255,0.06) calc(var(--subrow) * 0.125), rgba(255,255,255,0.06) calc(var(--subrow) * 0.25)),
         linear-gradient(180deg, #243b5c 0%, #1a2744 40%, #152238 100%);
     }
+    /* The Deck picker: two of the deck's faces on the felt, at the backs' size (utils/card-faces.js). */
+    .replayer-settings-thumb .thumb-felt.is-faces img {
+      width: calc(var(--subrow) * 2.5); height: calc(var(--subrow) * 3.5); display: block;
+      box-shadow: 0 calc(var(--subrow) * 0.125) calc(var(--subrow) * 0.125) rgba(0,0,0,0.5);
+      border-radius: calc(var(--subrow) * 0.25);
+    }
     .replayer-settings-thumb .thumb-felt.is-backs i[data-back="btg"] {
       border-color: var(--back-btg-green);
       background: var(--back-btg-mark) 50% 50% / 62% auto no-repeat, #ffffff;

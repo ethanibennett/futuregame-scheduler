@@ -14,13 +14,54 @@ import { FACES, FONT, FONT_MARK } from '../card-faces.generated.js';
 
 const built = new Map();
 
-export function cardFaceSrc(key) {
-  let uri = built.get(key);
+/* The deck (owner, 2026-11-29: "a standard white background four color deck option"). 'color' is the deck as it has
+   always been, each suit's card in its own colour; 'white' is the same 52 faces (the rank, the corner pip and the
+   large pip, where they always are) on a white card with each suit in its own ink: spades black, hearts red, diamonds
+   blue, clubs green. The white faces are made from the coloured ones here (whiteFace), so public/cards stays the one
+   source. A viewer preference, chosen in Replayer settings > Cards > Deck (localStorage 'replayerCardDeck'), and
+   read by every face drawn: the replayer, saved rows, the trainers, the camera
+   overlay and the exports. A shared link does not carry it, as it does not carry the card back. */
+export const CARD_DECKS = [
+  { id: 'color', label: 'Colored' },
+  { id: 'white', label: 'White' },
+];
+export const CARD_DECK_KEY = 'replayerCardDeck';
+/* Each measured against white for the rank's sake: 17.0, 5.4, 5.8 and 5.1 to 1. */
+export const WHITE_INK = { s: '#1c1c1e', h: '#d1192e', d: '#1d5fd1', c: '#157f3b' };
+
+export function normalizeCardDeck(v) { return v === 'white' ? 'white' : 'color'; }
+/* The stored choice, read when this module first loads (before any face is drawn; not in main.jsx, which would pull
+   the 52 faces into the app's first chunk). */
+let deck = (() => {
+  try { return normalizeCardDeck(localStorage.getItem(CARD_DECK_KEY)); } catch (e) { return 'color'; }   // storage blocked, or Node
+})();
+/** The deck every face drawn from now on wears. */
+export function setCardDeck(v) { deck = normalizeCardDeck(v); return deck; }
+export function cardDeck() { return deck; }
+
+/* A coloured face to its white one. Every face is one card-sized rect in the suit's colour (its class's fill), the
+   pips in a darker shade (one class), and the rank in white (cls-3): the rect goes white, the pips and the rank take
+   the suit's ink, and a hairline edge is drawn over it all so the card keeps its shape on a white page. */
+export function whiteFace(svg, suit) {
+  const ink = WHITE_INK[suit];
+  if (!ink || !svg) return svg;
+  const bg = (/<rect class="(cls-\d+)"/.exec(svg) || [])[1];
+  return svg
+    .replace(/(\.(cls-\d+)\s*\{\s*fill:\s*)#[0-9a-fA-F]{3,8}/g, (m, pre, cls) => pre + (cls === bg ? '#fff' : ink))
+    .replace(/<\/svg>\s*$/, '<rect x="1.5" y="1.5" width="177" height="249" rx="16.5" ry="16.5" fill="none" stroke="#c5c9cf" stroke-width="3"/></svg>');
+}
+
+/** The face of a card ('Ah') in the chosen deck, or in the one named (a settings thumbnail shows both). */
+export function cardFaceSrc(key, which) {
+  const d = which === 'white' || which === 'color' ? which : deck;
+  const cacheKey = d + ':' + key;
+  let uri = built.get(cacheKey);
   if (uri) return uri;
-  const svg = FACES[key];
+  let svg = FACES[key];
   if (!svg) return '/cards/cards_gui_' + key + '.svg';
+  if (d === 'white') svg = whiteFace(svg, String(key).slice(-1));
   uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(FONT_MARK, FONT));
-  built.set(key, uri);
+  built.set(cacheKey, uri);
   return uri;
 }
 

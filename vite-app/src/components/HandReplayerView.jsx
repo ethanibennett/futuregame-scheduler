@@ -1,4 +1,4 @@
-import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc } from '../utils/card-faces.js';
+import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc, CARD_DECKS, CARD_DECK_KEY, normalizeCardDeck, setCardDeck } from '../utils/card-faces.js';
 import { boardSuitFills, readingAcross, undecidedLine } from '../utils/board-suit-fills.js';
 import { availableCardBacks, CARD_BACK_KEY, normalizeCardBack, applyCardBack } from '../utils/card-back.js';
 import { nameBook, nameSuggestions, restOfTable, isDefaultName, proIndex } from '../utils/player-names.js';
@@ -2547,7 +2547,26 @@ function ReplayerSettingsPanel({ onClose, settings, onUpdate }) {
               <button> with no text inside, which is an unnamed, stateless
               control to a screen reader: thirteen buttons all announcing
               "button". The pattern was already written; it just stopped. */}
-          {rows([
+          {/* The deck (utils/card-faces.js), shown as two of its cards on the felt: a diamond and a club, the two suits a
+              two-colour deck would have drawn red and black. */}
+          <div className="replayer-settings-row is-stacked">
+            <div className="replayer-settings-label rs-cell"><span className="rs-t">Deck</span></div>
+            <div className="replayer-settings-pills">
+              {CARD_DECKS.map(d => (
+                <button key={d.id} className={'replayer-settings-thumb' + (settings.cardDeck === d.id ? ' active' : '')}
+                  aria-pressed={settings.cardDeck === d.id} aria-label={'Deck: ' + d.label}
+                  onClick={() => onUpdate('cardDeck', d.id)}>
+                  <span className="thumb-felt is-faces" aria-hidden="true"
+                    style={{ '--thumb-lit': settings.theme === 'default' ? settings.feltColor : (REPLAYER_THEMES.find(t => t.id === settings.theme) || {}).lit || settings.feltColor, '--thumb-shade': '#2c2e50' }}>
+                    <img src={cardFaceSrc('Ad', d.id)} alt="" /><img src={cardFaceSrc('Kc', d.id)} alt="" />
+                  </span>
+                  <span className="thumb-label rs-cell"><span className="rs-t">{d.label}</span></span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* The white deck's suits are already off the felt, and the filter would only wash its inks out. */}
+          {settings.cardDeck !== 'white' && rows([
             { key:'highContrastDeck', label:'High-Contrast Deck', sub:'Lifts the suits off the felt' },
           ])}
           {/* The back every face-down card wears (utils/card-back.js), shown as two of it on the felt. Only the designs
@@ -7044,6 +7063,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
   /* The card back (utils/card-back.js): a viewer preference, not part of a shared link's look. */
   const _cardBack = useReplayerSetting(CARD_BACK_KEY.replace(/^replayer/, ''), 'standard');
   useEffect(() => { applyCardBack(_cardBack[0]); }, [_cardBack[0]]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* The deck (utils/card-faces.js): coloured cards, or white with four inks. A viewer preference like the back. Set
+     here, in the render, not in an effect: every face this render draws below reads it, so the first frame after a
+     change is already the new deck. */
+  const _cardDeck = useReplayerSetting(CARD_DECK_KEY.replace(/^replayer/, ''), 'color');
+  setCardDeck(_cardDeck[0]);
 
   const rSettings = {
     theme: REPLAYER_THEME_IDS.has(_theme[0]) ? _theme[0] : 'default', feltColor,
@@ -7060,7 +7084,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     animateDeal: _animDeal[0], animateChips: _animChips[0], animateBoard: _animBoard[0], animateWinner: false,
     animateFold: _animFold[0], foldStyle: normalizeFoldStyle(_foldStyle[0]),
     cardSplay: _cardSplay[0], splayAmount: _splayAmount[0], cardOverlap: _cardOverlap[0], lightStrip: _lightStrip[0], feltBright: _feltBright[0],
-    cardBack: normalizeCardBack(_cardBack[0]),
+    cardBack: normalizeCardBack(_cardBack[0]), cardDeck: normalizeCardDeck(_cardDeck[0]),
   };
   const rSetters = {
     theme: _theme[1], feltColor: v => { setFeltColor(v); localStorage.setItem('replayerFeltColor', v); },
@@ -7074,7 +7098,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     animateDeal: _animDeal[1], animateChips: _animChips[1], animateBoard: _animBoard[1], animateWinner: _animWinner[1],
     animateFold: _animFold[1], foldStyle: v => _foldStyle[1](normalizeFoldStyle(v)),
     cardSplay: _cardSplay[1], splayAmount: _splayAmount[1], cardOverlap: _cardOverlap[1], lightStrip: _lightStrip[1], feltBright: _feltBright[1],
-    cardBack: v => _cardBack[1](normalizeCardBack(v)),
+    cardBack: v => _cardBack[1](normalizeCardBack(v)), cardDeck: v => _cardDeck[1](normalizeCardDeck(v)),
   };
   const handleSettingsUpdate = (key, val) => { if (rSetters[key]) rSetters[key](val); };
 
@@ -9000,7 +9024,8 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
   const shapeClass = '';
   // Was ' four-color-deck', a class with zero rules in the stylesheet - a dead
   // switch. The deck is already four-colour; what it needs is value separation.
-  const hcDeckClass = rSettings.highContrastDeck ? ' hc-deck' : '';
+  // Not on the white deck: its filter brightens the inks off the white, which is the one thing it must not do.
+  const hcDeckClass = rSettings.highContrastDeck && rSettings.cardDeck !== 'white' ? ' hc-deck' : '';
   const boardAnimClass = getBoardAnimClass();
 
   /* The flop is dealt the way a dealer spreads it: the three cards land as one

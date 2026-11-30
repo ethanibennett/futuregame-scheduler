@@ -1363,6 +1363,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   board, the dead strip, the fold layer). Checked by walking NLH, O8, Stud Hi and 2-7 TD hands step by step at 402 (dark
   and light) and 1440 and reading every painted colour off the cards (backgrounds, borders, shadows, text, SVG, ::before and
   ::after): none with any chroma.
+- **The white deck** (owner, 2026-11-29: "a standard white background four color deck option"; `utils/card-faces.js`,
+  `card-deck.test.mjs` in `npm test`): Replayer settings > Cards > Deck, Colored (the deck as it was) or White: the same 52
+  faces on a white card with a hairline edge, the rank and both pips in the suit's ink (`WHITE_INK`: spades black, hearts
+  red, diamonds blue, clubs green, each 5:1 or more on white). Made from the coloured faces in code (`whiteFace`), so
+  `public/cards` stays the one source. A viewer preference (`replayerCardDeck`), not carried by a link; `cardFaceSrc` reads
+  it, so the replayer, saved rows, trainers, camera overlay and exports all draw it. HandReplayerView sets it in the render
+  (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on White.
 - **The chips are casino clay** (owner, 2026-11-13: pick 1 of `docs/catalogues/replayer-chips`, gallery
   https://claude.ai/artifact/UrZPCY5D5q7TBcnwG49ZBY): `.chip-disc` / `.replayer-pot-chip-disc` in `styles.css`, six white
   edge inserts placed per chip by `utils/chip-inserts.js` (`chipInsertVars` / `applyChipInserts` from the chip's
