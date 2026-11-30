@@ -30,9 +30,9 @@
     <text class="cls-3" transform="translate(17.3 72)"><tspan x="0" y="0">2</tspan></text>
   </g>
   <g id="Isolation_Mode">
-    <path class="cls-1" d="M78.35,180.1l53.95-72.1,54.05,72.1-54.05,71.9-53.95-71.9Z"/>
+    <path transform="matrix(0.93 0 0 0.833 9.265 42.008)" class="cls-1" d="M78.35,180.1l53.95-72.1,54.05,72.1-54.05,71.9-53.95-71.9Z"/>
   </g>
   <g data-corner-pip="1" transform="translate(14.0,84.0) scale(1.5)">
-    <path class="cls-1" d="M12 2.2 21.4 12 12 21.8 2.6 12z"/>
+    <path transform="matrix(0.92 0 0 0.92 0.96 0.96)" class="cls-1" d="M12 2.2 21.4 12 12 21.8 2.6 12z"/>
   </g>
 </svg>

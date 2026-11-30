@@ -26,6 +26,21 @@ test('each face: the card white, the rank and both pips in its suit\'s ink, the 
   }
 });
 
+// Owner, 2026-11-29: "On all decks, make the diamond and spade closer in height to the heart and club". Their large
+// pip was 144 of the card's 252 to the heart's and club's 108: scaled to 120 about its own foot (the diamond 0.93
+// wide), and their corner pip 0.92, in public/cards itself, so both decks have it.
+test('every spade and diamond face carries its smaller pips; no heart or club does', () => {
+  for (const [key, svg] of Object.entries(FACES)) {
+    const t = [...svg.matchAll(/<path transform="matrix\(([^)]*)\)"/g)].map((m) => m[1].split(/[\s,]+/).map(Number));
+    if (/[sd]$/.test(key)) {
+      assert.equal(t.length, 2, key);
+      assert.equal(t[0][3], 0.833, `${key} large pip height`);
+      assert.equal(t[0][0], key.endsWith('d') ? 0.93 : 0.833, `${key} large pip width`);
+      assert.deepEqual([t[1][0], t[1][3]], [0.92, 0.92], `${key} corner pip`);
+    } else assert.equal(t.length, 0, key);
+  }
+});
+
 test('the four inks are four suits, and each is readable on white (4.5:1 or more)', () => {
   const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   const L = (h) => { const n = parseInt(h.slice(1), 16); return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255); };
