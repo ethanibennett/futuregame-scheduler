@@ -65,7 +65,9 @@ const PIECES = [
   ['pot', '.replayer-pot-display'],
   ['potrow', '.replayer-pot-layers > *, .replayer-split-shares > *'],
   ['button', '.replayer-dealer-btn'],
-  ['ghost', '.replayer-ghost-row > *, .replayer-motion-layer > *:not(.replayer-ghost-row)'],
+  // The copies under the seats too (a chip coming out from under its seat flies there, then is handed to one over them);
+  // not the ship's clip, a box that paints nothing of its own.
+  ['ghost', '.replayer-ghost-row > *, .replayer-motion-layer > *:not(.replayer-ghost-row):not(.replayer-ship-clip), .replayer-fold-layer > *:not(.replayer-ghost-row)'],
   ['pill', '.replayer-game-pill, .replayer-pot-above'],
   ['ring', '.replayer-turn-ring'],
   ['flood', '.replayer-flood-suit'],
@@ -125,9 +127,24 @@ function issuesOf(F) {
         if (gap > 80) issues.push({ f: i, k: a.k, what: 'recolours', name: a.k + (a.t ? ' "' + a.t + '"' : '') + ' (replaced)', by: ch + ' ' + a[ch] + ' > ' + twinB[1][ch] });
       }
     }
+    /* Copies stacked in one place are seen as one (2026-11-29): a chip coming out from under its seat is handed from its
+       copy under the seats to one over them, the one over fading in on top of the one under and the one under going
+       once both are whole. What shows is the stack's combined opacity, 1 - (1 - o1)(1 - o2)...; a copy's own change is
+       unseen when that combined opacity moves less than the threshold between the two frames. */
+    const sameSpot = (v, p) => v.k === 'ghost' && Math.hypot(v.x - p.x, v.y - p.y) < 1.5 && Math.abs(v.w - p.w) < 1.5 && Math.abs(v.h - p.h) < 1.5;
+    const stackOf = (Fr, p) => Object.values(Fr).filter((v) => sameSpot(v, p));
+    const combined = (list) => 1 - list.reduce((q, v) => q * (1 - Math.max(0, Math.min(1, v.o))), 1);
+    const stacked = (a, b) => {
+      const p = a || b;
+      if (!p || p.k !== 'ghost') return false;
+      const sa = a ? stackOf(A, a) : stackOf(A, p), sb = b ? stackOf(B, b) : stackOf(B, p);
+      if (Math.max(sa.length, sb.length) < 2) return false;   // a copy alone is judged as itself
+      return Math.abs(combined(sb) - combined(sa)) <= 0.2;
+    };
     for (const id of ids) {
       if (swapped.has(id)) continue;
       const a = A[id], b = B[id];
+      if (stacked(a, b)) continue;
       const k = (a || b).k;
       const name = k + ((a || b).t ? ' "' + (a || b).t + '"' : '');
       if (a && !b) { if (a.o > 0.3) issues.push({ f: i, k, what: 'vanishes', name, o: a.o }); continue; }

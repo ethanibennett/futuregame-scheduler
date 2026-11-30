@@ -3034,11 +3034,16 @@
     .card-row .card-placeholder {
       width:calc(var(--subrow) * 2.5); height:calc(var(--subrow) * 3.5); border-radius: var(--r-card, 7.1%); display:flex; align-items:center; justify-content:center;
       font-size:0; color:transparent;
+      /* The mark's line box: the font size it was set at (--back-mark) times Libre Baskerville's line (970 + 270 units:
+         1.24 em). On the felt and the board, 37.2% of the card's content box (below: 0.30 of --card-h times 1.24), a
+         share of the card itself, so a copy of the paint is right at any size of table. */
+      --back-fg-h: calc(var(--back-mark, calc(var(--subrow) * 1.875)) * 1.24);
       /* 31: a 2.5px/1px rhythm on a card that renders about 31px wide is
          roughly ten stripes across the face — at the size these actually
          appear that is a barcode, not a printed field. Halved and lightened
          so it reads as texture. */
       background:
+        var(--back-fg) 50% 50% / auto var(--back-fg-h) no-repeat content-box,
         repeating-linear-gradient(45deg, transparent, transparent 1.2px, rgba(255,255,255,0.045) 1.2px, rgba(255,255,255,0.045) 1.7px),
         repeating-linear-gradient(-45deg, transparent, transparent calc(var(--subrow) * 0.125), rgba(255,255,255,0.045) calc(var(--subrow) * 0.125), rgba(255,255,255,0.045) calc(var(--subrow) * 0.25)),
         linear-gradient(180deg, var(--back-1) 0%, var(--back-2) 40%, var(--back-3) 100%);
@@ -3050,22 +3055,16 @@
     /* 32: the whole back design was a gradient, a crosshatch and a 3px inset
        hairline rectangle — that rectangle WAS the design. Every real deck puts
        a mark inside it, and face-down cards are half of what is on this table,
-       which made them the least designed object in the frame. */
-    .card-row .card-unknown::before,
-    .card-row .card-placeholder::before {
-      content: 'fg';
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Libre Baskerville', 'Baskerville MT Std', Georgia, serif;
-      font-weight: 700;
-      font-size: var(--back-mark, calc(var(--subrow) * 1.875));
-      letter-spacing: -0.05em;
-      color: rgba(255,255,255,0.20);
-      pointer-events: none;
-    }
+       which made them the least designed object in the frame.
+       The mark is the back's first background layer, the "fg" of Libre Baskerville at 700 traced to its outlines
+       (kerned, -0.05em between the letters, white at 0.20), not a ::before of text (owner, 2026-11-29, of a shared
+       hand: "This hand has some flickering in the fg on the cards. NO FLICKERING, NO JITTERING, EVER"). As text it
+       flickered three ways: a fold's copies of the cards (in the fold layer, outside the seat's rules) drew it at
+       --back-mark's fallback, 14.5px where the seat's card had 17.8px, a fifth smaller in the frame the copy took over;
+       a card turned over carried only the back's background, so its mark went out for the first half of the turn; and
+       a faux-bold line of text was rasterised again as each card's motion began and ended. As a background it is part
+       of the paint every copy and turn already takes (motion.backPaint), at the card's own proportion. Laid out on the
+       font's hhea line (how Apple sets it), centred as the flex line was. */
     .card-row .card-unknown::after,
     .card-row .card-placeholder::after {
       content: '';
@@ -3077,6 +3076,7 @@
     :is([data-theme="light"],[data-theme="cloudy"]) .card-row .card-unknown,
     :is([data-theme="light"],[data-theme="cloudy"]) .card-row .card-placeholder {
       background:
+        var(--back-fg) 50% 50% / auto var(--back-fg-h) no-repeat content-box,
         repeating-linear-gradient(45deg, transparent, transparent calc(var(--subrow) * 0.375), var(--ov-white-2) calc(var(--subrow) * 0.375), var(--ov-white-2) calc(var(--subrow) * 0.5)),
         repeating-linear-gradient(-45deg, transparent, transparent calc(var(--subrow) * 0.375), var(--ov-white-2) calc(var(--subrow) * 0.375), var(--ov-white-2) calc(var(--subrow) * 0.5)),
         linear-gradient(180deg, #2e4d70 0%, #1e3a58 40%, #1a2f48 100%);
@@ -3090,6 +3090,8 @@
     :root {
       --back-btg-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='382 349 1167 1233'%3E%3CclipPath id='b'%3E%3Cpath d='M382 349H1218A331 331 0 0 1 1385.5 965.5A331 331 0 0 1 1218 1582H382Z'/%3E%3C/clipPath%3E%3Cpath d='M382 349H1218A331 331 0 0 1 1385.5 965.5A331 331 0 0 1 1218 1582H382Z'/%3E%3Cg clip-path='url(%23b)'%3E%3Cpath fill='%2314984a' d='M879 807L1691 1700H139Z'/%3E%3Cpath fill='%2342b549' d='M484 1052L1077 1700H-49Z'/%3E%3C/g%3E%3C/svg%3E");
       --back-btg-green: #14984a;
+      /* The standard back's "fg" (above, 32): viewBox = the mark's line box, 998 x 1240 units. */
+      --back-fg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 998 1240'%3E%3Cpath fill='%23fff' fill-opacity='0.2' d='M35 970V930Q75 928 94 920Q113 911 119 886Q125 862 125 812V495H17V440H125V384Q125 311 157 256Q189 202 246 171Q303 140 378 140Q446 140 490 164Q534 188 534 225Q534 247 517 262Q500 278 474 278Q449 278 437 262Q425 246 402 222Q385 204 374 200Q363 196 355 196Q336 196 317 206Q298 215 285 235Q272 255 268 286Q264 317 264 368V440H433V495H264V804Q264 854 273 881Q282 908 306 918Q329 929 373 930V970Z M669 1230Q544 1230 477 1192Q410 1155 410 1085Q410 1038 438 1012Q465 985 506 985Q532 985 556 996Q581 1006 597 1026Q571 1031 554 1050Q538 1068 538 1095Q538 1133 574 1154Q610 1176 680 1176Q828 1176 828 1082Q828 1047 806 1023Q785 999 741 993L566 969Q511 961 483 936Q455 911 455 870Q455 829 482 803Q508 777 557 767V763Q512 745 483 700Q454 656 454 604Q454 554 481 515Q508 476 554 453Q601 430 658 430Q702 430 743 443Q784 456 813 479Q851 449 880 440Q910 430 935 430Q973 430 996 447Q1020 464 1020 492Q1020 513 1007 526Q994 540 974 540Q954 540 942 529Q931 518 920 508Q910 497 892 497Q870 497 850 524Q860 541 864 560Q868 580 868 603Q868 642 856 674Q844 707 818 732Q793 758 753 774Q713 791 656 797Q625 800 606 805Q587 810 579 816Q571 823 571 834Q571 846 582 853Q594 860 616 863L779 883Q856 893 901 940Q946 987 946 1057Q946 1142 876 1186Q805 1230 669 1230ZM664 740Q696 740 714 706Q732 672 732 611Q732 549 714 516Q696 482 663 482Q629 482 609 516Q589 550 589 609Q589 668 610 704Q630 740 664 740Z'/%3E%3C/svg%3E");
     }
     :root[data-card-back="btg"] .card-row .card-unknown,
     :root[data-card-back="btg"] .card-row .card-placeholder,
@@ -5878,6 +5880,7 @@
     .replayer-board-area .card-row .card-placeholder {
       width: var(--card-w); height: var(--card-h);
       --back-mark: calc(var(--card-h) * 0.30);
+      --back-fg-h: 37.2%;
     }
 
     /* 24: absolutely positioned at top:28%, which is where the pot eyebrow
@@ -6105,6 +6108,7 @@
     .replayer-seat-cards .card-row .card-placeholder {
       width: var(--card-w); height: var(--card-h);
       --back-mark: calc(var(--card-h) * 0.30);
+      --back-fg-h: 37.2%;
     }
 
     /* 19: white-to-#e5e5e5 with an inset white highlight made this hard,

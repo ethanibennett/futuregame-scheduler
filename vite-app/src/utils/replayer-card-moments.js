@@ -157,6 +157,20 @@ export function rap(reg, { set, rate = 1, el, dx, dy, delay = 0, size }) {
   });
 }
 
+/* A copy of a card is drawn as the card was in its seat (owner, 2026-11-29: "NO FLICKERING, NO JITTERING, EVER"):
+   the shadows and filter its place gave it (an overlapped row's lit seam, a face's drop shadow), recorded when it was
+   measured (c.shadow, c.filter: the copy lies outside the seat, where those rules do not reach), or they went in the
+   frame the copy took over. */
+function ownLook(el, c) {
+  if (c.shadow && c.shadow !== 'none') el.style.boxShadow = c.shadow;
+  if (c.filter && c.filter !== 'none') el.style.filter = c.filter;
+}
+/* The card's own filter with its brightness at b: a copy dims from exactly how the card was drawn. */
+function withBrightness(own, b) {
+  const f = own && own !== 'none' ? own : '';
+  return /brightness\(/.test(f) ? f.replace(/brightness\([^)]*\)/, 'brightness(' + b + ')') : ('brightness(' + b + ') ' + f).trim();
+}
+
 /**
  * Ghosts of cards the commit no longer draws (a fold), in a layer over the table: each a copy of the card as it
  * was seen, placed at its centre with its tilt, travelling (tx, ty) px with a turn of `turn` degrees, a scale to
@@ -180,10 +194,11 @@ export function ghostsAway(reg, { set, rate = 1, layer, layerRect, cards, tx, ty
     g.style.cssText = '';
     g.className = c.node.className;
     Object.assign(g.style, {
-      position: 'absolute', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
+      position: 'absolute', boxSizing: 'border-box', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
       width: c.w + 'px', height: c.h + 'px', margin: '0', transformOrigin: '50% 50%', zIndex: String(i + 1),
       transform: 'rotate(' + (c.angle || 0).toFixed(2) + 'deg)', pointerEvents: 'none',
     });
+    ownLook(g, c);
     host.appendChild(g);
     const d = delay + (i * step) / rate;
     const dir = (tx >= 0 ? 1 : -1);
@@ -222,10 +237,11 @@ export function cardsAway(reg, { rate = 1, layer, layerRect, cards, duration }) 
     g.style.cssText = '';
     g.className = c.node.className;
     Object.assign(g.style, {
-      position: 'absolute', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
+      position: 'absolute', boxSizing: 'border-box', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
       width: c.w + 'px', height: c.h + 'px', margin: '0', transformOrigin: '50% 50%', zIndex: String(i + 1),
       transform: 'rotate(' + (c.angle || 0).toFixed(2) + 'deg)', pointerEvents: 'none',
     });
+    ownLook(g, c);
     host.appendChild(g);
     reg.run(g, {
       transient: true, property: 'individual', size: { w: c.w, h: c.h },
@@ -421,7 +437,7 @@ export function ghostsTo(reg, { set, rate = 1, cards, lag, delay = 0 }) {
     g.removeAttribute('data-pose');
     g.style.cssText = '';
     Object.assign(g.style, {
-      position: 'absolute', left: (c.cx - c.w / 2) + 'px', top: (c.cy - c.h / 2) + 'px', width: c.w + 'px', height: c.h + 'px',
+      position: 'absolute', boxSizing: 'border-box', left: (c.cx - c.w / 2) + 'px', top: (c.cy - c.h / 2) + 'px', width: c.w + 'px', height: c.h + 'px',
       margin: '0', transformOrigin: '50% 50%', transform: 'rotate(' + (c.angle || 0).toFixed(2) + 'deg)', pointerEvents: 'none',
     });
     host.appendChild(g);
@@ -510,7 +526,7 @@ export function foldToStack(reg, { set, rate = 1, layer, layerRect, cards, targe
     const pos = (t) => { const q = g(t), k = h(t), p = geo.at(c, q); return { x: p.x + (T.x - S.x) * k, y: p.y + (T.y - S.y) * k }; };
     return reg.run(ghost, {
       transient: true, size: { w: c.w, h: c.h }, tolPx: 0.25, end,
-      extras: [{ el: ghost, frames: [{ filter: 'brightness(1)' }, { filter: 'brightness(' + dimTo + ')' }],
+      extras: [{ el: ghost, frames: [{ filter: withBrightness(c.filter, 1) }, { filter: withBrightness(c.filter, dimTo) }],
         options: { duration: Math.max(1, tMeet), delay: 0, fill: 'forwards', easing: 'cubic-bezier(0.33, 0, 0.2, 1)' } }],
       channels: [
         { prop: 'x', fn: (t) => pos(Math.min(t, end)).x, start: 0, end, key: 'fsx:' + i + ':' + c.cx + ':' + c.cy + ':' + T.x },
@@ -589,17 +605,19 @@ function ghostOf(host, c, layerRect, back, i) {
   ghost.style.cssText = '';
   ghost.className = c.node.className;
   Object.assign(ghost.style, {
-    position: 'absolute', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
+    position: 'absolute', boxSizing: 'border-box', left: (c.cx - layerRect.left - c.w / 2) + 'px', top: (c.cy - layerRect.top - c.h / 2) + 'px',
     width: c.w + 'px', height: c.h + 'px', margin: '0', transformOrigin: '50% 50%', zIndex: String(i + 1),
     transform: 'none', pointerEvents: 'none',
   });
+  ownLook(ghost, c);
   /* A face-down card is a placeholder the seat's own rules paint; out of the seat it is painted as the theme's back
-     (`back`, read off a back on the table, as a turn-over is). */
+     (`back`, read off a back on the table, as a turn-over is), the "fg" mark included (a layer of it, at the card's
+     own proportion). Its border, highlight and shadow are the class's own, which the copy carries: no ring of its own
+     (owner, 2026-11-29: "NO FLICKERING, NO JITTERING, EVER"; the ring was a second edge, and it took the shadow away). */
   if (c.node.tagName !== 'IMG' && back) {
     Object.assign(ghost.style, {
       backgroundImage: back.image || 'none', backgroundColor: back.color || '#1a2744', backgroundSize: back.size || 'auto',
       backgroundPosition: back.position || '0% 0%', backgroundRepeat: back.repeat || 'repeat', borderRadius: back.radius || '',
-      boxShadow: 'inset 0 0 0 1px ' + (back.ring || '#3a5a8a'),
     });
   }
   host.appendChild(ghost);
@@ -686,17 +704,18 @@ function flyPoses(reg, { layer, layerRect, cards, back, end, pose, filter, more 
 const smooth = (p) => { const q = clamp01(p); return q * q * (3 - 2 * q); };
 /* A card's filter while it goes: dimmed as a folded hand is (to dimTo over `dimMs` from `delay`), with a drop shadow
    that grows with its height off the felt (`lift(t)`, 0 on the cloth, 1 at the top of a toss), sampled into keyframes. */
-function dimTrack({ dimTo, dimMs, delay = 0, end, h, lift = null, steps = 28 }) {
+function dimTrack({ dimTo, dimMs, delay = 0, end, h, lift = null, steps = 28, own = '' }) {
   if (!lift) {
-    return { frames: [{ filter: 'brightness(1)' }, { filter: 'brightness(' + dimTo + ')' }], duration: dimMs, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)' };
+    return { frames: [{ filter: withBrightness(own, 1) }, { filter: withBrightness(own, dimTo) }], duration: dimMs, delay, easing: 'cubic-bezier(0.33, 0, 0.2, 1)' };
   }
   const frames = [];
   for (let k = 0; k <= steps; k++) {
     const t = (end * k) / steps;
     const b = 1 + (dimTo - 1) * smooth((t - delay) / dimMs);
     const L = clamp01(lift(t));
-    const dy = (0.03 + 0.16 * L) * h, blur = (0.04 + 0.22 * L) * h, a = 0.34 - 0.14 * L;
-    frames.push({ offset: k / steps, filter: 'brightness(' + b.toFixed(3) + ') drop-shadow(0 ' + dy.toFixed(1) + 'px ' + blur.toFixed(1) + 'px rgba(0,0,0,' + a.toFixed(3) + '))' });
+    // The lift's own shadow comes in with the lift (none on the cloth, where the card's own look is the whole of it).
+    const dy = (0.03 + 0.16 * L) * h, blur = (0.04 + 0.22 * L) * h, a = (0.34 - 0.14 * L) * clamp01(L / 0.12);
+    frames.push({ offset: k / steps, filter: withBrightness(own, b.toFixed(3)) + ' drop-shadow(0 ' + dy.toFixed(1) + 'px ' + blur.toFixed(1) + 'px rgba(0,0,0,' + a.toFixed(3) + '))' });
   }
   return { frames, duration: end, delay: 0 };
 }
@@ -771,7 +790,7 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
     const fade = fadeFrom(tFade, 2 * B);
     const spreads = cards.map((c, i) => ({ on: i * step, off: (R() - 0.5) * 0.08 * W }));
     return flyPoses(reg, { layer, layerRect, cards, back, end,
-      filter: () => dimTrack({ dimTo, dimMs: tMeet, end, h: H }),
+      filter: (i) => dimTrack({ own: cards[i] && cards[i].filter, dimTo, dimMs: tMeet, end, h: H }),
       pose: (i, t) => {
         const c = cards[i], q = gq(t), p = geo.at(c, q), kk = k(t), s = sp(t);
         const ang = geo.angleAt(c, q), sc = 1 + (LAND - 1) * clamp01(kk);
@@ -799,7 +818,7 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
        air"): from the lift to just before it lands, slow to start and to finish, toward the side it is going. */
     const halfTurn = (t) => dir * 180 * smooth((t - tGo) / (0.92 * F));
     return flyPoses(reg, { layer, layerRect, cards, back, end,
-      filter: () => dimTrack({ dimTo, dimMs: tMeet, end, h: H, lift }),
+      filter: (i) => dimTrack({ own: cards[i] && cards[i].filter, dimTo, dimMs: tMeet, end, h: H, lift }),
       pose: (i, t) => {
         const c = cards[i], q = gq(t), p = geo.at(c, q), kk = k(t);
         const ang = geo.angleAt(c, q) + (restAngle - geo.aS) * kk * 0.6 + halfTurn(t);
@@ -826,7 +845,7 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
     const end = tFade + 2 * B;
     const fade = fadeFrom(tFade, 2 * B);
     return flyPoses(reg, { layer, layerRect, cards, back, end,
-      filter: () => dimTrack({ dimTo, dimMs: F, delay: 0.15 * B, end, h: H }),
+      filter: (i) => dimTrack({ own: cards[i] && cards[i].filter, dimTo, dimMs: F, delay: 0.15 * B, end, h: H }),
       pose: (i, t) => {
         const c = cards[i], s = slots[i], kk = s.k(t), b = s.bow * Math.sin(Math.PI * clamp01(kk));
         return { x: s.v.dx * kk - s.v.uy * b, y: s.v.dy * kk + s.v.ux * b, rotate: (c.angle || 0) + s.spin * kk,
@@ -901,7 +920,7 @@ export function studFlipUnder(reg, { set, rate = 1, layer, layerRect, up = [], d
   const upOf = (i) => (i < nu ? i : i < nu + nt ? i - nu : -1);       // the up card a ghost is (or stands in for)
   const ghosts = flyPoses(reg, { layer, layerRect, cards, back, end,
     // Each dims as it closes: the up cards (and their backs) in their gather, the down cards in theirs.
-    filter: (i) => (upOf(i) >= 0 ? dimTrack({ dimTo, dimMs: tMeet, end, h: H }) : dimTrack({ dimTo, dimMs: timeTo(slide, 0.97) / rate, delay: tUnder, end, h: H })),
+    filter: (i) => (upOf(i) >= 0 ? dimTrack({ dimTo, dimMs: tMeet, end, h: H, own: cards[i].filter }) : dimTrack({ dimTo, dimMs: timeTo(slide, 0.97) / rate, delay: tUnder, end, h: H, own: cards[i].filter })),
     // With no back to copy, an up card's face is swapped for the back's paint at the half turn, and kept.
     more: (i) => (!nt && i < nu && cards[i].node && cards[i].node.tagName === 'IMG'
       ? [{ frames: [{ ...FACE_FRAME, offset: 0 }, { ...FACE_FRAME, offset: 0.999 }, { ...backFrameOf(back), offset: 1 }], duration: faceDownAt, fill: 'forwards' }]

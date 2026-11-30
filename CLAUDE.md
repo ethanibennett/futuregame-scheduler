@@ -1256,6 +1256,19 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   together behind the plaque, never over it (owner, 2026-11-22; foldToStack, and a stud fold's down cards). The opening's
   ante chip is in its denomination's colour (`getChipBreakdown(ante)[0]`): with none it drew the text colour, a plain
   white disc. The winner's gold eases in over 200ms (it was most of the way in two frames).
+  **A copy of a card is the card** (owner, 2026-11-29, of futurega.me/h/McanXfbU: "This hand has some flickering in the fg
+  on the cards. NO FLICKERING, NO JITTERING, EVER"): the back's "fg" is its first background layer (`--back-fg`, Libre
+  Baskerville 700 traced to outlines, 37.2% of the card's content box on the felt), never a `::before` of text: as text a
+  fold's copies drew it a fifth smaller (they lie outside the seat's rules), a turn carried none of it, and faux-bold text
+  was rasterised again as each motion began and ended. Every card copy is `box-sizing: border-box` at the card's laid-out
+  size to the fraction of a pixel (`getComputedStyle`, never `offsetWidth` or the fan-tilted rect: a back is content-box with
+  a border, and its copies were up to 2.5px larger) and starts with the box-shadow and filter its seat gave it (`ownLook`,
+  `withBrightness`: an overlapped row's lit seam, a face's drop shadow), which the fold styles dim from. A chip coming out
+  from under its seat is handed from its copy under the seats to the one over them only once it is whole as well as clear
+  (`handAt`): two see-through copies stacked for the overlap's two frames drew it denser, then lighter. Measured with every
+  animation paused at the frame the copies take over: the fold's crop matches the card's to anti-aliasing (17 to 74 of
+  22,600 px, the largest 47 of 765). `check:replayer-smooth` reads the fold layer's copies, and judges copies stacked in one
+  place by their combined opacity (the chip's two copies at its hand-over read as one).
   **The opening builds the pot** (owner, 2026-11-22: "Build the pot starting with the ante and then the small and big
   blinds"): the figure and the pile start empty, take each ante as it lands, then each blind as its chips come to rest
   (`potTo` in the opening; the last step is `potCommitted`). `motion.potBuilding` keeps `resyncDigits` off the figure

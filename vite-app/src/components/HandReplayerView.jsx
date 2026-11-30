@@ -11022,7 +11022,18 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
           const m = /rotate\(([-\d.]+)deg\)/.exec(el.style.transform || '');
           let list = seatCardsNow.get(seat);
           if (!list) seatCardsNow.set(seat, list = []);
-          list.push({ node: el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: el.offsetWidth || r.width, h: el.offsetHeight || r.height, angle: m ? Number(m[1]) : 0, back: el.tagName !== 'IMG',
+          /* Its laid-out size, border included, to the fraction of a pixel: what a copy of it (a fold's ghosts, a draw's
+             thrown card) is drawn at, border-box. offsetWidth is whole pixels, and a back is content-box with a 1px
+             border, so its copies were drawn up to 2.5px larger than the card they replace, in the frame they took over
+             (owner, 2026-11-29: "NO FLICKERING, NO JITTERING, EVER"). The bounding rect is no use: the fan tilts it. */
+          const ecs = getComputedStyle(el);
+          const edge = ecs.boxSizing === 'border-box' ? [0, 0] : [
+            parseFloat(ecs.borderLeftWidth) + parseFloat(ecs.borderRightWidth) + parseFloat(ecs.paddingLeft) + parseFloat(ecs.paddingRight),
+            parseFloat(ecs.borderTopWidth) + parseFloat(ecs.borderBottomWidth) + parseFloat(ecs.paddingTop) + parseFloat(ecs.paddingBottom)];
+          const lw = parseFloat(ecs.width) + edge[0], lh = parseFloat(ecs.height) + edge[1];
+          list.push({ node: el, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: lw > 0 ? lw : (el.offsetWidth || r.width), h: lh > 0 ? lh : (el.offsetHeight || r.height), angle: m ? Number(m[1]) : 0, back: el.tagName !== 'IMG',
+            // How its seat drew it (an overlapped row's lit seam, a face's drop shadow): what its copies start from.
+            shadow: ecs.boxShadow, filter: ecs.filter,
             // How strongly it is drawn (a draw game's thrown card dims to 0.4 before it goes): what a copy fades from. Its
             // own style first: the computed value is still easing there in the commit that dims it.
             o: el.style.opacity !== '' ? Number(el.style.opacity) : Number(getComputedStyle(el).opacity) });
@@ -11299,8 +11310,13 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
               const inEnd = Math.max(j.delay + inMs, clear != null && em.peek > j.delay ? em.peek : 0);   // over `appear` at least, as a wager
               const shown = (t) => (t <= j.delay ? 0 : t < inEnd ? (t - j.delay) / (inEnd - j.delay) : t <= arrive ? 1 : Math.max(0, 1 - (t - arrive) / outMs));
               const handBack = 2 * 1000 / 60;
+              /* The hand-over waits until the chip is whole as well as clear (owner, 2026-11-29: "NO FLICKERING, NO
+                 JITTERING, EVER"): the two copies overlap for two frames, and while the chip was still fading in (0.81 and
+                 0.90, measured) the two see-through copies drew it denser for those frames and lighter again after. At
+                 full the pair is the one chip. Clear of the seat, nothing covers either copy, so the wait shows nothing. */
+              const handAt = clear != null ? Math.max(clear, Math.min(inEnd, arrive - handBack)) : null;
               const entry = motion.run(chip, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: arrive + outMs, channels: [
-                { prop: 'opacity', fn: clear != null ? (t) => (t < clear ? 0 : shown(t)) : shown, start: j.delay, end: arrive + outMs },
+                { prop: 'opacity', fn: handAt != null ? (t) => (t < handAt ? 0 : shown(t)) : shown, start: j.delay, end: arrive + outMs },
                 ...path,
               ] });
               if (clear != null) {
@@ -11308,8 +11324,8 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
                 const under = chip.cloneNode(true);
                 Object.assign(under.style, { left: (j.fx - FL.left) + 'px', top: (j.fy - FL.top) + 'px', opacity: '0' });
                 fl.appendChild(under);
-                motion.run(under, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: clear + handBack, channels: [
-                  { prop: 'opacity', fn: (t) => (t < clear + handBack ? shown(t) : 0), start: j.delay, end: clear + handBack },
+                motion.run(under, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: handAt + handBack, channels: [
+                  { prop: 'opacity', fn: (t) => (t < handAt + handBack ? shown(t) : 0), start: j.delay, end: handAt + handBack },
                   ...path,
                 ] });
               }
@@ -11635,6 +11651,8 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
               const handBack = 2 * 1000 / 60;
               const outMs = S3.arrivalFade / rate;
               const shown = (t) => (t < inEnd ? t / inEnd : t <= land ? 1 : Math.max(0, 1 - (t - land) / outMs));
+              // Handed over once the chip is whole as well as clear, as an ante's (the two copies' overlap at full is one chip).
+              const handAt = clear != null ? Math.max(clear, Math.min(inEnd, land - handBack)) : null;
               writes.push(() => {
                 tn.data = fmtChips(before);
                 const chip = document.createElement('div');
@@ -11650,7 +11668,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
                 const entry = motion.run(chip, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: land + outMs, channels: [
                   ...path,
                   clear != null
-                    ? { prop: 'opacity', fn: (t) => (t < clear ? 0 : shown(t)), start: 0, end: land + outMs }
+                    ? { prop: 'opacity', fn: (t) => (t < handAt ? 0 : shown(t)), start: 0, end: land + outMs }
                     : { prop: 'opacity', ramp: { from: 1, to: 0, delay: land, duration: outMs } },
                 ] });
                 if (clear != null) {
@@ -11658,9 +11676,9 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
                   const under = chip.cloneNode(true);
                   Object.assign(under.style, { left: (fx - FL.left) + 'px', top: (fy - FL.top) + 'px', opacity: '0' });
                   fl.appendChild(under);
-                  motion.run(under, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: clear + handBack, channels: [
+                  motion.run(under, { transient: true, prefix: 'translate(-50%, -50%)', size: { w: chipD, h: chipD }, end: handAt + handBack, channels: [
                     ...path,
-                    { prop: 'opacity', fn: (t) => (t < clear + handBack ? shown(t) : 0), start: 0, end: clear + handBack },
+                    { prop: 'opacity', fn: (t) => (t < handAt + handBack ? shown(t) : 0), start: 0, end: handAt + handBack },
                   ] });
                 }
                 const onLand = () => {
