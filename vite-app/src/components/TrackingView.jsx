@@ -304,7 +304,7 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
       const vi = getVenueInfo(entry.venue, entry.property);
       const data = tournamentCard(entry, {
         hidden: moneyHidden(),
-        band: { color: (vi && cssColorHex(getVenueBrandColor(vi.abbr))) || '#3cc8e0', label: (vi && (vi.longName || vi.abbr)) || entry.venue || 'Tournament' },
+        band: { color: (vi && cssColorHex(getVenueBrandColor(vi.abbr))) || '#3cc8e0', label: entry.venue || (vi && vi.abbr) || 'Tournament' },   // the result's own venue: the room table's longName is a series name (Borgata's reads Spring Poker Open all year)
         money: (v) => fmt(cv(v)), signed: fmtSigned, day: (d) => fmtDay(isoDay(d)),
       });
       const canvas = document.createElement('canvas');
