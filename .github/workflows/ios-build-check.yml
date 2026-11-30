@@ -55,6 +55,27 @@ jobs:
           path: link-check/
           retention-days: 7
 
+      # The Live Activity as iOS draws it (owner, 2026-11-30): the compact island, then the expanded island (a phone
+      # with one) and the lock screen's card (a phone without), for each made-up activity. Pictures, not a gate: it
+      # reuses the link check's Debug build and never stops the archive. gh run download <id> -n island-shots
+      - name: Live Activity pictures (simulator)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          OUT: island-shots
+        run: |
+          if [ ! -f scripts/island-shots.sh ]; then echo "this ref has no scripts/island-shots.sh"; exit 0; fi
+          bash scripts/island-shots.sh
+
+      - name: Upload the Live Activity pictures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: island-shots
+          path: island-shots/
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Unlock build keychain
         env:
           BUILD_KEYCHAIN_PASSWORD: ${{ secrets.BUILD_KEYCHAIN_PASSWORD }}

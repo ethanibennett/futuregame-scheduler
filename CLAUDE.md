@@ -942,6 +942,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     from `lib/feature-mounts.js`); every hours figure leaves pauses out (the session's shape, the ledger, Bankroll's
     reports, a backer's notice, the owner API, `liveElapsed` for every clock), and Home's card and the live screen have
     Pause / Resume. The Mac compiles the native half (`ios-build-check`); the activity's new fields are optional.
+    **Its pictures** (owner, 2026-11-30): the build check photographs the activity as iOS draws it, in the simulator
+    (`scripts/island-shots.sh`, artifact `island-shots`, not a gate): the Debug app starts a made-up one at launch
+    (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact
+    island, and the app's alert from the background shows the expanded island (a phone with one) or the lock screen's
+    card as a banner (one without; the simulator has no lock a script can press).
     Android links need `ANDROID_CERT_SHA256`.
     **The safe area comes from the app** (owner, 2026-11-27, a hand link opened in the app: "why is it so high"): on the
     page a link reloads to, env(safe-area-inset-*) came back 0 (the replay under the clock, its buttons on the home bar).
