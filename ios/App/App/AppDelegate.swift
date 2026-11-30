@@ -2,6 +2,10 @@ import UIKit
 import Capacitor
 import LocalAuthentication
 import AuthenticationServices
+import StoreKit
+#if canImport(AdServices)
+import AdServices
+#endif
 #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
 import ActivityKit
 import AppIntents
@@ -889,6 +893,91 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ── The App Store ratings prompt (launch plan §12, handoff #279) ─────────────
+// vite-app/src/utils/review-prompt.js decides when (after the third saved event or a logged bag, never within an hour
+// of a bust, 120 days between asks); this only asks iOS, which shows the sheet at most three times a year whatever is
+// asked, and never in a TestFlight build.
+@objc(InAppReviewPlugin)
+public class InAppReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "InAppReviewPlugin"
+    public let jsName = "InAppReview"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func requestReview(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+                call.resolve(["asked": false])
+                return
+            }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve(["asked": true])
+        }
+    }
+}
+
+// ── Install attribution (launch plan §12, handoff #279) ──────────────────────
+// No Meta SDK and no tracking prompt. token(): AdServices' attribution token, which vite-app/src/utils/attribution.js
+// posts to POST /api/growth/apple-ads once signed in (the server asks Apple which campaign, if any, brought the
+// install). conversion({ fine, coarse, lock }): the install's SKAdNetwork conversion value, which attribution.js raises
+// at each milestone of the first 48 hours (fine bits +1 an account, +2 setup done, +4 a first save, +8 three saves,
+// +16 a friend or a shared schedule, +32 a result logged). Apple asks for AdAttributionKit to be told as well; that
+// call waits: its framework exists from iOS 17.4, the app supports iOS 15, and a framework linked before it exists
+// stops the app at launch on an older phone, which the simulator check cannot see. Its copy endpoint is in Info.plist.
+@objc(AttributionPlugin)
+public class AttributionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AttributionPlugin"
+    public let jsName = "Attribution"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "token", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "conversion", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func token(_ call: CAPPluginCall) {
+        #if canImport(AdServices) && !targetEnvironment(macCatalyst)
+        do {
+            call.resolve(["token": try AAAttribution.attributionToken()])
+        } catch {
+            call.reject(error.localizedDescription)
+        }
+        #else
+        call.reject("Attribution is not available here")
+        #endif
+    }
+
+    @objc func conversion(_ call: CAPPluginCall) {
+        #if !targetEnvironment(macCatalyst)
+        let fine = max(0, min(63, call.getInt("fine") ?? 0))
+        let lock = call.getBool("lock") ?? false
+        if #available(iOS 16.1, *) {
+            let coarse: SKAdNetwork.CoarseConversionValue
+            switch call.getString("coarse") {
+            case "high": coarse = .high
+            case "medium": coarse = .medium
+            default: coarse = .low
+            }
+            SKAdNetwork.updatePostbackConversionValue(fine, coarseValue: coarse, lockWindow: lock) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve(["fine": fine]) }
+            }
+        } else if #available(iOS 15.4, *) {
+            SKAdNetwork.updatePostbackConversionValue(fine) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve(["fine": fine]) }
+            }
+        } else {
+            call.resolve()
+        }
+        #else
+        call.resolve()
+        #endif
+    }
+}
+
 // ── Root view controller: registers the app-local plugin ─────────────────────
 // Capacitor only auto-registers its built-ins and the PACKAGE plugins listed in
 // capacitor.config.json's packageClassList (registerPlugins() reads that file; it
@@ -906,6 +995,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(DeepLinksPlugin())
         bridge?.registerPluginInstance(LiveActivityPlugin())
+        bridge?.registerPluginInstance(InAppReviewPlugin())
+        bridge?.registerPluginInstance(AttributionPlugin())
         bridge?.registerPluginInstance(safeArea)
     }
 
