@@ -198,6 +198,9 @@
 .bx-name { font-size: var(--fs-sm); line-height: calc(var(--subrow) * 2); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bx-meta, .bx-foot { font-size: var(--fs-xs); line-height: calc(var(--subrow) * 2); color: var(--text-muted); }
 .bx-foot { padding-top: calc(var(--subrow) * 0.5); }
+/* The pieces' cost above the standing line (2026-11-30): one block, no gap between; an event in play's live line in the text colour. */
+.bx-cost + .bx-foot { padding-top: 0; }
+.bx-live { color: var(--text); }
 .bx-yours { flex: 0 0 auto; font-size: var(--fs-2xs); line-height: calc(var(--subrow) * 2); padding: 0 calc(var(--gu) * 0.5); border-radius: var(--radius-xs); background: var(--brand-quiet); color: var(--brand); }
 .bx-line { display: flex; justify-content: space-between; height: calc(var(--subrow) * 4); align-items: center; font-size: var(--fs-sm); color: var(--text); box-shadow: inset 0 var(--bw-hair) 0 0 var(--border-quiet); font-variant-numeric: tabular-nums; }
 .bx-line.is-total b { font-weight: var(--fw-bold); }

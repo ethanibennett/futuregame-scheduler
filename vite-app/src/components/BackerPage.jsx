@@ -31,7 +31,7 @@ import { SwissLines } from './SwissParts.jsx';
  * Phone first; on a desktop window the same 37g column, centred (.app-shell without is-desktop):
  * this is a page to read, one column wide.
  *
- *   top bar     the wordmark, "your action with Ethan Bennett", the notifications pill and the theme
+ *   top bar     the wordmark, the notifications pill and the theme
  *               button (8r)
  *   hero        the name (display face) and the stakes summary
  *   total       running total, signed and toned, over sessions · hours · the player's bb/hr (BB/hr for
@@ -199,6 +199,11 @@ function PushPill({ push }) {
   );
 }
 
+/* The player's full name, the page's heading (owner, 2026-11-30: "put the player's name at the top of the page that
+   the backer sees"; until then the heading was the backer's own name and the player's sat small in the top bar).
+   One player today; when backers belong to other players, this comes from the feed. */
+const PLAYER = 'Ethan Bennett';
+
 function TopBar({ push, theme }) {
   const wordmarkRef = useRef(null);
   useWordmarkFit(wordmarkRef);
@@ -206,9 +211,6 @@ function TopBar({ push, theme }) {
     <header className="top-bar bp-top">
       <div className="top-bar-title">
         <h1 ref={wordmarkRef}>futurega.me</h1>
-        {/* The player's full name (owner, 2026-10-14). One player today; when backers belong to other
-            players after the bankroll merge, this comes from the feed. */}
-        <small>your action with Ethan Bennett</small>
       </div>
       {/* The pill and the theme button, right-aligned on the 1g margin and centred on the bar's 4r
           line; the button is last, so it holds still when the pill comes and goes. */}
@@ -608,8 +610,8 @@ export default function BackerPage({ token }) {
       <>
         <div className="bp-left">
         <div className="bp-hero">
-          <h2 className="an-cell bp-name an-clip">{name}</h2>
-          {feed.stakes ? <p className="an-cell bp-stakes an-clip">{feed.stakes}</p> : null}
+          <h2 className="an-cell bp-name an-clip">{PLAYER}</h2>
+          <p className="an-cell bp-stakes an-clip">{[name === 'Your action' ? name : `${name}'s action`, feed.stakes].filter(Boolean).join(' · ')}</p>
         </div>
 
         {live && <LiveBeacon live={live} />}
@@ -648,12 +650,13 @@ export default function BackerPage({ token }) {
             )} />
         )}
         </div>
-        {events.length === 0 ? (
+        {/* A backer whose action is only a series has no sessions to wait for: the series card is the page. */}
+        {events.length === 0 ? (hasSeries ? null : (
           <section className="bp-message bp-empty">
             <h3 className="an-cell bp-message-title">No sessions yet</h3>
             <p className="an-p">Sessions will appear here after the next one is logged.</p>
           </section>
-        ) : (
+        )) : (
           <>
             {/* No heading row: the month breaks lead straight in (owner, 2026-10-14). */}
             <StatementCard feed={feed} name={name} />

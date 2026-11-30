@@ -51,6 +51,11 @@ async function test(name, fn) {
     db.run("INSERT INTO backer_event_status (agreement_id, tournament_id, bullets_used, cash_amount, status) VALUES (?, ?, 1, 5000, 'cashed')", [agId, cashed]);
     db.run("INSERT INTO backer_event_status (agreement_id, tournament_id, bullets_used, cash_amount, status) VALUES (?, ?, 1, 0, 'busted')", [agId, busted]);
     db.run('INSERT INTO backer_event_overrides (agreement_id, tournament_id, opt_out) VALUES (?, ?, 1)', [agId, out]);
+    // In play today: the series' Event #10, with a live update (its chips shown only once the sweat is on).
+    const playing = ev('NLH Main Event - Day 1B', 0, 3500);
+    db.run("UPDATE tournaments SET event_number = '10' WHERE id = ?", [playing]);
+    db.run("INSERT INTO backer_event_status (agreement_id, tournament_id, bullets_used, cash_amount, status) VALUES (?, ?, 1, 0, 'playing')", [agId, playing]);
+    db.run("INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, total_entries) VALUES (?, ?, 'Day 1B', 84500, 1500, 3000, 412)", [me.id, playing]);
     sc.save(db);
     srv = await boot(sc.dbPath, {}, { ports: PORTS });
 
@@ -86,7 +91,28 @@ async function test(name, fn) {
       // Prepaid by default (the owner's rule): owed = their share of the cashes.
       assert.strictEqual(s.standing.owedToYou, 500);
       assert.strictEqual(s.standing.settled, false);
+      // What the pieces cost so far (the events played or in play, at 1.1) and what came back (owner, 2026-11-30).
+      assert.strictEqual(s.standing.pieces, 660, '(1,000 + 1,500 + 3,500) x 10% x 1.1');
+      assert.strictEqual(s.standing.back, 500);
+      // In play: the series' own number and where it stands, without the chips while the sweat is off.
+      assert.strictEqual(s.inPlay.length, 1);
+      assert.strictEqual(s.inPlay[0].num, '10');
+      const live = s.inPlay[0].live;
+      assert.ok(live && live.sb === 1500 && live.bb === 3000 && live.entries === 412 && live.bagged === false, JSON.stringify(live));
+      assert.ok(!('stack' in live), 'no chips without the sweat');
+      assert.ok(s.upNext.every((e) => !('num' in e)), 'a feed key (S1) is not an event number');
       for (const e of [...s.upNext, ...s.results]) assert.ok(!('notes' in e) && !('conditions' in e), 'events only');
+    });
+
+    await test('with the sweat on for the link, the event in play shows the chips', async () => {
+      const token = link.split('/b/')[1];
+      await srv.stop(); srv = null;
+      const db2 = sc.open();
+      db2.run('INSERT OR REPLACE INTO backer_page_options (token, coming_up, sweat, updated_at) VALUES (?, 0, 1, ?)', [token, Date.now()]);
+      sc.save(db2);
+      srv = await boot(sc.dbPath, {}, { ports: PORTS });
+      const d = await (await fetch(at(`/api/backer/${token}/series`))).json();
+      assert.strictEqual(d.series[0].inPlay[0].live.stack, 84500);
     });
 
     await test('a link with no series action answers empty, and a malformed one 404', async () => {

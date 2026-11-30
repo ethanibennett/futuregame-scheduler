@@ -632,7 +632,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   route, `GET /api/backer/:token/series`, beside the feed, which is untouched; a backer whose only action is a series
   keeps the page (it would read "This link isn't active"). The player's link: Staking's agreement card, **Copy page
   link** (`POST /api/staking/backers/:id/page-link`, app admins, their own backer), which makes the backer's
-  `public_token` the first time. Test: `npm run test:backer-series` (ports 4790-4799).
+  `public_token` the first time. Since 2026-11-30 (owner, of a sample WSOP page): the page's heading is the player's
+  name (`PLAYER` in BackerPage.jsx) with "<backer>'s action" under it; each event carries its series number ("Event
+  #10", `eventNo`) and no room that repeats the card's heading; an event in play carries the player's latest live update
+  (`liveOf`: blinds, field, when; the chips only where the link's sweat is on); the foot says what the pieces cost so far
+  and what came back (`standing.pieces`, `back`, the sheet's); and a series-only backer gets no "No sessions yet".
+  Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on
     (default: on when `RENDER` is set; `BACKER_DELIVERY=1|0` overrides; a typo is off). This box has

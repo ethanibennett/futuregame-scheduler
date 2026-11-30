@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { fmtSignedCents } from '../utils/backer-page.js';
-import { formatBuyin } from '../utils/utils.js';
+import { formatBuyin, parseServerStamp } from '../utils/utils.js';
 import { shareOrDownloadBlob } from '../utils/export.js';
 
 /* The backer page's Features (2026-11-11): what is coming up in this backer's action (21), a statement to
@@ -47,11 +47,16 @@ function SeriesCard({ s, player }) {
   const standing = !st ? null
     : st.settled ? (owed === 0 ? 'Settled, even' : `Settled: ${owed > 0 ? `${player} paid you` : `you paid ${player}`} ${money(owed)}${st.paid ? '' : ' (not marked paid yet)'}`)
       : owed === 0 ? 'Even so far' : owed > 0 ? `So far ${player} owes you ${money(owed)}` : `So far you owe ${player} ${money(owed)}`;
+  // A row's room only where it says more than the card's heading (owner, 2026-11-30: every line repeated the series),
+  // and the event's number first, as a player names a WSOP event.
+  const roomOf = (e) => (e.room && e.room !== s.series && e.room !== s.room ? e.room : null);
+  const numOf = (e) => (e.num ? `Event #${e.num}` : null);
   const row = (e, i, yours) => (
     <div key={i} className="bx-row">
       <span className="bx-main">
         <span className="bx-name">{e.name}</span>
-        <span className="bx-meta">{[e.room, `${day(e.date)}${e.time ? ' ' + e.time : ''}`, e.buyin ? formatBuyin(e.buyin, cur) : null].filter(Boolean).join(' · ')}</span>
+        <span className="bx-meta">{[numOf(e), roomOf(e), `${day(e.date)}${e.time ? ' ' + e.time : ''}`, e.buyin ? formatBuyin(e.buyin, cur) : null].filter(Boolean).join(' · ')}</span>
+        {e.live && <span className="bx-meta bx-live">{liveLine(e.live)}</span>}
       </span>
       {yours && <span className="bx-yours">{yours}</span>}
     </div>
@@ -69,15 +74,29 @@ function SeriesCard({ s, player }) {
         <div key={`r${i}`} className="bx-row">
           <span className="bx-main">
             <span className="bx-name">{r.name}</span>
-            <span className="bx-meta">{[r.date && day(r.date), r.result === 'cashed' ? `Cashed ${money(r.cash)}` : 'Busted'].filter(Boolean).join(' · ')}</span>
+            <span className="bx-meta">{[numOf(r), r.date && day(r.date), r.result === 'cashed' ? `Cashed ${money(r.cash)}` : 'Busted'].filter(Boolean).join(' · ')}</span>
           </span>
           {r.share != null && <span className="bx-yours">{r.share ? `Yours ${money(r.share)}` : 'Yours $0'}</span>}
         </div>
       ))}
       {!s.inPlay.length && !s.upNext.length && !s.results.length && <div className="bx-meta">No events in it on the schedule yet.</div>}
+      {st && st.pieces > 0 && (
+        <div className="bx-foot bx-cost">{`Your pieces so far ${money(st.pieces)} · back so far ${money(st.back)}`}</div>
+      )}
       {standing && <div className="bx-foot">{standing}</div>}
     </section>
   );
+}
+
+/* An event in play, from the player's latest live update (lib/backer-series.js liveOf): bagged or the blinds, the
+   field and when it was posted; the chips (and big blinds) only where the player turned the sweat on. */
+const count = (v) => Number(v).toLocaleString('en-US');
+export function liveLine(l) {
+  const chips = l.stack ? `${count(l.stack)} chips${l.bb ? ` (${Math.round(l.stack / l.bb)} BB)` : ''}` : null;
+  const blinds = l.sb && l.bb ? `Blinds ${count(l.sb)}/${count(l.bb)}${l.ante ? `/${count(l.ante)}` : ''}` : null;   // small/big/ante, as a structure sheet writes it
+  const ms = l.at ? parseServerStamp(l.at) : NaN;   // milliseconds (a server stamp is UTC)
+  const when = Number.isFinite(ms) ? `updated ${new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : null;
+  return [l.bagged ? 'Bagged' : 'Playing', chips, l.bagged ? null : blinds, l.entries ? `${count(l.entries)} entries` : null, when].filter(Boolean).join(' · ');
 }
 
 const csvCell = (v) => { const s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
