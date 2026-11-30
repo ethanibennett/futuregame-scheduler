@@ -13,7 +13,7 @@ const eq = (label, a, b) => { assert.deepStrictEqual(a, b, label); passed++; };
 const plo = {
   Ante: '3000', AverageChips: '221250', BigBlind: '3000', ClockState: 'R', LevelCurrent: '12',
   LevelRemainingSecs: '586', LevelTotalSecs: '1800', LevelType: 'B', MinsToBreak: '0',
-  NextAnte: '4000', NextBlinds: '2,000 - 4,000', NumEntrants: '59', NumRemaining: '8',
+  NextAnte: '4000', NextBlinds: '2,000 - 4,000', NumEntrants: '59', NumRemaining: '8', NumPaid: '0', NumUnpaid: '6',
   PrizePool: '14160', ShowAverageChips: 'True', ShowPrizePool: 'True', SmallBlind: '1500',
   TName: '2026 HRFC Event #06 PLO 10K', WebTime: '2026-09-29T22:10:03.211622', casinoID: 'JCIN',
 };
@@ -34,6 +34,8 @@ eq('"B" is a break', n.onBreak, true);
 eq('field', [n.entries, n.playersLeft, n.avgStack], [59, 8, 221250]);
 eq('shown prize pool', n.prizePool, 14160);
 eq('a hidden prize pool stays hidden', normalizeBravoClock(mini, at).prizePool, null);
+eq('places paid: those paid out and those to come', normalizeBravoClock(plo, at).placesPaid, 6);
+eq('places paid: none reported is null', normalizeBravoClock({ ...plo, NumPaid: undefined, NumUnpaid: undefined }, at).placesPaid, null);
 eq('a paused clock does not age', normalizeBravoClock({ ...plo, ClockState: 'P' }, at).remainingSecs, 586);
 eq('junk is null', normalizeBravoClock({}, at), null);
 
@@ -86,6 +88,7 @@ eq('running: registration end corrected too', run.regEndsAt, '2026-09-29T23:37:4
 eq('running: level length', run.levelSecs, 1200);
 eq('running: next blinds', run.nextBlinds, '200 - 400');
 eq('running: field', [run.entries, run.playersLeft], [40, 39]);
+eq('running: places paid', normalizePaClock({ ...running, PlacesPaid: 5 }, Date.parse('2026-09-29T22:20:00Z')).placesPaid, 5);
 eq('no Updated means no correction', Math.round(normalizePaClock(running, Date.parse('2026-09-29T22:20:00Z')).remainingSecs), 600);
 eq('level from LevelName when LevelLevel is absent', normalizePaClock({ ...running, LevelLevel: null }, Date.parse('2026-09-29T22:20:00Z')).level, 2);
 

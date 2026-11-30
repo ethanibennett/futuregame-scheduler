@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { fmtSignedCents } from '../utils/backer-page.js';
 import { formatBuyin, formatChips, parseServerStamp } from '../utils/utils.js';
-import { fmtClock, clockFieldLabel } from '../utils/live-clocks.js';
+import { fmtClock, clockFieldLabel, liveView } from '../utils/live-clocks.js';
 import { shareOrDownloadBlob } from '../utils/export.js';
 
 /* The backer page's Features (2026-11-11): what is coming up in this backer's action (21), a statement to
@@ -42,13 +42,14 @@ export function SeriesCards({ data, player = 'The player', Live = null, clocks =
    player's stack on the right (owner, 2026-11-30: "Show the clock data like normal, with the current stack on the
    right"). The room's clock where it answers; else the blinds and the field from the player's last update. The stack
    only where the player turned the sweat on for this link. */
-function LiveClock({ clock, live }) {
+function LiveClock({ clock, live, regOver = false }) {
   const c = clock && (clock.state === 'running' || clock.state === 'paused') ? clock : null;
   const sb = c ? c.sb : live && live.sb;
   const bb = c ? c.bb : live && live.bb;
   const ante = c ? c.ante : live && live.ante;
   const blinds = c && c.onBreak ? 'Break' : sb && bb ? `${formatChips(sb)}/${formatChips(bb)}${ante ? '/' + formatChips(ante) : ''}` : null;
-  const field = c ? clockFieldLabel(c) : live && live.entries ? clockFieldLabel({ entries: live.entries }) : null;
+  // Players left only once registration is over, as the Schedule card's row (clockFieldLabel's regOver).
+  const field = c ? clockFieldLabel(c, regOver) : live && live.entries ? clockFieldLabel({ entries: live.entries }) : null;
   const stack = live && live.stack ? formatChips(live.stack) : null;
   if (!c && !blinds && !field && !stack) return null;
   // The Schedule card's row as it is (its 23g grid), the stack beside it on the card's right edge.
@@ -124,10 +125,19 @@ function SeriesCard({ s, player, Live, clocks }) {
       {yours && <span className="bx-yours">{yours}</span>}
     </div>
   );
-  // Against the money, from the player's last update: the final table, in the money, or how many from it.
-  const moneyOf = (l) => {
+  // Registration over: by the room's clock where it gives the time, else by the player's last update.
+  const regOverOf = (l, c) => !!((c && c.regEndsAt && Date.parse(c.regEndsAt) <= Date.now()) || (l && l.regClosed));
+  // Against the money: the final table from the player's last update; then, once registration is over, the room's
+  // players left against its places paid (owner, 2026-11-30: "Post registration they will typically show payout
+  // information which shows the number of places paid"); else what the player's update says.
+  const moneyOf = (l, c) => {
+    if (l && l.finalTable) return { text: `Final table${l.placesLeft ? ` · ${l.placesLeft} left` : ''}`, itm: true };
+    if (c && regOverOf(l, c) && c.placesPaid > 0 && c.playersLeft > 0) {
+      const away = c.playersLeft - c.placesPaid;
+      if (away <= 0) return { text: 'In the money', itm: true };
+      return { text: away === 1 ? 'On the bubble' : `${away.toLocaleString('en-US')} from the money`, itm: false };
+    }
     if (!l) return null;
-    if (l.finalTable) return { text: `Final table${l.placesLeft ? ` · ${l.placesLeft} left` : ''}`, itm: true };
     if (l.itm) return { text: 'In the money', itm: true };
     if (l.bubble > 0) return { text: l.bubble === 1 ? 'On the bubble' : `${l.bubble.toLocaleString('en-US')} from the money`, itm: false };
     return null;
@@ -137,14 +147,16 @@ function SeriesCard({ s, player, Live, clocks }) {
   // we ordinarily would space a schedule card").
   const liveCard = (e, i) => {
     const l = e.live || null;
+    // The room's clock as the app reads it (its remaining time aged since it was heard).
+    const c = liveView(clocks && clocks[e.id]);
     const since = l && l.since ? parseServerStamp(l.since) : NaN;
     const shown = {
       kind: 'tournament', title: e.name, stage: numOf(e) || roomOf(e), room: e.room || s.room,
       since: Number.isFinite(since) ? new Date(since).toISOString() : startOf(e),
       state: l && l.bagged ? 'Bagged' : 'Playing now',
-      money: moneyOf(l),
+      money: moneyOf(l, c),
     };
-    return Live ? <Live key={i} live={shown}><LiveClock clock={clocks && clocks[e.id]} live={l} /></Live> : row(e, i);
+    return Live ? <Live key={i} live={shown}><LiveClock clock={c} live={l} regOver={regOverOf(l, c)} /></Live> : row(e, i);
   };
   const empty = !s.inPlay.length && !s.upNext.length && !s.results.length;
   return (

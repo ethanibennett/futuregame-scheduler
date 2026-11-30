@@ -630,7 +630,12 @@ export default function BackerPage({ token }) {
     const ask = () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       fetch(`${API_URL}/backer/${token}/clocks`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ events }) })
-        .then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off && d && d.clocks) setClocks(d.clocks); }).catch(() => {});
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (off || !d || !d.clocks) return;
+          // When each was heard, which liveView ages the level's remaining time from (utils/live-clocks.js).
+          const at = Date.now();
+          setClocks(Object.fromEntries(Object.entries(d.clocks).map(([k, v]) => [k, { ...v, receivedAt: at }])));
+        }).catch(() => {});
     };
     ask();
     const id = setInterval(ask, 30000);

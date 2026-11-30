@@ -653,6 +653,10 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   back as two bars on one scale). The sweat's "You see the chips because…" line is gone. The card's label line says where the run
   stands against the money from the player's last update (`liveOf` itm, bubble, finalTable, placesLeft; BackerExtras
   `moneyOf`): "Final table · 6 left", "In the money" in green, "On the bubble", "18 from the money"; never an amount.
+  Once registration is over (the clock's `regEndsAt`, else the update's reg closed) the room's own count comes first:
+  players left against `placesPaid`, which every clock now carries where the room publishes it (Bravo `NumPaid +
+  NumUnpaid`, PokerAtlas `PlacesPaid`; WSOP+'s clock has none), and the clock row shows players left as the Schedule's
+  does. The page reads a clock through `liveView` (the level's time aged since it was heard), as the app does.
   Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on
