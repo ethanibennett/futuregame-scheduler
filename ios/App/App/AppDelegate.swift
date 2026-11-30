@@ -132,6 +132,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 NotificationCenter.default.post(name: .capacitorOpenUniversalLink, object: ["url": url])
             }
         }
+        // The Live Activity's pictures (scripts/island-shots.sh): a made-up activity, started at launch.
+        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+        if let demo = ProcessInfo.processInfo.environment["FG_ISLAND_DEMO"] {
+            if #available(iOS 16.2, *) { IslandDemo.run(demo) }
+        }
+        #endif
         #endif
     }
 
@@ -673,6 +679,83 @@ struct IslandReenterIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         await IslandActions.reenter(tournamentId: tournamentId, bullet: bullet, startingChips: startingChips)
         return .result()
+    }
+}
+#endif
+
+#if DEBUG && canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+// The Live Activity's pictures (scripts/island-shots.sh, run by ios-build-check.yml; Debug builds only, so never in
+// an uploaded app). FG_ISLAND_DEMO=cash|paused|tournament|closed starts a made-up activity (no account, nothing sent
+// to futurega.me) and, once the app is in the background, sends it an alert: iOS shows an alert as the expanded
+// island on a phone with one, and as the lock screen's card in a banner on a phone without, which is how the script
+// photographs both without a lock button to press. Each step is printed for the script to wait on.
+@available(iOS 16.2, *)
+enum IslandDemo {
+    private static var task = UIBackgroundTaskIdentifier.invalid
+
+    private static func say(_ s: String) {
+        print("[island-demo] " + s)
+        fflush(stdout)
+    }
+
+    static func run(_ name: String) {
+        let now = Date()
+        let attrs: PlayingAttributes
+        let state: PlayingAttributes.ContentState
+        if name == "cash" || name == "paused" {
+            let played = 2 * 3600 + 14 * 60 + 7
+            attrs = PlayingAttributes(kind: "cash", event: "NLH 2/5", room: "Parx Casino", strip: "#126812",
+                                      stripLabel: "Parx Casino", sessionId: 1, rebuyAmount: 500, currency: "USD")
+            state = PlayingAttributes.ContentState(
+                level: 0, blinds: "", levelEndsAt: nil, stack: 0, bigBlinds: nil, lateRegClosesAt: nil,
+                note: "Since 8:01 PM \u{00B7} 1 rebuy", startedAt: now.addingTimeInterval(-Double(played)),
+                inPlay: "$1,000", stackText: "$1,640", stackLabel: "Stack +$640", result: "+$640",
+                paused: name == "paused", elapsed: played)
+        } else {
+            let open = name != "closed"
+            attrs = PlayingAttributes(event: "NLH Deepstack Championship - Day 1A", room: "Borgata",
+                                      strip: "#6d28c8", stripLabel: "Borgata Winter Poker Open",
+                                      tournamentId: 1, startingChips: 40000)
+            state = PlayingAttributes.ContentState(
+                level: open ? 9 : 15, blinds: open ? "1,500/3,000" : "4,000/8,000",
+                levelEndsAt: now.addingTimeInterval(open ? 872 : 1865), stack: open ? 84500 : 212000,
+                bigBlinds: open ? 28 : 26, lateRegClosesAt: open ? now.addingTimeInterval(3731) : nil, note: nil,
+                canReenter: open, bullet: 1)
+        }
+        Task { @MainActor in
+            for a in Activity<PlayingAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            let activity: Activity<PlayingAttributes>
+            do {
+                activity = try Activity.request(attributes: attrs, content: ActivityContent(state: state, staleDate: nil),
+                                                pushType: nil)
+            } catch {
+                say("refused: \(error.localizedDescription)")
+                return
+            }
+            say("started " + name)
+            // Time to run once the script has put the app in the background (about 30 s in the simulator).
+            task = UIApplication.shared.beginBackgroundTask(withName: "island-demo") {
+                UIApplication.shared.endBackgroundTask(IslandDemo.task)
+                IslandDemo.task = .invalid
+            }
+            var waited = 0
+            while UIApplication.shared.applicationState != .background && waited < 240 {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                waited += 1
+            }
+            if UIApplication.shared.applicationState != .background { say("never in the background"); return }
+            say("background")
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            for n in 1...2 {
+                await activity.update(ActivityContent(state: state, staleDate: nil),
+                                      alertConfiguration: AlertConfiguration(title: "futurega.me", body: "Island check",
+                                                                             sound: .default))
+                say("alert \(n)")
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+            }
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
     }
 }
 #endif
