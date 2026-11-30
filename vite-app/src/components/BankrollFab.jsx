@@ -36,7 +36,8 @@ import './bankroll-fab.css';
 
 const ROW_R = 6;
 const WIDTH_G = 20;
-const MARK = { tournament: 'ring', 'cash-add': 'cards', 'cash-start': 'clock', expense: 'dollarSign', 'new-hand': 'pencil' };
+// A tournament result is a trophy (owner, 2026-11-30: "Make the tournament result icon a trophy"; it was the Circuit ring).
+const MARK = { tournament: 'trophy', 'cash-add': 'cards', 'cash-start': 'clock', expense: 'dollarSign', 'new-hand': 'pencil' };
 
 function FabMenu({ id, anchor, items, onPick, onClose, leaving = false }) {
   const ref = useRef(null);
