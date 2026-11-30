@@ -419,7 +419,7 @@ export default function StandingView({ token, backers, onBack }) {
   return (
     <div className="sd">
       <div className="group-detail-header">
-        <button className="group-back-btn" onClick={onBack} aria-label="Back"><Icon.arrowLeft /></button>
+        {onBack && <button className="group-back-btn" onClick={onBack} aria-label="Back"><Icon.arrowLeft /></button>}
         <div style={{ flex: 1 }}><div className="social-buddy-name" style={{ fontSize: 'calc(var(--subrow) * 2)', lineHeight: 'calc(var(--subrow) * 5)' }}>Standing</div></div>
         <button className="create-group-submit" style={{ width: 'calc(var(--gu) * 6)', fontSize: 'calc(var(--subrow) * 1.5)', height: 'calc(var(--subrow) * 4)', lineHeight: 'calc(var(--subrow) * 2)', padding: 0, textIndent: 'var(--track-caps)' }} onClick={() => setAdding((v) => !v)}>
           {adding ? 'Cancel' : '+ Add'}

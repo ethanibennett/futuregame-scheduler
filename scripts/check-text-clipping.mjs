@@ -1086,7 +1086,7 @@ function scan(rootSel) {
       });
       if (!reached) throw new Error('no onNavigate to reach staking');
       await p.waitForTimeout(1800);
-      await p.locator(`.staking-series-card:has-text("${title}")`).first().click({ timeout: 4000 });
+      await p.locator(`.stk-card:has-text("${title}")`).first().click({ timeout: 4000 });
       await p.waitForTimeout(1200);
       await p.locator('.group-segment-btn:has-text("Settlement")').first().click({ timeout: 4000 });
       await p.locator('.staking-settlement-card').first().waitFor({ timeout: 6000 });

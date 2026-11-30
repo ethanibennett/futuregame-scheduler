@@ -6,7 +6,7 @@ import { FirstRun } from './EmptyState.jsx';
 import StandingView from './StandingView.jsx';
 import { API_URL } from '../utils/api.js';
 import { useToast } from '../contexts/ToastContext.jsx';
-import { formatBuyin, parseTournamentTime } from '../utils/utils.js';
+import { formatBuyin, parseTournamentTime, getVenueInfo, getVenueBrandColor, getStripAbbr } from '../utils/utils.js';
 import { BACKER_TYPE_LABELS, fmtSettle, canMarkPaid, showFinalize, typeLine, owedLine, settlementLines, inputsBody, missingPartner, paidLine, totalsLine, isMutual } from '../utils/staking-settlement.js';
 import MoneyField from './MoneyField.jsx';
 import { parseMoney } from '../utils/money.js';
@@ -248,16 +248,18 @@ export default function StakingView({ token, tournaments, mySchedule, deepLink =
     return <StakingSettings token={token} tournaments={tournaments} onBack={() => setSubView('list')} />;
   }
 
+  const strip = <StakingStrip value={subView} onChange={(k) => { if (subView === 'standing') fetchBackers(); setSubView(k); }} />;
+
   if (subView === 'standing') {
-    return <StandingView token={token} backers={backers} onBack={() => { setSubView('list'); fetchBackers(); }} />;
+    return <>{strip}<StandingView token={token} backers={backers} /></>;
   }
 
   if (subView === 'backers') {
-    return <BackerManager token={token} backers={backers} fetchBackers={fetchBackers} onBack={() => setSubView('list')} />;
+    return <>{strip}<BackerManager token={token} backers={backers} fetchBackers={fetchBackers} /></>;
   }
 
   if (subView === 'backerSummary') {
-    return <BackerSummaryView token={token} onBack={() => setSubView('list')} onManage={() => setSubView('backers')} />;
+    return <>{strip}<BackerSummaryView token={token} onManage={() => setSubView('backers')} /></>;
   }
 
   if (subView === 'detail' && activeSeries) {
@@ -277,15 +279,14 @@ export default function StakingView({ token, tournaments, mySchedule, deepLink =
 
   return (
     <div>
+      {strip}
       <StakingSeriesList
         packagesSlot={<PackagesPanel token={token} series={series} mySchedule={mySchedule} />}
         series={series}
         loading={loading}
+        token={token}
         onSelect={s => { setActiveSeriesId(s.id); setSubView('detail'); }}
         onCreate={() => { setEditSeries(null); setShowSeriesForm(true); }}
-        onBackers={() => setSubView('backers')}
-        onStanding={() => setSubView('standing')}
-        onBackerSummary={() => setSubView('backerSummary')}
         onSettings={() => setSubView('settings')}
       />
       {showSeriesForm && (
@@ -303,26 +304,119 @@ export default function StakingView({ token, tournaments, mySchedule, deepLink =
 
 // ── Series List ────────────────────────────────────────────
 
-function StakingSeriesList({ series, loading, onSelect, onCreate, onBackers, onStanding, onBackerSummary, onSettings, packagesSlot = null }) {
+/* The page's places as Bankroll's section strip (owner, 2026-11-30: "We need to work on this page"): four 8g chips,
+   5r tall, the one in view tinted, over every staking page but a series' own detail and the settings. They were four
+   outlined buttons beside the title, which read as actions, with nothing marking where you were. */
+const STAKING_PLACES = [['list', 'Series'], ['standing', 'Standing'], ['backers', 'Backers'], ['backerSummary', 'Summary']];
+function StakingStrip({ value, onChange }) {
+  return (
+    <div className="kind-toggles results-kind-tabs stk-strip" role="tablist" aria-label="Staking">
+      {STAKING_PLACES.map(([k, label]) => (
+        <button key={k} type="button" role="tab" aria-selected={value === k} className={'kind-toggle' + (value === k ? ' active' : '')}
+          onClick={() => onChange(k)}><span className="kind-toggle-label">{label}</span></button>
+      ))}
+    </div>
+  );
+}
+
+const dayOf = (iso) => new Date(String(iso).slice(0, 10) + 'T12:00:00');
+const shortDay = (iso) => dayOf(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/* Where a series stands, in words: "Starts in 11 days", "Day 3 of 8", "Ended, to settle", "Settled"; "No dates yet"
+   with neither date. "PRE" said only that it had not started. */
+export function seriesState(s, today = new Date()) {
+  if (s.status === 'settled') return 'Settled';
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  const days = (a, b) => Math.round((b - a) / 864e5);
+  if (!s.start_date) return s.end_date ? `Ends ${shortDay(s.end_date)}` : 'No dates yet';
+  const start = dayOf(s.start_date);
+  const toStart = days(t, start);
+  if (toStart > 1) return `Starts in ${toStart} days`;
+  if (toStart === 1) return 'Starts tomorrow';
+  if (toStart === 0) return 'Starts today';
+  if (s.end_date) {
+    const end = dayOf(s.end_date);
+    if (days(end, t) > 0) return 'Ended, to settle';
+    return `Day ${days(start, t) + 1} of ${days(start, end) + 1}`;
+  }
+  return `Day ${days(start, t) + 1}`;
+}
+
+/* The deal on a card (lib/staking/overview.js, the settlement sheet's own figures): "3 backers · 27% sold · 1.15
+   markup", and once results are in what is owed either way. */
+function dealLine(o) {
+  if (!o || !o.backers) return 'No backers yet';
+  const mk = o.markupLo == null ? null : o.markupLo === o.markupHi ? `${o.markupLo} markup` : `${o.markupLo}–${o.markupHi} markup`;
+  return [`${o.backers} backer${o.backers === 1 ? '' : 's'}`, o.sold ? `${o.sold}% sold` : null, mk].filter(Boolean).join(' · ');
+}
+function owedLineOf(o) {
+  if (!o || o.owed == null) return null;
+  const v = Math.round(Math.abs(o.owed));
+  if (!v) return { text: 'Even so far', tone: '' };
+  return o.owed > 0 ? { text: `You owe ${formatBuyin(v)}`, tone: ' is-neg' } : { text: `Owed to you ${formatBuyin(v)}`, tone: ' is-pos' };
+}
+
+/* One series as a Schedule card: the room's strip down the left, where it stands where an event's time goes, its
+   dates where the buy-in goes, the name in the display face with the room as its stage line (never the name again:
+   a series added from the feed carries its own title as its venue), then the deal at the card's foot. */
+function SeriesCard({ s, o, onSelect }) {
+  const vi = getVenueInfo(s.venue || s.name);
+  const abbr = vi && vi.abbr;
+  const room = s.venue && s.venue.trim() !== String(s.name || '').trim() ? s.venue : null;
+  // "Dec 11 – 18" within a month, "Nov 26 – Dec 7" across two; none when the series has no dates yet.
+  const sameMonth = s.start_date && s.end_date && s.start_date.slice(0, 7) === s.end_date.slice(0, 7);
+  const dates = s.start_date || s.end_date
+    ? [s.start_date && shortDay(s.start_date), s.end_date && (sameMonth ? String(Number(s.end_date.slice(8, 10))) : shortDay(s.end_date))].filter(Boolean).join(' – ')
+    : null;
+  const owed = owedLineOf(o);
+  return (
+    <div role="button" tabIndex={0} className="cal-event-row stk-card" onClick={() => onSelect(s)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(s); } }}
+      aria-label={`${s.name}: ${seriesState(s)}`}>
+      <div className={'cal-venue-strip' + (abbr ? '' : ' is-neutral')} aria-hidden="true"
+        style={{ background: abbr ? getVenueBrandColor(abbr) : 'var(--border-strong)', color: '#ffffff' }}>
+        <span className="venue-strip-abbr">{abbr ? getStripAbbr(abbr) : ''}</span>
+      </div>
+      <div className="cal-event-row-content">
+        <div className="cal-event-bar">
+          {/* Where it stands and its dates on the time's line: one line, never the buy-in's large slot. */}
+          <div className="cal-bar-row1">
+            <span className={'cal-event-time stk-state' + (s.status === 'settled' ? ' is-settled' : '')}>
+              {seriesState(s)}{dates && <span className="stk-dates">{` · ${dates}`}</span>}
+            </span>
+          </div>
+          <div className="cal-bar-row2">
+            <span className="cal-event-name" title={s.name}>
+              {room ? (<><span className="cal-event-base">{s.name}</span><span className="cal-event-stage">{room}</span></>) : s.name}
+            </span>
+          </div>
+          <div className="stk-deal">
+            <span className="stk-deal-line">{dealLine(o)}</span>
+            {owed && <span className={'stk-owed' + owed.tone}>{owed.text}</span>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StakingSeriesList({ series, loading, token, onSelect, onCreate, onSettings, packagesSlot = null }) {
+  const [overview, setOverview] = useState({});
+  useEffect(() => {
+    if (!token || !series.length) return;
+    fetch(`${API_URL}/staking/overview`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.series) setOverview(d.series); }).catch(() => {});
+  }, [token, series]);
   if (loading) return <div style={{textAlign:'center',padding:'calc(var(--subrow) * 5)',color:'var(--text-muted)'}}>Loading&hellip;</div>;
 
   return (
     <div style={{padding:'0 0 var(--space-2xl)'}}>
-      <div className="section-header" style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',padding:'var(--space-xl) 0 var(--space-md)',marginBottom:0}}>
-        <h2 style={{fontFamily:'Univers Condensed, Univers, sans-serif',textTransform:'uppercase',letterSpacing:'calc(var(--subrow) * 0.125)',fontSize:'calc(var(--subrow) * 1.75)',lineHeight:'calc(var(--subrow) * 4)',margin:0,color:'var(--text-muted)'}}>Staking</h2>
-        {/* The five buttons are 37g with their gaps, wider than a phone's column: they wrap, right-aligned,
-            onto as many rows as they need (each still whole g, the rows r apart) instead of running off the edge. */}
-        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'flex-end',gap:'var(--subrow) var(--gu)',flex:'1 1 0',minWidth:0}}>
-          <button className="btn btn-ghost btn-sm" style={{fontSize:'calc(var(--subrow) * 1.5)',width:'calc(var(--gu) * 3)',flexShrink:0,height:'calc(var(--subrow) * 4)',lineHeight:1,padding:0,color:'var(--text-muted)'}} onClick={onSettings} title="Sell & Markup Settings">{'\u2699'}</button>
-          {/* Whole-g buttons (snap-g rounds each up; flexShrink 0 so the row cannot squeeze one
-              back off a line), 1g apart, the group ending on the content's right g line, so every
-              button's edges are on the grid; tracked caps indented by their letter-space so the
-              ink centres. The ring an inset shadow: a border would take room from the label. */}
-          <button className="create-group-submit snap-g" style={{fontSize:'calc(var(--subrow) * 1.5)',height:'calc(var(--subrow) * 4)',lineHeight:1,padding:'0 var(--gu)',margin:0,flexShrink:0,textIndent:'var(--track-caps)',background:'transparent',color:'var(--accent)',border:0,boxShadow:'inset 0 0 0 var(--bw-hair) var(--accent)'}} onClick={onBackerSummary}>Summary</button>
-          <button className="create-group-submit snap-g" style={{fontSize:'calc(var(--subrow) * 1.5)',height:'calc(var(--subrow) * 4)',lineHeight:1,padding:'0 var(--gu)',margin:0,flexShrink:0,textIndent:'var(--track-caps)',background:'transparent',color:'var(--accent)',border:0,boxShadow:'inset 0 0 0 var(--bw-hair) var(--accent)'}} onClick={onBackers}>Backers</button>
-          <button className="create-group-submit snap-g" style={{fontSize:'calc(var(--subrow) * 1.5)',height:'calc(var(--subrow) * 4)',lineHeight:1,padding:'0 var(--gu)',margin:0,flexShrink:0,textIndent:'var(--track-caps)',background:'transparent',color:'var(--accent)',border:0,boxShadow:'inset 0 0 0 var(--bw-hair) var(--accent)'}} onClick={onStanding}>Standing</button>
-          <button className="create-group-submit snap-g" style={{fontSize:'calc(var(--subrow) * 1.5)',height:'calc(var(--subrow) * 4)',lineHeight:1,padding:'0 var(--gu)',margin:0,flexShrink:0,textIndent:'var(--track-caps)'}} onClick={onCreate}>+ Series</button>
-        </div>
+      {/* The list's own heading, as Packages': its name, then the settings and + Series on the right. */}
+      <div className="pk-head stk-head">
+        <span className="pk-title">Series</span>
+        <span className="stk-head-actions">
+          <button type="button" className="btn btn-ghost ctl stk-gear" onClick={onSettings} title="Selling and markup settings" aria-label="Selling and markup settings"><span>{'⚙'}</span></button>
+          <button type="button" className="btn btn-primary ctl pk-btn snap-g" onClick={onCreate}><span>+ Series</span></button>
+        </span>
       </div>
 
       {series.length === 0 ? (
@@ -333,31 +427,7 @@ function StakingSeriesList({ series, loading, onSelect, onCreate, onBackers, onS
           actionLabel="+ Series"
           onAction={onCreate}
         />
-      ) : series.map(s => (
-        <button key={s.id} className="staking-series-card" onClick={() => onSelect(s)}>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-            <div style={{minWidth:0,flex:1}}>
-              <div style={{fontWeight: 'var(--fw-bold)',fontSize:'calc(var(--subrow) * 1.75)',lineHeight:'calc(var(--subrow) * 2)'}}>{s.name}</div>
-              {s.venue && <div style={{fontSize:'calc(var(--subrow) * 1.5)',lineHeight:'calc(var(--subrow) * 2)',color:'var(--text-muted)'}}>{s.venue}</div>}
-              {(s.start_date || s.end_date) && (
-                <div style={{fontSize:'calc(var(--subrow) * 1.375)',lineHeight:'calc(var(--subrow) * 2)',color:'var(--text-muted)'}}>
-                  {s.start_date && new Date(s.start_date + 'T12:00:00').toLocaleDateString('en-US', {month:'short',day:'numeric'})}
-                  {s.start_date && s.end_date && ' \u2013 '}
-                  {s.end_date && new Date(s.end_date + 'T12:00:00').toLocaleDateString('en-US', {month:'short',day:'numeric'})}
-                </div>
-              )}
-            </div>
-            {/* On the grid: the badge a whole-g pill (snap-g), 1g, then the chevron in a 1g cell, the
-                row 2r tall, so the badge's edges fall on g lines and its top on an r line. */}
-            <div style={{display:'flex',alignItems:'center',gap:'var(--gu)',height:'calc(var(--subrow) * 2)'}}>
-              <span className={`staking-badge staking-badge-${s.status} snap-g`}>
-                {s.status === 'pre' ? 'Pre' : s.status === 'active' ? 'Active' : 'Settled'}
-              </span>
-              <span style={{color:'var(--text-muted)',fontSize:'calc(var(--subrow) * 2)',width:'var(--gu)',textAlign:'center',lineHeight:1}}>&rsaquo;</span>
-            </div>
-          </div>
-        </button>
-      ))}
+      ) : series.map(s => <SeriesCard key={s.id} s={s} o={overview[s.id]} onSelect={onSelect} />)}
       {/* Sell a package (Features 20). */}
       {packagesSlot}
     </div>
@@ -510,7 +580,7 @@ function BackerManager({ token, backers, fetchBackers, onBack }) {
   return (
     <div>
       <div className="group-detail-header">
-        <button className="group-back-btn" onClick={onBack} aria-label="Back"><Icon.arrowLeft /></button>
+        {onBack && <button className="group-back-btn" onClick={onBack} aria-label="Back"><Icon.arrowLeft /></button>}
         <div style={{flex:1}}><div className="social-buddy-name" style={{fontSize:'calc(var(--subrow) * 2)',lineHeight:'calc(var(--subrow) * 5)'}}>Backers</div></div>
         {/* 6g, its tracked caps centred (an indent the size of the trailing letter-space). */}
         <button className="create-group-submit" style={{width:'calc(var(--gu) * 6)',fontSize:'calc(var(--subrow) * 1.5)',height:'calc(var(--subrow) * 4)',lineHeight:'calc(var(--subrow) * 2)',padding:0,textIndent:'var(--track-caps)'}} onClick={() => { resetForm(); setShowForm(!showForm); }}>
@@ -597,7 +667,7 @@ function BackerSummaryView({ token, onBack, onManage }) {
     <div style={{padding:'0 0 var(--space-2xl)'}}>
       <div className="section-header" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'var(--space-xl) 0 var(--space-md)',marginBottom:0}}>
         <div style={{display:'flex',alignItems:'center',gap:'var(--space-ml)'}}>
-          <button className="btn btn-ghost btn-sm" onClick={onBack} aria-label="Back" style={{width:'calc(var(--gu) * 3)',lineHeight:1,padding:0}}><Icon.arrowLeft /></button>
+          {onBack && <button className="btn btn-ghost btn-sm" onClick={onBack} aria-label="Back" style={{width:'calc(var(--gu) * 3)',lineHeight:1,padding:0}}><Icon.arrowLeft /></button>}
           <h2 style={{fontFamily:'Univers Condensed, Univers, sans-serif',textTransform:'uppercase',letterSpacing:'calc(var(--subrow) * 0.125)',fontSize:'calc(var(--subrow) * 1.75)',margin:0,color:'var(--text-muted)'}}>Backer Summary</h2>
         </div>
         <button className="btn btn-ghost btn-sm snap-g" style={{fontSize:'calc(var(--subrow) * 1.5)'}} onClick={onManage}>Manage</button>

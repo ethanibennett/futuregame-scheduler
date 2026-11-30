@@ -49,8 +49,12 @@ export function PackagesPanel({ token, series, mySchedule }) {
   return (
     <section className="pk-panel">
       <div className="pk-head"><span className="pk-title">Packages</span>
-        {!making && <button type="button" className="btn btn-ghost ctl pk-btn" onClick={() => setMaking(true)}><span>Sell a package</span></button>}
+        {!making && <button type="button" className="btn btn-primary ctl pk-btn snap-g" onClick={() => setMaking(true)}><span>+ Package</span></button>}
       </div>
+      {/* What a package is, while there is none (owner, 2026-11-30: the section was a lone button over empty space). */}
+      {!making && list && list.length === 0 && (
+        <p className="mi-note pk-empty">Sell pieces of a series with one link: pick the series, set the share and the markup, and send it. Backers ask for a piece there, and you accept or decline.</p>
+      )}
       {making && (
         <div className="pk-form">
           <select value={f.seriesId} onChange={(e) => setF({ ...f, seriesId: e.target.value })} aria-label="Series">

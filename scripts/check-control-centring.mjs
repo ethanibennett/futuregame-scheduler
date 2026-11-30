@@ -2638,7 +2638,7 @@ function finalize(c) {
   for (const [name, title] of [['settlement-open', 'Guard Open'], ['settlement-settled', 'Guard Settled']]) {
     step('staking-' + name, async () => {
       await goView('staking');
-      await tap(`.tab-panel[data-tab="staking"] .staking-series-card:has-text("${title}")`, 1200);
+      await tap(`.tab-panel[data-tab="staking"] .stk-card:has-text("${title}")`, 1200);
       await tap('.tab-panel[data-tab="staking"] .group-segment-btn:has-text("Settlement")', 1800);
     }, 3);
   }
