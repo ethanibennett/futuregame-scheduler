@@ -18427,6 +18427,13 @@
     /* The heatmap's Room and Game (UX pick 102): 5r tiles 1g apart, the caption's caps over the value, a
        caret at the right; the native select over each, invisible, takes the tap. Each half the metric strip
        under them (owner, 2026-11-21: "indexed to the avg tables/reliability buttons"): 17g on a phone. */
+    /* History is a column of fixed height (CashView's .cash-view, then CashHeatmap's own), and only its grid may give up
+       room (owner, 2026-11-30, a phone screenshot with the grid on: "some elements are off grid here"). A flex item
+       shrinks by default, and with a full week of history the column overflowed: every box above the grid was squeezed,
+       the Live / History strip most (its overflow: hidden lets it go below its content), 3r to about 2.6r on the phone,
+       which put the Room and Game fields 0.4r off their lines. Measured in WebKit at 402 x 700 before: the strip 2.43r,
+       the fields at 21.43r; after: 3r and 22r. */
+    .cash-view > *, .cash-picks, .live-update-tabs.cash-metric { flex-shrink: 0; }
     .cash-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gu); }
     .cash-pick {
       position: relative; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--gu) * 2); grid-template-rows: calc(var(--subrow) * 2) calc(var(--subrow) * 3);

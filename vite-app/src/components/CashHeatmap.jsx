@@ -271,7 +271,7 @@ export default function CashHeatmap({ token, locationVersion = 0 }) {
   return (
     <div style={wrap}>
       {pending && (
-        <div style={{ height: 'calc(var(--subrow) * 3)', lineHeight: 'calc(var(--subrow) * 3)', fontSize: 'var(--fs-sm)', color: 'var(--text-muted,#aaa)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 'var(--space-sm)' }}>
+        <div style={{ height: 'calc(var(--subrow) * 3)', flexShrink: 0, lineHeight: 'calc(var(--subrow) * 3)', fontSize: 'var(--fs-sm)', color: 'var(--text-muted,#aaa)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 'var(--space-sm)' }}>
           Switching rooms to {pending}. The list updates in a few seconds.
         </div>
       )}
