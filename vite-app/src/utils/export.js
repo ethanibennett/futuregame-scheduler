@@ -1715,6 +1715,91 @@ export function drawMilestoneImage(ctx, w, h, data) {
   ctx.textAlign = 'left';
 }
 
+// ── A card for one session (utils/session-card.js; 2026-11-29) ──
+/* 1080 x 1350, the feed's 4:5, in the share images' look: the room's band across the top with its name, the game (or
+   event) in the display face with when under it, the figure (the net in the win or loss colour, or the time played when
+   money is hidden) with its line, three boxes, the session's swing where there is one, and the wordmark. `d` is
+   cashSessionCard's or tournamentCard's answer. */
+export function drawSessionCard(ctx, w, h, d) {
+  drawShareBackground(ctx, w, h);
+  const pad = Math.round(w * 0.074);
+  // The band.
+  const bandH = Math.round(h * 0.074);
+  ctx.fillStyle = (d.band && d.band.color) || '#3cc8e0';
+  ctx.fillRect(0, 0, w, bandH);
+  ctx.save();
+  ctx.font = '700 ' + Math.round(bandH * 0.42) + 'px "Univers Condensed", Univers, sans-serif';
+  if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '4px';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String((d.band && d.band.label) || '').toUpperCase().slice(0, 40), w / 2, bandH / 2 + 2);
+  ctx.restore();
+  // The game or event, then when.
+  let y = bandH + Math.round(h * 0.085);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = Math.round(h * 0.046) + 'px "Baskerville MT Std", "Libre Baskerville", Georgia, serif';
+  const titleLines = wrapText(ctx, d.title || '', w - pad * 2).slice(0, 2);
+  titleLines.forEach((line, i) => ctx.fillText(line, pad, y + i * Math.round(h * 0.056)));
+  y += (titleLines.length - 1) * Math.round(h * 0.056) + Math.round(h * 0.044);
+  ctx.font = Math.round(h * 0.024) + 'px "Univers Condensed", Univers, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  if (d.sub) ctx.fillText(d.sub, pad, y);
+  // The figure and its line.
+  y += Math.round(h * 0.15);
+  const tone = d.hero && d.hero.tone;
+  ctx.font = '700 ' + Math.round(h * 0.118) + 'px "Univers Condensed", Univers, sans-serif';
+  ctx.fillStyle = tone > 0 ? '#22c55e' : tone < 0 ? '#ef4444' : '#ffffff';
+  ctx.fillText((d.hero && d.hero.text) || '', pad - 4, y);
+  y += Math.round(h * 0.05);
+  ctx.font = Math.round(h * 0.026) + 'px "Univers Condensed", Univers, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  if (d.hero && d.hero.label) ctx.fillText(d.hero.label, pad, y);
+  // Three boxes.
+  y += Math.round(h * 0.045);
+  const gap = Math.round(w * 0.022);
+  const boxW = Math.floor((w - pad * 2 - gap * 2) / 3), boxH = Math.round(h * 0.11);
+  (d.boxes || []).slice(0, 3).forEach((b, i) => {
+    const x = pad + i * (boxW + gap);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    const r = Math.round(boxH * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + boxW, y, x + boxW, y + boxH, r); ctx.arcTo(x + boxW, y + boxH, x, y + boxH, r);
+    ctx.arcTo(x, y + boxH, x, y, r); ctx.arcTo(x, y, x + boxW, y, r); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    let fs = Math.round(boxH * 0.34);
+    ctx.font = '700 ' + fs + 'px "Univers Condensed", Univers, sans-serif';
+    while (fs > 14 && ctx.measureText(String(b.value)).width > boxW * 0.88) { fs -= 2; ctx.font = '700 ' + fs + 'px "Univers Condensed", Univers, sans-serif'; }
+    ctx.fillText(String(b.value), x + boxW / 2, y + boxH * 0.5);
+    ctx.save();
+    ctx.font = Math.round(boxH * 0.17) + 'px "Univers Condensed", Univers, sans-serif';
+    if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '2px';
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillText(String(b.label).toUpperCase(), x + boxW / 2, y + boxH * 0.8);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  });
+  y += boxH + Math.round(h * 0.05);
+  // The swing: where the session stood over its time, the zero line faint.
+  const pts = Array.isArray(d.swing) ? d.swing.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v)) : [];
+  const chartH = Math.round(h * 0.86) - y;
+  if (pts.length > 1 && chartH > h * 0.08) {
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+    const lo = Math.min(0, ...pts.map((p) => p.v)), hi = Math.max(0, ...pts.map((p) => p.v));
+    const sx = (t) => pad + ((t - t0) / Math.max(1, t1 - t0)) * (w - pad * 2);
+    const sy = (v) => y + chartH - ((v - lo) / Math.max(1, hi - lo)) * chartH;
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad, sy(0)); ctx.lineTo(w - pad, sy(0)); ctx.stroke();
+    const last = pts[pts.length - 1].v;
+    ctx.strokeStyle = last > 0 ? '#22c55e' : last < 0 ? '#ef4444' : '#3cc8e0'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(sx(p.t), sy(p.v)) : ctx.moveTo(sx(p.t), sy(p.v)))); ctx.stroke();
+  }
+  drawWatermark(ctx, w, h, 'bottom-center');
+}
+
 // ── 8. Instagram Poll Templates (1080x1920) ──
 export function drawPollEventVsEvent(ctx, w, h, data) {
   drawShareBackground(ctx, w, h);

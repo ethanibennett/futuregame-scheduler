@@ -24,7 +24,10 @@ import { createPortal } from 'react-dom';
 import { useBankrollSide } from '../hooks/useBankrollSide.js';
 import { API_URL } from '../utils/api.js';
 import { useToast } from '../contexts/ToastContext.jsx';
-import { CURRENCY_CONFIG, formatCurrencyAmount } from '../utils/utils.js';
+import { CURRENCY_CONFIG, formatCurrencyAmount, getVenueInfo, getVenueBrandColor } from '../utils/utils.js';
+import { cashSessionCard } from '../utils/session-card.js';
+import { moneyHidden } from '../utils/hide-money.js';
+import { cssColorHex } from '../utils/live-activity.js';
 import { BANKROLL_MAIN, bankrollQuery, defaultBankrollFor } from '../utils/bankrolls.js';
 import { shareOrDownloadBlob } from '../utils/export.js';
 import {
@@ -545,6 +548,27 @@ function SessionDetail({ s, stacks, bk, busy, confirm, onConfirm, onDelete, toke
     ['Bankroll', bankroll],
     s.tags.length ? ['Tags', s.tags.join(', ')] : null,
   ].filter(Boolean);
+  const [sharing, setSharing] = useState(false);
+  const shareCard = async () => {
+    setSharing(true);
+    try {
+      const { drawSessionCard, ensureExportFonts, shareOrDownloadCanvas } = await import('../utils/export.js');
+      await ensureExportFonts();
+      const vi = s.room ? getVenueInfo(s.room) : null;
+      const data = cashSessionCard(s, stacks, {
+        hidden: moneyHidden(),
+        band: { color: (vi && cssColorHex(getVenueBrandColor(vi.abbr))) || '#3cc8e0', label: s.room || 'Cash game' },
+        swing: stacks.length ? swingSeries(s, stacks) : null,
+        hourly,
+        money: (v) => money(v, cur), signed: (v) => signed(v, cur), perHour: (v) => perHour(v, cur),
+        hours: formatHours, day: longDay, time: clockTime,
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1350;
+      drawSessionCard(canvas.getContext('2d'), 1080, 1350, data);
+      await shareOrDownloadCanvas(canvas, `session-${s.session_date || 'cash'}.png`);
+    } finally { setSharing(false); }
+  };
   const kv = ([label, value, sign]) => (
     <div key={label} className="cs-kv">
       <span className="cs-t cs-kv-label">{label}</span>
@@ -573,6 +597,10 @@ function SessionDetail({ s, stacks, bk, busy, confirm, onConfirm, onDelete, toke
         </div>
       </div>
       <div className="cs-kv1 cs-receipt-after">{after.map(kv)}</div>
+      {/* A card of the session to share (utils/session-card.js; 2026-11-29): without its money while Hide money is on. */}
+      <div className="cs-actions">
+        <Btn w={11} disabled={sharing} onClick={shareCard}>Share card</Btn>
+      </div>
       <h3 className="cs-t cs-sec-title">Notes</h3>
       <p className={'cs-notes' + (s.notes ? '' : ' is-empty')}>{s.notes || 'No notes. Edit to add some.'}</p>
       {token && <BackerNotify token={token} refTable="cash_sessions" refId={s.id} />}

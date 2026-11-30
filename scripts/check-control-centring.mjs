@@ -1808,6 +1808,14 @@ function finalize(c) {
   }, 0);
   step('social', () => menu('Social', 'Social'), 1);
   step('results', () => nav('Bankroll'), 1);
+  // A result opened: its Edit, Delete and Share (2026-11-29). An account with no result skips it.
+  step('results-open', async () => {
+    await nav('Bankroll');
+    const bar = p.locator('.tr-card .cal-event-bar').filter({ visible: true }).first();
+    if (!(await bar.count())) throw new Error('no result to open');
+    await bar.click({ timeout: 8000, force: overlay });
+    await p.waitForTimeout(900);
+  }, 1);
   // Results > Delete results (components/ResetResults.jsx), at the foot of the results list:
   // closed, then open with the phrase typed so its Delete button is enabled. The content area is
   // scrolled, not the window (see toExpenses below).

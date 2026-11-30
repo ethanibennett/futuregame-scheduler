@@ -12,9 +12,12 @@ import { tournamentPreviewQuery } from '../utils/standing-ui.js';
 import {
   getToday, getNow, currencySymbol, nativeCurrency,
   CURRENCY_CONFIG, formatCurrencyAmount, convertAmount, isPOYEligible,
-  calculatePOYPoints, ordinalSuffix, parseTournamentTime,
+  calculatePOYPoints, ordinalSuffix, parseTournamentTime, getVenueInfo, getVenueBrandColor,
 } from '../utils/utils.js';
 import { fmtDay } from '../utils/backer-page.js';
+import { tournamentCard } from '../utils/session-card.js';
+import { moneyHidden } from '../utils/hide-money.js';
+import { cssColorHex } from '../utils/live-activity.js';
 import './tracking-cards.css';
 import { MoneyParts, SwissLines } from './SwissParts.jsx';
 import { CardStrip, CardName, CardChevron, MonthBreak, barKeys, stop, BankrollGraph, runningToDate, useListView, ListBar, LinesHead, ResultLine } from './ResultCardParts.jsx';
@@ -291,6 +294,25 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
   const poyPoints = poyEligible
     ? calculatePOYPoints(entry.buyin, entry.finish_place, entry.total_entries, !!entry.cashed, entry.event_name)
     : null;
+  /* A card of the result to share (utils/session-card.js; 2026-11-29): without its money while Hide money is on. */
+  const [sharing, setSharing] = useState(false);
+  const shareCard = async () => {
+    setSharing(true);
+    try {
+      const { drawSessionCard, ensureExportFonts, shareOrDownloadCanvas } = await import('../utils/export.js');
+      await ensureExportFonts();
+      const vi = getVenueInfo(entry.venue, entry.property);
+      const data = tournamentCard(entry, {
+        hidden: moneyHidden(),
+        band: { color: (vi && cssColorHex(getVenueBrandColor(vi.abbr))) || '#3cc8e0', label: (vi && (vi.longName || vi.abbr)) || entry.venue || 'Tournament' },
+        money: (v) => fmt(cv(v)), signed: fmtSigned, day: (d) => fmtDay(isoDay(d)),
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1350;
+      drawSessionCard(canvas.getContext('2d'), 1080, 1350, data);
+      await shareOrDownloadCanvas(canvas, `result-${isoDay(entry.date) || 'mtt'}.png`);
+    } finally { setSharing(false); }
+  };
 
   if (isEditing) {
     return (
@@ -398,6 +420,7 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
               <div className="tracking-actions">
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 5)'}} onClick={stop(onEdit)}>Edit</button>
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 7)',color:'var(--accent2)'}} onClick={stop(onDelete)}>Delete</button>
+                <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 6)'}} onClick={stop(shareCard)} disabled={sharing}>Share</button>
               </div>
             </div>
           </div>

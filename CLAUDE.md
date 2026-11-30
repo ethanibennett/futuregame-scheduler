@@ -692,6 +692,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     moved since; one savepoint. **Undo replays the run's journal** and refuses an edited row, listing
     it. A delta re-pulls from the last cursor less 14 days.
   - Tests: `npm run test:money-import` (a stub dashboard in the test process), ports 4610-4619.
+  **A card for one session, to share** (owner, 2026-11-29, after the Left Pocket comparison; `utils/session-card.js`,
+  `session-card.test.mjs` in `npm test`, `drawSessionCard` in `utils/export.js`): Share card on a cash session's detail
+  and Share on an opened tournament result draw a 1080 x 1350 card in the share images' look (the room's band, the game or
+  event, the net with its rate or finish, three boxes, the swing). With Hide money on it carries no money and nothing it
+  can be worked out from: the time played or the finish, the game, the stakes, no swing. Guard view `results-open`.
   **A results file's columns read by Claude** (owner, 2026-11-29, after the Left Pocket comparison; `lib/csv-columns.js`,
   `npm run test:csv-columns`): Bankroll > Import > Import CSV recognises Poker Bankroll Tracker and Pokerbase's Custom
   Sheet on sight (`utils/bankroll-csv.js` PRESETS); any other file's header and first 8 rows (cells cut to 60 characters)
