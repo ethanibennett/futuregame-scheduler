@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { fmtSignedCents } from '../utils/backer-page.js';
-import { formatBuyin, parseServerStamp } from '../utils/utils.js';
+import { formatBuyin, formatChips, parseServerStamp } from '../utils/utils.js';
+import { fmtClock, clockFieldLabel } from '../utils/live-clocks.js';
 import { shareOrDownloadBlob } from '../utils/export.js';
 
 /* The backer page's Features (2026-11-11): what is coming up in this backer's action (21), a statement to
@@ -32,9 +33,59 @@ export function ComingUpCard({ up }) {
 /* MTT series action (owner, 2026-11-29: "up next lists on mtt backer pages", on "the existing backer page"): one
    card a series the backer is in, from GET /api/backer/:token/series (lib/backer-series.js): their action, what is up
    next and in play, the results so far with their share, and where it stands, all the settlement sheet's figures. */
-export function SeriesCards({ data, player = 'The player', Live = null }) {
+export function SeriesCards({ data, player = 'The player', Live = null, clocks = {} }) {
   if (!data || !Array.isArray(data.series) || !data.series.length) return null;
-  return data.series.map((s) => <SeriesCard key={s.id} s={s} player={player} Live={Live} />);
+  return data.series.map((s) => <SeriesCard key={s.id} s={s} player={player} Live={Live} clocks={clocks} />);
+}
+
+/* The clock row a Schedule card carries for a running event (CalendarEventRow ClockRow, the same classes), with the
+   player's stack on the right (owner, 2026-11-30: "Show the clock data like normal, with the current stack on the
+   right"). The room's clock where it answers; else the blinds and the field from the player's last update. The stack
+   only where the player turned the sweat on for this link. */
+function LiveClock({ clock, live }) {
+  const c = clock && (clock.state === 'running' || clock.state === 'paused') ? clock : null;
+  const sb = c ? c.sb : live && live.sb;
+  const bb = c ? c.bb : live && live.bb;
+  const ante = c ? c.ante : live && live.ante;
+  const blinds = c && c.onBreak ? 'Break' : sb && bb ? `${formatChips(sb)}/${formatChips(bb)}${ante ? '/' + formatChips(ante) : ''}` : null;
+  const field = c ? clockFieldLabel(c) : live && live.entries ? clockFieldLabel({ entries: live.entries }) : null;
+  const stack = live && live.stack ? formatChips(live.stack) : null;
+  if (!c && !blinds && !field && !stack) return null;
+  // The Schedule card's row as it is (its 23g grid), the stack beside it on the card's right edge.
+  return (
+    <div className="bx-clock">
+      <div className="cal-live-row" title={c ? 'Live tournament clock' : 'From the last update'}>
+        <span className="cal-live-level">{c ? `Level ${c.level}` : ''}</span>
+        <span className="cal-clock-pt blinds">{blinds || ''}</span>
+        <span className="cal-live-time">{c ? (c.state === 'paused' ? 'Paused' : fmtClock(c.remaining)) : ''}</span>
+        {field && <span className="cal-live-field">{field}</span>}
+      </div>
+      {stack && <span className="bx-clock-stack" title="Stack at the last update">{stack}</span>}
+    </div>
+  );
+}
+
+/* Where the series stands, as a graphic at the top of the Results pane (owner, 2026-11-30: "Make this into a graphic
+   at the top of the results section"): what is owed in the display face, then what the pieces cost so far and what
+   came back as two bars on one scale. */
+function StandingGraphic({ st, standing, money }) {
+  const pieces = Number(st && st.pieces) || 0;
+  const back = Number(st && st.back) || 0;
+  const max = Math.max(pieces, back) || 1;
+  const bar = (label, v, cls) => (
+    <div className={'bx-bar-row ' + cls}>
+      <span className="bx-bar-label">{label}</span>
+      <span className="bx-bar" aria-hidden="true"><i style={{ width: `${(v / max) * 100}%` }} /></span>
+      <span className="bx-bar-value">{money(v)}</span>
+    </div>
+  );
+  return (
+    <div className="bx-standing">
+      {standing && <div className="bx-standing-head">{standing}</div>}
+      {pieces > 0 && bar('Your pieces', pieces, 'is-cost')}
+      {pieces > 0 && bar('Back so far', back, 'is-back')}
+    </div>
+  );
 }
 
 /* An event's start as an instant, for "since" on a card with no live update yet (the room's own clock time). */
@@ -50,7 +101,7 @@ function startOf(e) {
    heading, then Live, each event in play as the Playing now card a live cash game gets ("Show a live event the same
    way we show a live cash game"; Live is BackerPage's LiveBeacon), then Up next, then the Results with where the series
    stands. */
-function SeriesCard({ s, player, Live }) {
+function SeriesCard({ s, player, Live, clocks }) {
   const cur = s.currency && s.currency !== 'USD' ? s.currency : '';
   const money = (v) => formatBuyin(Math.round(Math.abs(Number(v) || 0)), cur);
   const dates = [s.start && day(s.start), s.end && day(s.end)].filter(Boolean).join(' – ');
@@ -73,17 +124,18 @@ function SeriesCard({ s, player, Live }) {
       {yours && <span className="bx-yours">{yours}</span>}
     </div>
   );
+  // The Playing now card as a Schedule card: the event as the title, its number (or a room the heading does not name)
+  // as the stage line under it, and the clock row at its foot (owner, 2026-11-30: "Space the live event card the way
+  // we ordinarily would space a schedule card").
   const liveCard = (e, i) => {
     const l = e.live || null;
     const since = l && l.since ? parseServerStamp(l.since) : NaN;
     const shown = {
-      kind: 'tournament', title: e.name, room: e.room || s.room,
+      kind: 'tournament', title: e.name, stage: numOf(e) || roomOf(e), room: e.room || s.room,
       since: Number.isFinite(since) ? new Date(since).toISOString() : startOf(e),
       state: l && l.bagged ? 'Bagged' : 'Playing now',
-      sweat: l && l.stack ? { stack: l.stack, sb: l.sb, bb: l.bb, entries: l.entries, startingStack: l.startingStack, points: l.points || [] } : null,
-      detail: [numOf(e), l && !l.stack ? liveLine(l, { state: false }) : null].filter(Boolean).join(' · ') || null,
     };
-    return Live ? <Live key={i} live={shown} /> : row(e, i);
+    return Live ? <Live key={i} live={shown}><LiveClock clock={clocks && clocks[e.id]} live={l} /></Live> : row(e, i);
   };
   const empty = !s.inPlay.length && !s.upNext.length && !s.results.length;
   return (
@@ -108,6 +160,7 @@ function SeriesCard({ s, player, Live }) {
         <div className="bx-pane" aria-label="Results">
           <div className="bx-label">{`Results · ${s.results.length}`}</div>
           <div className="bx-card">
+            {st && <StandingGraphic st={st} standing={standing} money={money} />}
             {s.results.map((r, i) => (
               <div key={`r${i}`} className="bx-row">
                 <span className="bx-main">
@@ -117,10 +170,6 @@ function SeriesCard({ s, player, Live }) {
                 {r.share != null && <span className="bx-yours">{r.share ? `Yours ${money(r.share)}` : 'Yours $0'}</span>}
               </div>
             ))}
-            {st && st.pieces > 0 && (
-              <div className="bx-foot bx-cost">{`Your pieces so far ${money(st.pieces)} · back so far ${money(st.back)}`}</div>
-            )}
-            {standing && <div className="bx-foot">{standing}</div>}
           </div>
         </div>
       )}
@@ -227,7 +276,6 @@ export function SweatBlock({ sweat }) {
           <path d={path} className="bx-spark-line" />
         </svg>
       )}
-      <div className="bx-foot">You see the chips because this event is in your action.</div>
     </div>
   );
 }

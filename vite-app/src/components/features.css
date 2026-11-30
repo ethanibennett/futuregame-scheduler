@@ -208,6 +208,29 @@
 .bx-pane > .bx-card { margin-top: 0; }
 /* The Live pane's Playing now card sits under its label as the other panes' cards do, and leaves the same 2r. */
 .bx-pane > .bp-live { margin-top: 0; margin-bottom: calc(var(--subrow) * 2); }
+/* The live card's clock row (2026-11-30): the Schedule card's row 2r under the stage line, the player's stack on the
+   card's right edge on the same baseline, in the blinds' face; the card grows to hold it and keeps 1.5r under it. */
+.bx-clock { display: flex; align-items: flex-end; justify-content: space-between; margin-top: calc(var(--subrow) * 2); }
+.bx-clock > .cal-live-row { margin-top: 0; }
+.bx-clock-stack { font-family: var(--font-condensed); font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: calc(var(--subrow) * 2); color: var(--text); font-variant-numeric: var(--num-tabular); white-space: nowrap; text-box-trim: trim-both; text-box-edge: cap alphabetic; }
+.bx-pane > .bp-live.cal-event-row:has(.bx-clock) .cal-event-bar { height: auto; padding-bottom: calc(var(--subrow) * 1.5); }
+/* Where the series stands, at the top of the Results pane: what is owed in the display face (3r), then two 3r rows,
+   each its label (8g), a 1r bar on one scale, the figure (6g). */
+.bx-standing { padding: var(--subrow) 0 calc(var(--subrow) * 1.5); }
+.bx-standing-head { font-family: var(--font-display); font-size: var(--fs-md); line-height: calc(var(--subrow) * 3); color: var(--text); }
+.bx-bar-row { display: grid; grid-template-columns: calc(var(--gu) * 8) minmax(0, 1fr) calc(var(--gu) * 6); align-items: center; column-gap: var(--gu); height: calc(var(--subrow) * 3); }
+.bx-bar-label { font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+.bx-bar { display: block; height: var(--subrow); border-radius: var(--subrow); background: var(--border-quiet); overflow: hidden; }
+.bx-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--text-muted); }
+.bx-bar-row.is-back .bx-bar > i { background: var(--pos); }
+.bx-bar-value { font-family: var(--font-condensed); font-size: var(--fs-sm); text-align: right; color: var(--text); font-variant-numeric: var(--num-tabular); }
+.bx-standing + .bx-row { box-shadow: inset 0 var(--bw-hair) 0 0 var(--border-quiet); }
+/* The backer in the top bar, as the app's user chip (2026-11-30), and its menu: 16g wide under the bar, its right edge
+   on the 1g margin of the centred 37g column, the app's own rows inside. */
+.bp-user { display: flex; align-items: center; gap: calc(var(--subrow) * 0.75); background: none; border: none; padding: 0; }
+.bp-um-scrim { position: fixed; inset: 0; z-index: 9998; }
+.bp-um { position: fixed; top: calc(var(--sa-t) + var(--subrow) * 7); right: calc(50% - var(--gu) * 37 / 2 + var(--gu)); z-index: 9999; width: calc(var(--gu) * 16); box-sizing: border-box; background: var(--surface); border-radius: var(--subrow); box-shadow: inset 0 0 0 var(--bw-hair) var(--border), var(--elev-2, 0 0 0 transparent); }
+
 .bx-card > .bx-row:first-child { box-shadow: none; }
 .bx-yours { flex: 0 0 auto; font-size: var(--fs-2xs); line-height: calc(var(--subrow) * 2); padding: 0 calc(var(--gu) * 0.5); border-radius: var(--radius-xs); background: var(--brand-quiet); color: var(--brand); }
 .bx-line { display: flex; justify-content: space-between; height: calc(var(--subrow) * 4); align-items: center; font-size: var(--fs-sm); color: var(--text); box-shadow: inset 0 var(--bw-hair) 0 0 var(--border-quiet); font-variant-numeric: tabular-nums; }

@@ -643,6 +643,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   with the sweat block where the link's sweat is on; the page's own beacon leaves an event the pane shows), **Up next**
   and **Results** with the standing. A series-only backer never got the Playing now card: `hasAction` reads standing
   stakes only, so the series' Live pane is where such a backer sees the run.
+  Then (owner, same day): the top bar is the wordmark over "action" and, on the right, the theme button and the backer
+  as the app shows a signed-in user (`UserChip`: the avatar and name, the app's menu with "Backer · Signed in" and the
+  notifications row); the heading is the player's name alone. The live card is spaced as a Schedule card (the number
+  as its stage line) and carries the Schedule card's clock row (`LiveClock`, the room's clock from `POST
+  /api/backer/:token/clocks`, which answers only that link's events in play, each asked of its provider once in 15 s;
+  else the blinds and field of the last update) with the stack on the card's right edge where the sweat is on. The
+  standing is a graphic at the top of Results (`StandingGraphic`: what is owed, then the pieces' cost and what came
+  back as two bars on one scale). The sweat's "You see the chips because…" line is gone.
   Test: `npm run test:backer-series` (ports 4790-4799).
   **Bankroll merge, Phase 2** (`docs/bankroll-merge.md`; code in `lib/backer-surface.js`):
   - **Delivery is gated.** Push, SMS and the Sunday email go out only where `BACKER_DELIVERY` is on

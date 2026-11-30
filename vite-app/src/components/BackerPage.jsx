@@ -1,5 +1,7 @@
 import { ComingUpCard, StatementCard, SweatBlock, SeriesCards } from './BackerExtras.jsx';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import Avatar from './Avatar.jsx';
 import SettleInline from './SettleInline.jsx';
 import useWordmarkFit from '../hooks/useWordmarkFit.js';
 import Icon from './Icon.jsx';
@@ -13,7 +15,7 @@ import { useToast } from '../contexts/ToastContext.jsx';
 import { API_URL } from '../utils/api.js';
 import { isAppAdminToken } from '../utils/session-claims.js';
 import { settleView, partCents, paymentView, usd } from '../utils/backer-settle.js';
-import { VENUE_MAP, getVenueBrandColor, getVenueInfo, getStripAbbr } from '../utils/utils.js';
+import { VENUE_MAP, getVenueBrandColor, getVenueInfo, getStripAbbr, getVenueCoords } from '../utils/utils.js';
 import {
   summarize, groupByMonth, withPayments, shareSeries, rangeOptions, stripFor, monthLabel, RANGE_NOUN,
   fmtSignedCents, fmtHours, fmtDay, plural, tone, bbStats, eventBb, settlementCountdown, weekLines,
@@ -145,7 +147,7 @@ function liveSweep(since) {
    "Playing now · Cash game" where the date goes, the game as the title, and the time at the table where a
    finished session shows the share, "since 3:51 AM" under it. Never money. A room with the neutral strip
    keeps its name as the stage line. */
-function LiveBeacon({ live }) {
+function LiveBeacon({ live, children }) {
   const what = live.kind === 'cash' ? 'Cash game' : 'Tournament';
   // A series' event in play comes here too (BackerExtras SeriesCard): it may be bagged, and says how it stands.
   const state = live.state || 'Playing now';
@@ -172,13 +174,14 @@ function LiveBeacon({ live }) {
           </div>
           <div className="cal-bar-row2">
             <span className="cal-event-name" title={live.title}>
-              {!abbr && live.room ? (<><span className="cal-event-base">{live.title}</span><span className="cal-event-stage">{live.room}</span></>) : live.title}
+              {live.stage ? (<><span className="cal-event-base">{live.title}</span><span className="cal-event-stage">{live.stage}</span></>)
+                : !abbr && live.room ? (<><span className="cal-event-base">{live.title}</span><span className="cal-event-stage">{live.room}</span></>) : live.title}
             </span>
           </div>
           {/* Where they sit (Features 12), and the run's chips where the player shares them (23). */}
           {live.seat && <div className="bx-seat">{live.seat}</div>}
-          {live.detail && <div className="bx-meta bx-live">{live.detail}</div>}
           {live.sweat && <SweatBlock sweat={live.sweat} />}
+          {children}
         </div>
       </div>
     </section>
@@ -207,19 +210,63 @@ function PushPill({ push }) {
    One player today; when backers belong to other players, this comes from the feed. */
 const PLAYER = 'Ethan Bennett';
 
-function TopBar({ push, theme }) {
+/* The backer as the signed-in person, as the app's own top bar shows its user (owner, 2026-11-30: "just put the normal
+   upper right menu with M. Goulet logged in"): the avatar and the name, opening the app's menu with who it is and the
+   page's notifications. The link is the sign-in, so there is nothing to sign out of. */
+function UserChip({ who, push }) {
+  const [open, setOpen] = useState(false);
+  const st = push ? push.state : 'unavailable';
+  const pushRow = !!push && !['unsupported', 'unavailable', 'checking'].includes(st);
+  const on = st === 'on', blocked = st === 'blocked', busy = st === 'busy';
+  return (
+    <>
+      <button type="button" className="username-chip snap-g bp-user" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Avatar username={who} size={22} style={{ flexShrink: 0 }} />
+        <span>{who}</span>
+      </button>
+      {open && createPortal(
+        <>
+          <div className="bp-um-scrim" onClick={() => setOpen(false)} />
+          <div className="bp-um" role="menu">
+            <div className="um-head">
+              <Avatar username={who} size={0} style={{ width: 'calc(var(--subrow) * 4)', height: 'calc(var(--subrow) * 4)', fontSize: 'var(--fs-xs)' }} />
+              <span className="um-who">
+                <span className="um-name">{who}</span>
+                <span className="um-handle">Backer · Signed in</span>
+              </span>
+            </div>
+            {pushRow && (
+              <button type="button" className="um-row" role="menuitem" disabled={blocked || busy}
+                title={blocked ? 'Allow notifications for futurega.me in your browser settings to get them' : undefined}
+                onClick={() => { setOpen(false); (on ? push.disable : push.enable)(); }}>
+                <span className="um-icon" aria-hidden="true"><Icon.bell /></span>
+                <span className="um-label">{blocked ? 'Notifications blocked' : on ? 'Turn notifications off' : busy ? 'One moment' : 'Notify me'}</span>
+              </button>
+            )}
+          </div>
+        </>,
+        document.body
+      )}
+    </>
+  );
+}
+
+function TopBar({ push, theme, who }) {
   const wordmarkRef = useRef(null);
   useWordmarkFit(wordmarkRef);
   return (
     <header className="top-bar bp-top">
+      {/* The wordmark over "action" (owner, 2026-11-30: "under futuregame put the subtitle action"). */}
       <div className="top-bar-title">
         <h1 ref={wordmarkRef}>futurega.me</h1>
+        <small>action</small>
       </div>
-      {/* The pill and the theme button, right-aligned on the 1g margin and centred on the bar's 4r
-          line; the button is last, so it holds still when the pill comes and goes. */}
+      {/* The theme button, then the backer as the app shows its signed-in user, right-aligned on the 1g margin and
+          centred on the bar's 4r line. Before the name is known, the notifications pill as before. */}
       <div className="bp-top-actions">
-        {push && <PushPill push={push} />}
+        {!who && push && <PushPill push={push} />}
         <ThemeButton theme={theme.theme} nextThemeLabel={theme.nextThemeLabel} onToggle={theme.toggleTheme} />
+        {who && <UserChip who={who} push={push} />}
       </div>
     </header>
   );
@@ -566,6 +613,29 @@ export default function BackerPage({ token }) {
 
   useEffect(() => { if (push.error && toast) toast.error(push.error); }, [push.error, toast]);
 
+  // The room's clock for each series event in play (POST /api/backer/:token/clocks), asked with the live session.
+  const [clocks, setClocks] = useState({});
+  const inPlayKey = ((seriesData && seriesData.series) || []).flatMap((x) => (x.inPlay || []).map((e) => e.id)).join(',');
+  useEffect(() => {
+    const events = ((seriesData && seriesData.series) || []).flatMap((x) => (x.inPlay || []).map((e) => {
+      const c = getVenueCoords(e.room) || null;
+      const m = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(e.time || '').trim());
+      const [y, mo, d] = String(e.date || '').split('-').map(Number);
+      const startMs = y && m ? new Date(y, mo - 1, d, (Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0), Number(m[2])).getTime() : null;
+      return { id: e.id, lat: c ? c.lat : null, lng: c ? c.lng : null, startMs };
+    }));
+    if (!events.length) { setClocks({}); return undefined; }
+    let off = false;
+    const ask = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetch(`${API_URL}/backer/${token}/clocks`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ events }) })
+        .then((r) => (r.ok ? r.json() : null)).then((d) => { if (!off && d && d.clocks) setClocks(d.clocks); }).catch(() => {});
+    };
+    ask();
+    const id = setInterval(ask, 30000);
+    return () => { off = true; clearInterval(id); };
+  }, [token, inPlayKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   const view = useMemo(() => {
     if (!feed) return null;
     const events = Array.isArray(feed.events) ? feed.events : [];
@@ -619,12 +689,12 @@ export default function BackerPage({ token }) {
         <div className="bp-left">
         <div className="bp-hero">
           <h2 className="an-cell bp-name an-clip">{playerFull}</h2>
-          <p className="an-cell bp-stakes an-clip">{[name === 'Your action' ? name : `${name}'s action`, feed.stakes].filter(Boolean).join(' · ')}</p>
+          {feed.stakes ? <p className="an-cell bp-stakes an-clip">{feed.stakes}</p> : null}
         </div>
 
         {beacon && <LiveBeacon live={beacon} />}
         {feed.comingUp && <ComingUpCard up={feed.comingUp} />}
-        <SeriesCards data={seriesData} player={playerFull.split(' ')[0]} Live={LiveBeacon} />
+        <SeriesCards data={seriesData} player={playerFull.split(' ')[0]} Live={LiveBeacon} clocks={clocks} />
 
         {(events.length > 0 || sum.opening !== 0) && (
           <section className="bp-total" aria-label="Running total">
@@ -688,7 +758,7 @@ export default function BackerPage({ token }) {
 
   return (
     <div className={'app-shell bp-shell' + (wide ? ' is-wide' : '')} ref={shellRef}>
-      <TopBar push={failed ? null : push} theme={theme} />
+      <TopBar push={failed ? null : push} theme={theme} who={(feed && feed.name) || (seriesData && seriesData.name) || null} />
       <main className="content-area bp-content">
         {body}
       </main>
