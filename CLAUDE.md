@@ -1370,9 +1370,11 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   `public/cards` stays the one source. A viewer preference (`replayerCardDeck`), not carried by a link; `cardFaceSrc` reads
   it, so the replayer, saved rows, trainers, camera overlay and exports all draw it. HandReplayerView sets it in the render
   (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on White.
-  In both decks the spade's and diamond's pips are scaled in `public/cards` itself (owner, 2026-11-29: "make the diamond and
-  spade closer in height to the heart and club"): the large pip 120 of 252 high (was 144; heart and club 108) about its own
-  foot, the diamond 0.93 wide; the corner pip 0.92. A path's `transform` matrix, held by `card-deck.test.mjs`.
+  In both decks every suit's pips have the same ink area, scaled in `public/cards` itself (owner, 2026-11-29: "make the
+  diamond and spade closer in height to the heart and club", then "Try to get the suits as close to the same overall area as
+  possible"): every large pip 6,920 square units of the card's 180 x 252 (about its own foot; the diamond drawn 0.88 as wide
+  as tall, so it stays near the spade's height), every corner pip 471. A path's `transform` matrix; the areas and the
+  rule are in `card-deck.test.mjs`. Heights now: heart 101, club 108, spade 121, diamond 126.
 - **The chips are casino clay** (owner, 2026-11-13: pick 1 of `docs/catalogues/replayer-chips`, gallery
   https://claude.ai/artifact/UrZPCY5D5q7TBcnwG49ZBY): `.chip-disc` / `.replayer-pot-chip-disc` in `styles.css`, six white
   edge inserts placed per chip by `utils/chip-inserts.js` (`chipInsertVars` / `applyChipInserts` from the chip's

@@ -26,18 +26,24 @@ test('each face: the card white, the rank and both pips in its suit\'s ink, the 
   }
 });
 
-// Owner, 2026-11-29: "On all decks, make the diamond and spade closer in height to the heart and club". Their large
-// pip was 144 of the card's 252 to the heart's and club's 108: scaled to 120 about its own foot (the diamond 0.93
-// wide), and their corner pip 0.92, in public/cards itself, so both decks have it.
-test('every spade and diamond face carries its smaller pips; no heart or club does', () => {
+// Owner, 2026-11-29: "make the diamond and spade closer in height to the heart and club", then "Try to get the suits as
+// close to the same overall area as possible". Each suit's pips are scaled in public/cards itself (both decks), from
+// the ink areas of the shapes as first drawn, measured in WebKit (rasterised, clipped to the card): large s 9754,
+// h 7980, d 7754, c 6917; corner s 434.3, h 550.1, d 415.2, c 483.6 (in its 24-unit box, times 1.5 squared). Every
+// large pip is brought to 6920 (their mean once the spade and diamond were made shorter), every corner pip to 471
+// (their mean as first drawn); the diamond's large pip is drawn 0.88 as wide as it is tall (it was 0.75) so that it
+// reaches that area short of the spade's height. Measured after: large 6909-6920, corner 470.2-471.5.
+const AREA0 = { large: { s: 9754, h: 7980, d: 7754, c: 6917 }, corner: { s: 434.3, h: 550.1, d: 415.2, c: 483.6 } };
+test('every suit\'s pips come to the same ink area', () => {
   for (const [key, svg] of Object.entries(FACES)) {
-    const t = [...svg.matchAll(/<path transform="matrix\(([^)]*)\)"/g)].map((m) => m[1].split(/[\s,]+/).map(Number));
-    if (/[sd]$/.test(key)) {
-      assert.equal(t.length, 2, key);
-      assert.equal(t[0][3], 0.833, `${key} large pip height`);
-      assert.equal(t[0][0], key.endsWith('d') ? 0.93 : 0.833, `${key} large pip width`);
-      assert.deepEqual([t[1][0], t[1][3]], [0.92, 0.92], `${key} corner pip`);
-    } else assert.equal(t.length, 0, key);
+    const suit = key.slice(-1);
+    const paths = [...svg.matchAll(/<path( transform="matrix\(([^)]*)\)")? class=/g)].map((m) => (m[2] ? m[2].split(/[\s,]+/).map(Number) : [1, 0, 0, 1, 0, 0]));
+    assert.equal(paths.length, 2, key);
+    const [large, corner] = paths;
+    assert.ok(Math.abs(AREA0.large[suit] * large[0] * large[3] / 6920 - 1) < 0.005, `${key} large pip`);
+    assert.ok(Math.abs(AREA0.corner[suit] * corner[0] * corner[3] / 471 - 1) < 0.005, `${key} corner pip`);
+    if (suit === 'd') assert.ok(Math.abs(large[0] / large[3] * 0.75 - 0.88) < 0.005, `${key} diamond's proportion`);
+    else assert.equal(large[0], large[3], `${key} scaled evenly`);
   }
 });
 
