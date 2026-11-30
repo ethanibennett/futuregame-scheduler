@@ -28,6 +28,13 @@ wsop-console side and verified against both live services.
   16e, for a cash session running and paused and a tournament with re-entry open and closed. The owner has seen only
   HTML mock-ups so far; send them the real pictures. The first run's artifact could not be downloaded on 30 Nov:
   GitHub answered "Egress is over the account limit" (`gh run download 46475484446 -n island-shots`).
+- **The island's buttons may draw the activity blank (open, owner to check 1 Dec).** The build check's pictures of
+  `la-waiting` (run 46490380933, merged into master with it) drew the expanded island ONLY for the reg-closed state,
+  whose one button is the Stack link; cash, paused, tournament (Re-enter) and waiting (I'm playing), every state with a
+  `Button(intent:)`, came out as empty outlines. The simulator may be at fault. The owner chose to ship the nightly
+  with them and check a live activity on his phone on 1 Dec before the public TestFlight link goes out; if it is blank,
+  take the intent buttons out of `ActionRow` (FuturegameWidgets.swift; Stack stays) and ship that, then debug them on a
+  branch (suspects: the widget's App Intents metadata for the intent copies, or the simulator).
 - **#279 for the launch build:** ratings prompt and install attribution (`utils/attribution.js`, web half live on
   master and inert until the plugins ship). AdAttributionKit's own conversion call is left out on purpose (iOS 17.4
   framework, iOS 15 target). Still the Mac's: the widgets' distribution profile, and universal links checked on a
