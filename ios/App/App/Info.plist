@@ -101,6 +101,16 @@
 	<string>futurega.me turns the hand you describe into text in Quick add</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- Install attribution (launch plan §12, handoff #279): Apple posts SKAdNetwork postbacks' copies to
+	     /.well-known/skadnetwork/report-attribution and AdAttributionKit's to /.well-known/appattribution/..., which
+	     server.js stores (lib/attribution.js). -->
+	<key>NSAdvertisingAttributionReportEndpoint</key>
+	<string>https://futurega.me</string>
+	<key>AdAttributionKit</key>
+	<dict>
+		<key>AttributionCopyEndpoint</key>
+		<string>https://futurega.me</string>
+	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>futurega.me uses Face ID to unlock the app when you turn on the lock in Settings</string>
 	<key>NSCameraUsageDescription</key>

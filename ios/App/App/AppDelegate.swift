@@ -2,8 +2,14 @@ import UIKit
 import Capacitor
 import LocalAuthentication
 import AuthenticationServices
+import StoreKit
+#if canImport(AdServices)
+import AdServices
+#endif
 #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
 import ActivityKit
+import AppIntents
+import Security
 #endif
 
 @UIApplicationMain
@@ -130,6 +136,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 NotificationCenter.default.post(name: .capacitorOpenUniversalLink, object: ["url": url])
             }
         }
+        // The Live Activity's pictures (scripts/island-shots.sh): a made-up activity, started at launch.
+        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+        if let demo = ProcessInfo.processInfo.environment["FG_ISLAND_DEMO"] {
+            if #available(iOS 16.2, *) { IslandDemo.run(demo) }
+        }
+        #endif
         #endif
     }
 
@@ -477,6 +489,14 @@ struct PlayingAttributes: ActivityAttributes {
         var stackText: String?
         var stackLabel: String?
         var result: String?
+        // The island's actions (owner, 2026-11-29: "catching up on the things we're only partly doing like the Dynamic
+        // Island"): a cash session paused (its clock stands at `elapsed` seconds; running, startedAt is its start moved
+        // on by its pauses, so the timer counts the time played), and a tournament run's bullet and whether another
+        // entry is open. Optional, so an older state still decodes.
+        var paused: Bool?
+        var elapsed: Int?
+        var canReenter: Bool?
+        var bullet: Int?
     }
     // "cash" for a cash session; nil for a tournament run (and every activity from an older app).
     var kind: String?
@@ -486,6 +506,261 @@ struct PlayingAttributes: ActivityAttributes {
     var strip: String?
     var stripLabel: String?
     var palette: [String: String]?
+    // What the island's buttons act on: the cash session (its id, a rebuy's amount, its currency) or the tournament
+    // (its id and starting stack, a re-entry's). Optional, so an activity from an older app still decodes.
+    var sessionId: Int?
+    var rebuyAmount: Int?
+    var currency: String?
+    var tournamentId: Int?
+    var startingChips: Int?
+}
+
+// ── The island's buttons (2026-11-29) ───────────────────────────────────────────────────────────
+// Pause or resume a cash session, add a rebuy of its first buy-in, re-enter a tournament: tapped in the Dynamic
+// Island or on the lock screen, each is a LiveActivityIntent, which iOS runs HERE, in the app's process (launched in
+// the background when it is not running), never in the widget. The widget (ios/App/FuturegameWidgets) declares the
+// same intents, field for field, to draw its buttons; their perform there does nothing. Each calls futurega.me's own
+// API with the signed-in account's token, which the app's JS hands over when the activity starts (setAuth) and which
+// lives in the Keychain, readable after the phone's first unlock (a tap on the lock screen), never in the activity's
+// attributes or state. Then the activity is redrawn from the server's answer; the app redraws it in full the next
+// time it is open. Stack updates are not here: a number cannot be typed in the island, so that button opens the app.
+
+/// The account the island acts for: { token, api } in the Keychain.
+enum IslandAuth {
+    private static let service = "me.futurega.island"
+    private static let account = "auth"
+
+    static func save(token: String, api: String) {
+        guard let data = try? JSONSerialization.data(withJSONObject: ["token": token, "api": api]) else { return }
+        clear()
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account, kSecValueData as String: data,
+                                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        SecItemAdd(q as CFDictionary, nil)
+    }
+
+    static func clear() {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account]
+        SecItemDelete(q as CFDictionary)
+    }
+
+    static func load() -> (token: String, api: String)? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account, kSecReturnData as String: true,
+                                kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+              let token = obj["token"], let api = obj["api"], !token.isEmpty, api.hasPrefix("https://") else { return nil }
+        return (token, api)
+    }
+}
+
+@available(iOS 16.2, *)
+enum IslandActions {
+    /// POST `path` under the API with `body`; the JSON answer, or nil (no account, no connection, a refusal other than
+    /// a 409, which still carries the session as it is).
+    private static func post(_ path: String, _ body: [String: Any]) async -> [String: Any]? {
+        guard let auth = IslandAuth.load(), let url = URL(string: auth.api + path) else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 15
+        req.setValue("Bearer \(auth.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let code = (resp as? HTTPURLResponse)?.statusCode, code < 300 || code == 409 else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    private static func iso(_ v: Any?) -> Date? {
+        guard let s = v as? String else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
+    }
+
+    private static func money(_ v: Int, _ code: String?) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.currencyCode = code ?? "USD"
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: v)) ?? "\(v)"
+    }
+
+    private static func each(_ apply: (Activity<PlayingAttributes>) async -> Void) async {
+        for a in Activity<PlayingAttributes>.activities { await apply(a) }
+    }
+
+    /// A cash session's clock and figures from the server's session: paused (the clock stands still at the time
+    /// played) or running (the timer counts from the start moved on by every pause), and what is in play.
+    private static func redrawCash(_ session: [String: Any]) async {
+        guard let id = session["id"] as? Int else { return }
+        await each { a in
+            guard a.attributes.sessionId == id else { return }
+            var s = a.content.state
+            let start = iso(session["started_at"])
+            let closed = (session["paused_secs"] as? Int) ?? 0
+            if let pausedAt = iso(session["paused_at"]), let start = start {
+                s.paused = true
+                s.elapsed = max(0, Int(pausedAt.timeIntervalSince(start)) - closed)
+            } else {
+                s.paused = false
+                s.elapsed = nil
+                if let start = start { s.startedAt = start.addingTimeInterval(TimeInterval(closed)) }
+            }
+            if let buyIn = session["buy_in"] as? Int { s.inPlay = money(buyIn, a.attributes.currency) }
+            await a.update(ActivityContent(state: s, staleDate: nil))
+        }
+    }
+
+    static func setPaused(sessionId: Int, paused: Bool) async {
+        guard let r = await post("/cash-sessions/\(sessionId)/\(paused ? "pause" : "resume")", [:]),
+              let session = r["session"] as? [String: Any] else { return }
+        await redrawCash(session)
+    }
+
+    static func rebuy(sessionId: Int, amount: Int) async {
+        guard amount > 0, let r = await post("/cash-sessions/\(sessionId)/rebuy", ["amount": amount]),
+              let session = r["session"] as? [String: Any] else { return }
+        await redrawCash(session)
+    }
+
+    /// A tournament re-entry, as the Home card's Re-enter posts it: the bullet that went, then the new one at the
+    /// starting stack.
+    static func reenter(tournamentId: Int, bullet: Int, startingChips: Int) async {
+        let next = bullet + 1
+        guard await post("/live-update", ["tournamentId": tournamentId, "stack": startingChips, "update_text": "Bullet \(next)", "isBusted": true]) != nil,
+              await post("/live-update", ["tournamentId": tournamentId, "stack": startingChips, "update_text": "Re-entry \u{2014} Bullet \(next)",
+                                          "playStartedAt": ISO8601DateFormatter().string(from: Date())]) != nil else { return }
+        await each { a in
+            guard a.attributes.tournamentId == tournamentId else { return }
+            var s = a.content.state
+            s.bullet = next
+            s.stack = startingChips
+            s.bigBlinds = nil
+            s.note = "Bullet \(next)"
+            await a.update(ActivityContent(state: s, staleDate: nil))
+        }
+    }
+}
+
+@available(iOS 17.0, *)
+struct IslandPauseIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Pause or resume the session"
+    @Parameter(title: "Session") var sessionId: Int
+    @Parameter(title: "Pause") var pause: Bool
+    init() {}
+    init(sessionId: Int, pause: Bool) { self.sessionId = sessionId; self.pause = pause }
+    func perform() async throws -> some IntentResult {
+        await IslandActions.setPaused(sessionId: sessionId, paused: pause)
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct IslandRebuyIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Add a rebuy"
+    @Parameter(title: "Session") var sessionId: Int
+    @Parameter(title: "Amount") var amount: Int
+    init() {}
+    init(sessionId: Int, amount: Int) { self.sessionId = sessionId; self.amount = amount }
+    func perform() async throws -> some IntentResult {
+        await IslandActions.rebuy(sessionId: sessionId, amount: amount)
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct IslandReenterIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Re-enter the tournament"
+    @Parameter(title: "Tournament") var tournamentId: Int
+    @Parameter(title: "Bullet") var bullet: Int
+    @Parameter(title: "Starting stack") var startingChips: Int
+    init() {}
+    init(tournamentId: Int, bullet: Int, startingChips: Int) { self.tournamentId = tournamentId; self.bullet = bullet; self.startingChips = startingChips }
+    func perform() async throws -> some IntentResult {
+        await IslandActions.reenter(tournamentId: tournamentId, bullet: bullet, startingChips: startingChips)
+        return .result()
+    }
+}
+#endif
+
+#if DEBUG && canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+// The Live Activity's pictures (scripts/island-shots.sh, run by ios-build-check.yml; Debug builds only, so never in
+// an uploaded app). FG_ISLAND_DEMO=cash|paused|tournament|closed starts a made-up activity (no account, nothing sent
+// to futurega.me) and, once the app is in the background, sends it an alert: iOS shows an alert as the expanded
+// island on a phone with one, and as the lock screen's card in a banner on a phone without, which is how the script
+// photographs both without a lock button to press. Each step is printed for the script to wait on.
+@available(iOS 16.2, *)
+enum IslandDemo {
+    private static var task = UIBackgroundTaskIdentifier.invalid
+
+    private static func say(_ s: String) {
+        print("[island-demo] " + s)
+        fflush(stdout)
+    }
+
+    static func run(_ name: String) {
+        let now = Date()
+        let attrs: PlayingAttributes
+        let state: PlayingAttributes.ContentState
+        if name == "cash" || name == "paused" {
+            let played = 2 * 3600 + 14 * 60 + 7
+            attrs = PlayingAttributes(kind: "cash", event: "NLH 2/5", room: "Parx Casino", strip: "#126812",
+                                      stripLabel: "Parx Casino", sessionId: 1, rebuyAmount: 500, currency: "USD")
+            state = PlayingAttributes.ContentState(
+                level: 0, blinds: "", levelEndsAt: nil, stack: 0, bigBlinds: nil, lateRegClosesAt: nil,
+                note: "Since 8:01 PM \u{00B7} 1 rebuy", startedAt: now.addingTimeInterval(-Double(played)),
+                inPlay: "$1,000", stackText: "$1,640", stackLabel: "Stack +$640", result: "+$640",
+                paused: name == "paused", elapsed: played)
+        } else {
+            let open = name != "closed"
+            attrs = PlayingAttributes(event: "NLH Deepstack Championship - Day 1A", room: "Borgata",
+                                      strip: "#6d28c8", stripLabel: "Borgata Winter Poker Open",
+                                      tournamentId: 1, startingChips: 40000)
+            state = PlayingAttributes.ContentState(
+                level: open ? 9 : 15, blinds: open ? "1,500/3,000" : "4,000/8,000",
+                levelEndsAt: now.addingTimeInterval(open ? 872 : 1865), stack: open ? 84500 : 212000,
+                bigBlinds: open ? 28 : 26, lateRegClosesAt: open ? now.addingTimeInterval(3731) : nil, note: nil,
+                canReenter: open, bullet: 1)
+        }
+        Task { @MainActor in
+            for a in Activity<PlayingAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            let activity: Activity<PlayingAttributes>
+            do {
+                activity = try Activity.request(attributes: attrs, content: ActivityContent(state: state, staleDate: nil),
+                                                pushType: nil)
+            } catch {
+                say("refused: \(error.localizedDescription)")
+                return
+            }
+            say("started " + name)
+            // Time to run once the script has put the app in the background (about 30 s in the simulator).
+            task = UIApplication.shared.beginBackgroundTask(withName: "island-demo") {
+                UIApplication.shared.endBackgroundTask(IslandDemo.task)
+                IslandDemo.task = .invalid
+            }
+            var waited = 0
+            while UIApplication.shared.applicationState != .background && waited < 240 {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                waited += 1
+            }
+            if UIApplication.shared.applicationState != .background { say("never in the background"); return }
+            say("background")
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            for n in 1...2 {
+                await activity.update(ActivityContent(state: state, staleDate: nil),
+                                      alertConfiguration: AlertConfiguration(title: "futurega.me", body: "Island check",
+                                                                             sound: .default))
+                say("alert \(n)")
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+            }
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
+    }
 }
 #endif
 
@@ -497,8 +772,27 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearAuth", returnType: CAPPluginReturnPromise)
     ]
+
+    /// The account the island's buttons act for (IslandAuth): set when an activity starts, cleared at sign-out.
+    @objc func setAuth(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+        if let token = call.getString("token"), !token.isEmpty, let api = call.getString("api"), api.hasPrefix("https://") {
+            IslandAuth.save(token: token, api: api)
+        }
+        #endif
+        call.resolve()
+    }
+
+    @objc func clearAuth(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+        IslandAuth.clear()
+        #endif
+        call.resolve()
+    }
 
     @objc func available(_ call: CAPPluginCall) {
         #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
@@ -529,7 +823,11 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             inPlay: call.getString("inPlay"),
             stackText: call.getString("stackText"),
             stackLabel: call.getString("stackLabel"),
-            result: call.getString("result")
+            result: call.getString("result"),
+            paused: call.getBool("paused"),
+            elapsed: call.getInt("elapsed"),
+            canReenter: call.getBool("canReenter"),
+            bullet: call.getInt("bullet")
         )
     }
     #endif
@@ -544,7 +842,12 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
                 room: call.getString("room") ?? "",
                 strip: call.getString("strip"),
                 stripLabel: call.getString("stripLabel"),
-                palette: palette.isEmpty ? nil : palette
+                palette: palette.isEmpty ? nil : palette,
+                sessionId: call.getInt("sessionId"),
+                rebuyAmount: call.getInt("rebuyAmount"),
+                currency: call.getString("currency"),
+                tournamentId: call.getInt("tournamentId"),
+                startingChips: call.getInt("startingChips")
             )
             let content = ActivityContent(state: state(call), staleDate: nil)
             Task {
@@ -590,6 +893,91 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ── The App Store ratings prompt (launch plan §12, handoff #279) ─────────────
+// vite-app/src/utils/review-prompt.js decides when (after the third saved event or a logged bag, never within an hour
+// of a bust, 120 days between asks); this only asks iOS, which shows the sheet at most three times a year whatever is
+// asked, and never in a TestFlight build.
+@objc(InAppReviewPlugin)
+public class InAppReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "InAppReviewPlugin"
+    public let jsName = "InAppReview"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func requestReview(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+                call.resolve(["asked": false])
+                return
+            }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve(["asked": true])
+        }
+    }
+}
+
+// ── Install attribution (launch plan §12, handoff #279) ──────────────────────
+// No Meta SDK and no tracking prompt. token(): AdServices' attribution token, which vite-app/src/utils/attribution.js
+// posts to POST /api/growth/apple-ads once signed in (the server asks Apple which campaign, if any, brought the
+// install). conversion({ fine, coarse, lock }): the install's SKAdNetwork conversion value, which attribution.js raises
+// at each milestone of the first 48 hours (fine bits +1 an account, +2 setup done, +4 a first save, +8 three saves,
+// +16 a friend or a shared schedule, +32 a result logged). Apple asks for AdAttributionKit to be told as well; that
+// call waits: its framework exists from iOS 17.4, the app supports iOS 15, and a framework linked before it exists
+// stops the app at launch on an older phone, which the simulator check cannot see. Its copy endpoint is in Info.plist.
+@objc(AttributionPlugin)
+public class AttributionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AttributionPlugin"
+    public let jsName = "Attribution"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "token", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "conversion", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func token(_ call: CAPPluginCall) {
+        #if canImport(AdServices) && !targetEnvironment(macCatalyst)
+        do {
+            call.resolve(["token": try AAAttribution.attributionToken()])
+        } catch {
+            call.reject(error.localizedDescription)
+        }
+        #else
+        call.reject("Attribution is not available here")
+        #endif
+    }
+
+    @objc func conversion(_ call: CAPPluginCall) {
+        #if !targetEnvironment(macCatalyst)
+        let fine = max(0, min(63, call.getInt("fine") ?? 0))
+        let lock = call.getBool("lock") ?? false
+        if #available(iOS 16.1, *) {
+            let coarse: SKAdNetwork.CoarseConversionValue
+            switch call.getString("coarse") {
+            case "high": coarse = .high
+            case "medium": coarse = .medium
+            default: coarse = .low
+            }
+            SKAdNetwork.updatePostbackConversionValue(fine, coarseValue: coarse, lockWindow: lock) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve(["fine": fine]) }
+            }
+        } else if #available(iOS 15.4, *) {
+            SKAdNetwork.updatePostbackConversionValue(fine) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve(["fine": fine]) }
+            }
+        } else {
+            call.resolve()
+        }
+        #else
+        call.resolve()
+        #endif
+    }
+}
+
 // ── Root view controller: registers the app-local plugin ─────────────────────
 // Capacitor only auto-registers its built-ins and the PACKAGE plugins listed in
 // capacitor.config.json's packageClassList (registerPlugins() reads that file; it
@@ -607,6 +995,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(DeepLinksPlugin())
         bridge?.registerPluginInstance(LiveActivityPlugin())
+        bridge?.registerPluginInstance(InAppReviewPlugin())
+        bridge?.registerPluginInstance(AttributionPlugin())
         bridge?.registerPluginInstance(safeArea)
     }
 

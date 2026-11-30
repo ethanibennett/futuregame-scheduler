@@ -17,10 +17,17 @@
 // "cash"), as Home's cash card: the room on the band, the game and stakes as the name with when it started under it,
 // then the session's clock (counting up from its start by itself), what is in play, and the last stack over its
 // result. The app sends the money as text, in the session's currency.
+//
+// Buttons (owner, 2026-11-29: "catching up on the things we're only partly doing like the Dynamic Island"): on iOS 17
+// a cash session can be paused and resumed and take a rebuy of its first buy-in, and a tournament run re-entered,
+// from the expanded island and the lock screen, without opening the app. Each is a LiveActivityIntent declared here
+// and, field for field, in the App target (AppDelegate.swift), whose copy iOS runs in the app's process; the perform
+// here does nothing. Stack opens the app at the stack entry (a number cannot be typed here).
 
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AppIntents
 
 // Must match the App target's PlayingAttributes (AppDelegate.swift) field for field: ActivityKit decodes the
 // state the app encodes.
@@ -41,6 +48,12 @@ struct PlayingAttributes: ActivityAttributes {
         var stackText: String?
         var stackLabel: String?
         var result: String?
+        // A cash session paused (its clock stands at `elapsed` seconds), a tournament run's bullet and whether another
+        // entry is open (2026-11-29). Optional, so an older state still decodes.
+        var paused: Bool?
+        var elapsed: Int?
+        var canReenter: Bool?
+        var bullet: Int?
     }
     // "cash" for a cash session; nil for a tournament run (and every activity from an older app).
     var kind: String?
@@ -51,6 +64,46 @@ struct PlayingAttributes: ActivityAttributes {
     var strip: String?
     var stripLabel: String?
     var palette: [String: String]?
+    // What the buttons act on (2026-11-29): the cash session (id, a rebuy's amount, currency) or the tournament (id,
+    // starting stack).
+    var sessionId: Int?
+    var rebuyAmount: Int?
+    var currency: String?
+    var tournamentId: Int?
+    var startingChips: Int?
+}
+
+// MARK: - The buttons' intents (run by the app: AppDelegate.swift declares the same ones and does the work)
+
+@available(iOS 17.0, *)
+struct IslandPauseIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Pause or resume the session"
+    @Parameter(title: "Session") var sessionId: Int
+    @Parameter(title: "Pause") var pause: Bool
+    init() {}
+    init(sessionId: Int, pause: Bool) { self.sessionId = sessionId; self.pause = pause }
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+@available(iOS 17.0, *)
+struct IslandRebuyIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Add a rebuy"
+    @Parameter(title: "Session") var sessionId: Int
+    @Parameter(title: "Amount") var amount: Int
+    init() {}
+    init(sessionId: Int, amount: Int) { self.sessionId = sessionId; self.amount = amount }
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+@available(iOS 17.0, *)
+struct IslandReenterIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Re-enter the tournament"
+    @Parameter(title: "Tournament") var tournamentId: Int
+    @Parameter(title: "Bullet") var bullet: Int
+    @Parameter(title: "Starting stack") var startingChips: Int
+    init() {}
+    init(tournamentId: Int, bullet: Int, startingChips: Int) { self.tournamentId = tournamentId; self.bullet = bullet; self.startingChips = startingChips }
+    func perform() async throws -> some IntentResult { .result() }
 }
 
 // MARK: - The design scheme
@@ -89,6 +142,7 @@ private struct Look {
     /// The Dynamic Island is always black, whatever the theme: the dark theme's text colours.
     static let islandText = rgb(0xe8e8e8)
     static let islandMuted = rgb(0x828282)
+    static let islandPanel = rgb(0x2a2a2a)
 }
 
 /// The app's faces: the display face for names, Univers Condensed for every figure and label.
@@ -114,15 +168,97 @@ private func nonEmpty(_ t: String?) -> String? {
     return t
 }
 
-/// A cash session's clock: the time since it started, counting up on its own.
+/// A cash session's clock: the time played, counting up on its own (from its start moved on by its pauses), or, while
+/// paused, standing at the time played.
 private func sessionClock(_ s: PlayingAttributes.ContentState) -> Text {
+    if s.paused == true {
+        let t = max(0, s.elapsed ?? 0)
+        let h = t / 3600, m = (t % 3600) / 60, sec = t % 60
+        return Text(h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec))
+    }
     guard let start = s.startedAt else { return Text("\u{2014}") }
     return Text(start, style: .timer)
+}
+
+private func isPaused(_ s: PlayingAttributes.ContentState) -> Bool { s.paused == true }
+
+/// Where Stack opens the app: its stack entry for this session or run.
+private func stackURL(_ a: PlayingAttributes) -> URL? {
+    if let id = a.sessionId { return URL(string: "futurega.me://dashboard?act=stack&s=\(id)") }
+    if let id = a.tournamentId { return URL(string: "futurega.me://dashboard?act=stack&t=\(id)") }
+    return URL(string: "futurega.me://dashboard")
+}
+
+private func rebuyLabel(_ a: PlayingAttributes) -> String {
+    guard let amt = a.rebuyAmount, amt > 0 else { return "Rebuy" }
+    let f = NumberFormatter()
+    f.numberStyle = .currency
+    f.currencyCode = a.currency ?? "USD"
+    f.maximumFractionDigits = 0
+    return "Rebuy " + (f.string(from: NSNumber(value: amt)) ?? "\(amt)")
 }
 
 private func liveEnd(_ s: PlayingAttributes.ContentState) -> Date? {
     guard let end = s.levelEndsAt, end > Date() else { return nil }
     return end
+}
+
+// MARK: - The buttons
+
+/// One button's face: a pill in the theme's panel colour (the island's own grey there), the label in the app's
+/// condensed capitals.
+private struct ActionFace: View {
+    let label: String
+    let fill: Color
+    let ink: Color
+
+    var body: some View {
+        Text(label.uppercased())
+            .font(Face.figure(12))
+            .tracking(0.8)
+            .foregroundColor(ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(fill))
+    }
+}
+
+/// The row of buttons: a cash session's Pause or Resume, Rebuy and Stack; a run's Stack and Re-enter (while another
+/// entry is open). Before iOS 17 there are no intents to run, so only Stack, which opens the app.
+private struct ActionRow: View {
+    let a: PlayingAttributes
+    let s: PlayingAttributes.ContentState
+    let fill: Color
+    let ink: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if #available(iOS 17.0, *) {
+                if let id = a.sessionId {
+                    Button(intent: IslandPauseIntent(sessionId: id, pause: !isPaused(s))) {
+                        ActionFace(label: isPaused(s) ? "Resume" : "Pause", fill: fill, ink: ink)
+                    }.buttonStyle(.plain)
+                    if let amt = a.rebuyAmount, amt > 0 {
+                        Button(intent: IslandRebuyIntent(sessionId: id, amount: amt)) {
+                            ActionFace(label: rebuyLabel(a), fill: fill, ink: ink)
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            if let url = stackURL(a) {
+                Link(destination: url) { ActionFace(label: "Stack", fill: fill, ink: ink) }
+            }
+            if #available(iOS 17.0, *) {
+                if let tid = a.tournamentId, s.canReenter == true {
+                    Button(intent: IslandReenterIntent(tournamentId: tid, bullet: max(1, s.bullet ?? 1), startingChips: a.startingChips ?? 0)) {
+                        ActionFace(label: "Re-enter", fill: fill, ink: ink)
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
 }
 
 // MARK: - The lock screen: Home's playing card
@@ -218,7 +354,7 @@ private struct CashCardBody: View {
                 }
             }
             HStack(spacing: 8) {
-                StatBox(look: look, value: sessionClock(s), label: "Session")
+                StatBox(look: look, value: sessionClock(s), label: isPaused(s) ? "Paused" : "Session")
                 StatBox(look: look, value: Text(nonEmpty(s.inPlay) ?? "\u{2014}"), label: "In play")
                 StatBox(look: look, value: Text(nonEmpty(s.stackText) ?? "\u{2014}"), label: nonEmpty(s.stackLabel) ?? "No update yet")
             }
@@ -250,6 +386,11 @@ private struct LockScreenCard: View {
                 CashCardBody(look: look, event: context.attributes.event, s: s)
             } else {
                 TournamentCardBody(look: look, event: context.attributes.event, s: s)
+            }
+            if context.attributes.sessionId != nil || context.attributes.tournamentId != nil {
+                ActionRow(a: context.attributes, s: s, fill: look.panel, ink: look.text)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
             }
         }
         .activityBackgroundTint(look.surface)
@@ -300,7 +441,7 @@ struct PlayingActivityWidget: Widget {
                                 .font(Face.figure(17)).monospacedDigit().foregroundColor(Look.islandText)
                                 .multilineTextAlignment(.trailing)
                                 .frame(maxWidth: 80, alignment: .trailing)
-                            Text("SESSION").font(Face.label(10)).tracking(0.8).foregroundColor(Look.islandMuted)
+                            Text(isPaused(s) ? "PAUSED" : "SESSION").font(Face.label(10)).tracking(0.8).foregroundColor(Look.islandMuted)
                         }
                     } else {
                         VStack(alignment: .trailing, spacing: 2) {
@@ -319,23 +460,28 @@ struct PlayingActivityWidget: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(look.strip)
-                            .frame(width: 4, height: 14)
-                        Text(context.attributes.event)
-                            .font(Face.display(13)).foregroundColor(Look.islandText).lineLimit(1)
-                        Spacer(minLength: 4)
-                        if cash {
-                            Text(nonEmpty(s.inPlay) ?? "\u{2014}")
-                                .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
-                            + Text("  IN PLAY")
-                                .font(Face.label(11)).foregroundColor(Look.islandMuted)
-                        } else if liveEnd(s) != nil {
-                            Text(s.stack > 0 ? s.stack.formatted() : "\u{2014}")
-                                .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
-                            + Text(s.bigBlinds.map { "  \($0) BB" } ?? "")
-                                .font(Face.label(11)).foregroundColor(Look.islandMuted)
+                    VStack(spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(look.strip)
+                                .frame(width: 4, height: 14)
+                            Text(context.attributes.event)
+                                .font(Face.display(13)).foregroundColor(Look.islandText).lineLimit(1)
+                            Spacer(minLength: 4)
+                            if cash {
+                                Text(nonEmpty(s.inPlay) ?? "\u{2014}")
+                                    .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
+                                + Text("  IN PLAY")
+                                    .font(Face.label(11)).foregroundColor(Look.islandMuted)
+                            } else if liveEnd(s) != nil {
+                                Text(s.stack > 0 ? s.stack.formatted() : "\u{2014}")
+                                    .font(Face.figure(13)).monospacedDigit().foregroundColor(Look.islandText)
+                                + Text(s.bigBlinds.map { "  \($0) BB" } ?? "")
+                                    .font(Face.label(11)).foregroundColor(Look.islandMuted)
+                            }
+                        }
+                        if context.attributes.sessionId != nil || context.attributes.tournamentId != nil {
+                            ActionRow(a: context.attributes, s: s, fill: Look.islandPanel, ink: Look.islandText)
                         }
                     }
                 }
