@@ -975,6 +975,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact
     island, and the app's alert from the background shows the expanded island (a phone with one) or the lock screen's
     card as a banner (one without; the simulator has no lock a script can press).
+    **A run waiting** (owner, 2026-11-30: "start the live activity when the event starts, with a button to indicate
+    when the user starts playing, along with the current clock and starting stack/bb conversion"): with no run or cash
+    session going, Home starts the activity for the next saved event from an hour before its start until its late
+    registration closes (`waiting`, `startsAt` in BOTH structs): its start counting down ("Starts in"), then the room's
+    clock or Home's estimate, the starting stack over its big blinds, and one button, I'm playing (`IslandStartIntent`:
+    a live update at the starting stack with play started now, as Start Event posts; the activity then shows the run).
+    Only while the app is open: starting one with the app closed would need push-to-start (APNs, iOS 17.2), not built.
+    The build check photographs it (`FG_ISLAND_DEMO=waiting`).
     Android links need `ANDROID_CERT_SHA256`.
     **The safe area comes from the app** (owner, 2026-11-27, a hand link opened in the app: "why is it so high"): on the
     page a link reloads to, env(safe-area-inset-*) came back 0 (the replay under the clock, its buttons on the home bar).

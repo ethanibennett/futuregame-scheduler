@@ -119,7 +119,7 @@ export async function syncLiveActivity(play, opts = {}) {
     }
     const key = [play.id, play.level, play.blinds, play.stack, play.levelEndsAt ? Math.round(play.levelEndsAt / 60000) : 0,
       play.startedAt || 0, play.inPlay, play.stackText, play.stackLabel, play.note, play.paused ? 'p' : '', play.bullet || 0,
-      play.canReenter ? 'r' : ''].join('|');
+      play.canReenter ? 'r' : '', play.waiting ? 'w' : '', play.startsAt ? Math.round(play.startsAt / 60000) : 0].join('|');
     if (key === lastKey) return;
     const state = {
       level: play.level || 0, blinds: play.blinds || '', levelEndsAt: play.levelEndsAt || 0, stack: play.stack || 0,
@@ -128,6 +128,8 @@ export async function syncLiveActivity(play, opts = {}) {
       stackLabel: play.stackLabel || undefined, result: play.result || undefined, note: play.note || undefined,
       paused: play.paused === undefined ? undefined : !!play.paused, elapsed: play.elapsed != null ? play.elapsed : undefined,
       canReenter: play.canReenter === undefined ? undefined : !!play.canReenter, bullet: play.bullet || undefined,
+      // A run waiting for "I'm playing", and its start while ahead (2026-11-30); an older app ignores both.
+      waiting: play.waiting === undefined ? undefined : !!play.waiting, startsAt: play.startsAt || 0,
     };
     if (!running || (lastKey && lastKey.split('|')[0] !== String(play.id))) {
       if (opts.token && p.setAuth) { try { await p.setAuth({ token: opts.token, api: NATIVE_API }); } catch { /* an older app: no buttons */ } }

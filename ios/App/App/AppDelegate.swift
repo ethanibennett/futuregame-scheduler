@@ -497,6 +497,11 @@ struct PlayingAttributes: ActivityAttributes {
         var elapsed: Int?
         var canReenter: Bool?
         var bullet: Int?
+        // A run not started yet (owner, 2026-11-30: "start the live activity when the event starts, with a button to
+        // indicate when the user starts playing"): waiting for "I'm playing", and the event's start while it is ahead.
+        // Optional, so an older state still decodes.
+        var waiting: Bool?
+        var startsAt: Date?
     }
     // "cash" for a cash session; nil for a tournament run (and every activity from an older app).
     var kind: String?
@@ -644,6 +649,23 @@ enum IslandActions {
             await a.update(ActivityContent(state: s, staleDate: nil))
         }
     }
+
+    /// "I'm playing" on a run that is waiting (2026-11-30): the run starts as Home's Start Event starts it (a live
+    /// update at the starting stack, play started now), then the activity shows it in play.
+    static func start(tournamentId: Int, startingChips: Int) async {
+        guard await post("/live-update", ["tournamentId": tournamentId, "stack": startingChips, "update_text": "Registered \u{2014} GL!",
+                                          "playStartedAt": ISO8601DateFormatter().string(from: Date())]) != nil else { return }
+        await each { a in
+            guard a.attributes.tournamentId == tournamentId else { return }
+            var s = a.content.state
+            s.waiting = false
+            s.startsAt = nil
+            s.stack = startingChips
+            s.bullet = 1
+            s.note = nil
+            await a.update(ActivityContent(state: s, staleDate: nil))
+        }
+    }
 }
 
 @available(iOS 17.0, *)
@@ -685,6 +707,19 @@ struct IslandReenterIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+@available(iOS 17.0, *)
+struct IslandStartIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Start playing the tournament"
+    @Parameter(title: "Tournament") var tournamentId: Int
+    @Parameter(title: "Starting stack") var startingChips: Int
+    init() {}
+    init(tournamentId: Int, startingChips: Int) { self.tournamentId = tournamentId; self.startingChips = startingChips }
+    func perform() async throws -> some IntentResult {
+        await IslandActions.start(tournamentId: tournamentId, startingChips: startingChips)
+        return .result()
+    }
+}
 #endif
 
 #if DEBUG && canImport(ActivityKit) && !targetEnvironment(macCatalyst)
@@ -715,6 +750,13 @@ enum IslandDemo {
                 note: "Since 8:01 PM \u{00B7} 1 rebuy", startedAt: now.addingTimeInterval(-Double(played)),
                 inPlay: "$1,000", stackText: "$1,640", stackLabel: "Stack +$640", result: "+$640",
                 paused: name == "paused", elapsed: played)
+        } else if name == "waiting" {
+            attrs = PlayingAttributes(event: "NLH Deepstack Championship - Day 1A", room: "Borgata",
+                                      strip: "#6d28c8", stripLabel: "Borgata Winter Poker Open",
+                                      tournamentId: 1, startingChips: 40000)
+            state = PlayingAttributes.ContentState(
+                level: 1, blinds: "100/200", levelEndsAt: nil, stack: 40000, bigBlinds: 200, lateRegClosesAt: nil,
+                note: "Starting stack", canReenter: false, bullet: 1, waiting: true, startsAt: now.addingTimeInterval(725))
         } else {
             let open = name != "closed"
             attrs = PlayingAttributes(event: "NLH Deepstack Championship - Day 1A", room: "Borgata",
@@ -827,7 +869,9 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
             paused: call.getBool("paused"),
             elapsed: call.getInt("elapsed"),
             canReenter: call.getBool("canReenter"),
-            bullet: call.getInt("bullet")
+            bullet: call.getInt("bullet"),
+            waiting: call.getBool("waiting"),
+            startsAt: date("startsAt")
         )
     }
     #endif
