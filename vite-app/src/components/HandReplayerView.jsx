@@ -3813,10 +3813,8 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
               <>
                 <div className="replayer-settings-row">
                   <div>
+                    {/* No explanation under it (owner, 2026-12-01: "remove this straddle explanation"). */}
                     <div className="replayer-settings-label">Straddle</div>
-                    <div className="replayer-settings-sublabel">
-                      A blind raise posted before the deal. The last straddler has the option, so preflop action starts on their left.
-                    </div>
                   </div>
                   <button type="button" className={'replayer-settings-toggle' + (on ? ' on' : '')}
                     aria-pressed={on} aria-label="Straddle" disabled={locked}
@@ -10460,8 +10458,8 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      cards and plaques animate at a showdown, so one render found the spot under a plaque clear and the next did not,
      and the name jumped between the two (2026-11-16). Moving is decided again each render; going back is not. */
   const nameSpotRef = useRef({ step: '', spots: new Map() });
-  /* Each face-up card's rank and suit at its corner, the part nothing may cover: the top third of its left 30% (48% for a
-     10, whose two figures reach 46% of the face since they were set in from its edge, 2026-11-30), turned with the card
+  /* Each face-up card's rank and suit at its corner, the part nothing may cover: the top third of its left 30% (a 10's
+     two figures end where the A does since 2026-12-01, so it is no longer wider), turned with the card
      (its and its parents' rotations, up to the seat) about the card's centre, as check:replayer-collisions measures it. */
   const rankBoxesOf = (seat) => [...seat.querySelectorAll('.replayer-seat-cards .card-row > img')].map(e => {
     const q = e.getBoundingClientRect();
@@ -10476,7 +10474,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     }
     const t = deg * Math.PI / 180, cos = Math.cos(t), sin = Math.sin(t);
     const mx = q.left + q.width / 2, my = q.top + q.height / 2;
-    const k = /^T/.test(e.getAttribute('alt') || '') ? 0.48 : 0.3;
+    const k = 0.3;
     const pts = [[-w / 2, -h / 2], [-w / 2 + k * w, -h / 2], [-w / 2, -h / 2 + 0.32 * h], [-w / 2 + k * w, -h / 2 + 0.32 * h]]
       .map(([x, y]) => [mx + x * cos - y * sin, my + x * sin + y * cos]);
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);

@@ -51,7 +51,9 @@ test('every suit\'s pips come to the same ink area', () => {
 // WebKit paints an SVG image before a font inside it is ready, so every rank is its glyph's outline.
 test('no face draws text or carries a font; each rank is one outline where the text was', () => {
   const noText = (svg, key) => assert.ok(!/<text|@font-face|font-family|font-size/.test(svg), key);
-  const want = { A: '14.42 72', Q: '13.7 72', K: '14.99 7', T: '14.5 72', J: '17.3 72', 2: '17.3 72', 9: '17.3 72' };
+  // The 10 is its own (owner, 2026-12-01: "10 is too far to the right"): closed up, 0.92 as wide, its ink from x 10 to
+  // 62 of 180, the A's right edge, so a fan shows all of it (scratch ten-rank.py wrote it).
+  const want = { A: '14.42 72', Q: '13.7 72', K: '14.99 7', T: '6.48 72', J: '17.3 72', 2: '17.3 72', 9: '17.3 72' };
   for (const [key, svg] of Object.entries(FACES)) {
     noText(svg, key);
     const ranks = [...svg.matchAll(/<path class="cls-\d+" transform="translate\(([^)]*)\)" d="M/g)];

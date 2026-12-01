@@ -1482,9 +1482,11 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   it, so the replayer, saved rows, trainers, camera overlay and exports all draw it. HandReplayerView sets it in the render
   (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on Standard. The labels are never "Colored" beside "White" (owner,
   2026-11-30: together they read as segregation-era signage); the ids `color` / `white` stay as stored.
-  The 10 is set in from the card's edge (owner, 2026-11-30: "10 is too close to the card edge"): its ink starts at x 18.3
-  of the 180-unit face, as the 2, 9 and J do (it was 2.4), in `public/cards` and the rank-only face; the felt's rank area
-  that labels keep off (`rankBoxesOf`, and `check:replayer-collisions`) is 48% wide for a 10, 30% for the rest.
+  The 10 fits a fan (owner, 2026-11-30: "10 is too close to the card edge", then 2026-12-01: "10 is too far to the right
+  now, need to splay way too much to even show it all"): its 1 and 0 4 units apart (the font's 11.4), the pair 0.92 as
+  wide, its ink from x 10 to 62 of the 180-unit face (it was 2.4 to 66, then 18.3 to 82), so it ends where the A does
+  (61.5) and a fan shows it whole, in `public/cards` and the rank-only face. The felt's rank area that labels keep off
+  (`rankBoxesOf`, and `check:replayer-collisions`) is 30% wide for every rank.
   In both decks every suit's pips have the same ink area, scaled in `public/cards` itself (owner, 2026-11-29: "make the
   diamond and spade closer in height to the heart and club", then "Try to get the suits as close to the same overall area as
   possible"): every large pip 6,920 square units of the card's 180 x 252 (about its own foot; the diamond drawn 0.88 as wide
