@@ -736,6 +736,7 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
     'cal-event-row',
     quickAdd ? 'has-quick-add' : '',
     tournament.venue === 'Personal' ? 'is-personal' : '',
+    isTravelDay(tournament) ? 'is-travel' : '',
     open ? 'open' : '',
     detail ? 'is-detail' : '',
     selected ? 'is-selected' : '',
@@ -765,29 +766,11 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
       <div className="cal-event-row-content" style={isInSchedule ? {'--card-outline': conditions && conditions.length > 0 ? (venue.abbr === 'WSOP' ? 'var(--venue-wsop-cond)' : stripColor) : stripColor} : undefined}>
         {/* Collapsed bar -- always visible */}
         <div className="cal-event-bar" onClick={toggle} role="button" tabIndex={0} aria-expanded={open} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}>
-          {tournament.venue === 'Personal' && !open ? (
+          {tournament.venue === 'Personal' && !open && !isTravelDay(tournament) ? (
             <PersonalBand t={tournament} />
-          ) : tournament.venue === 'Personal' ? (() => {
-            /* Open, a Personal day is an event card (owner, 2026-11-27: "make it look more like a regular event
-               card"; "no emojis, ever"): its times where an event's start is ("8:00 AM \u2192 11:00 AM", else "All day"),
-               the day in the event name's face, and under it, as a flight's stage line, the way the day's flights
-               go ("PHL \u2192 LAS") or a note that is not the picker's times. */
-            const times = tournament.event_name === 'Travel Day' ? timesOf(tournament.notes) : null;
-            const note = !times && tournament.event_name === 'Travel Day' ? (tournament.notes || '').trim() : '';
-            const stage = routeOf(travelItems) || note;
-            return (
-              <>
-                <div className="cal-bar-row1">
-                  <span className="cal-event-time">{times ? `${times.depart} \u2192 ${times.arrive}` : 'All day'}</span>
-                </div>
-                <div className="cal-bar-row2">
-                  <span className="cal-event-name">
-                    {stage ? <><span className="cal-event-base">{tournament.event_name}</span><span className="cal-event-stage">{stage}</span></> : tournament.event_name}
-                  </span>
-                </div>
-              </>
-            );
-          })() : (
+          ) : tournament.venue === 'Personal' ? (
+            <PersonalHead t={tournament} travelItems={travelItems} />
+          ) : (
             <>
               <div className="cal-bar-row1">
                 <span className="cal-event-time">{timeLabel}</span>
@@ -1376,6 +1359,7 @@ function CalendarEventRowLite({ tournament, isInSchedule, isPast, isAnchor, cond
     isInSchedule ? 'saved' : '',
     isInSchedule && normaliseDate(tournament.date) === getToday() ? 'is-today' : '',
     tournament.venue === 'Personal' ? 'is-personal' : '',
+    isTravelDay(tournament) ? 'is-travel' : '',
     isAnchor ? 'anchor' : (hasConditions ? 'conditional' : ''),
     venueClass,
     bracelet ? 'bracelet' : '',
@@ -1391,7 +1375,9 @@ function CalendarEventRowLite({ tournament, isInSchedule, isPast, isAnchor, cond
       ><StripLabel text={getStripAbbr(venue.abbr)} long={venue.longName || venue.abbr} /></div>
       <div className="cal-event-row-content" style={isInSchedule ? {'--card-outline': hasConditions ? (venue.abbr === 'WSOP' ? 'var(--venue-wsop-cond)' : stripColor) : stripColor} : undefined}>
         <div className="cal-event-bar" onClick={expand} role="button" tabIndex={0} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); expand(e); } }}>
-          {tournament.venue === 'Personal' ? (
+          {isTravelDay(tournament) ? (
+            <PersonalHead t={tournament} />
+          ) : tournament.venue === 'Personal' ? (
             <PersonalBand t={tournament} />
           ) : (
             <>
@@ -1457,6 +1443,30 @@ const CalendarEventRow = React.memo(CalendarEventRow_, (prev, next) => {
   // allTournaments: only used in expanded state, skip.
   return true;
 });
+/* A Travel Day is a full card, closed as well as open (owner, 2026-12-01: "travel day should get a full normal card"):
+   strip, outline and chevron like an event's. A Day Off stays the band below. */
+const isTravelDay = (t) => !!t && t.venue === 'Personal' && t.event_name === 'Travel Day';
+/* A Personal day's card head (owner, 2026-11-27: "make it look more like a regular event card"; "no emojis, ever"): its
+   times where an event's start is ("8:00 AM → 11:00 AM", else "All day"), the day in the event name's face, and
+   under it, as a flight's stage line, the way the day's flights go ("PHL → LAS", once the open card has read
+   them) or a note that is not the picker's times. */
+function PersonalHead({ t, travelItems = null }) {
+  const times = t.event_name === 'Travel Day' ? timesOf(t.notes) : null;
+  const note = !times && t.event_name === 'Travel Day' ? (t.notes || '').trim() : '';
+  const stage = routeOf(travelItems) || note;
+  return (
+    <>
+      <div className="cal-bar-row1">
+        <span className="cal-event-time">{times ? `${times.depart} → ${times.arrive}` : 'All day'}</span>
+      </div>
+      <div className="cal-bar-row2">
+        <span className="cal-event-name">
+          {stage ? <><span className="cal-event-base">{t.event_name}</span><span className="cal-event-stage">{stage}</span></> : t.event_name}
+        </span>
+      </div>
+    </>
+  );
+}
 /* A Personal day, closed, is a band across the list like a payment on the backer pages (owner, 2026-11-13;
    BackerPage PaymentCard, .bp-payband): 4r on --surface2, no strip, no outline. A Travel Day saved from the
    picker ("Depart 8:00 AM → Arrive 2:00 PM") reads departure | Travel Day | → arrival, the payment's

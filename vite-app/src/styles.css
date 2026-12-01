@@ -16631,14 +16631,16 @@
        4r on --surface2, no strip, no outline, no chevron; departure 7g | the day | arrival 9g, the payment's
        date | who | amount. The cells seat as .an-td does (Univers Condensed sm, baseline on line 3 of 4).
        It opens to the card, strip and all. */
-    .cal-event-row.is-personal:not(.open) {
+    /* A Travel Day is a full card closed too (owner, 2026-12-01: "travel day should get a full normal card"): only a Day
+       Off is the band. */
+    .cal-event-row.is-personal:not(.open):not(.is-travel) {
       grid-template-columns: minmax(0, 1fr); height: calc(var(--subrow) * 4);
       background: var(--surface2); box-shadow: none;
     }
-    .cal-event-row.is-personal:not(.open) > .cal-venue-strip,
-    .cal-event-row.is-personal:not(.open) .cal-event-chevron { display: none; }
-    .cal-event-row.is-personal:not(.open) .cal-event-row-content { grid-column: 1 / -1; box-shadow: none; border-radius: inherit; }
-    .cal-event-row.is-personal:not(.open) .cal-event-bar { height: calc(var(--subrow) * 4); padding: 0 var(--gu); }
+    .cal-event-row.is-personal:not(.open):not(.is-travel) > .cal-venue-strip,
+    .cal-event-row.is-personal:not(.open):not(.is-travel) .cal-event-chevron { display: none; }
+    .cal-event-row.is-personal:not(.open):not(.is-travel) .cal-event-row-content { grid-column: 1 / -1; box-shadow: none; border-radius: inherit; }
+    .cal-event-row.is-personal:not(.open):not(.is-travel) .cal-event-bar { height: calc(var(--subrow) * 4); padding: 0 var(--gu); }
     .cal-personal-band {
       display: grid; grid-template-columns: calc(var(--gu) * 7) minmax(0, 1fr) calc(var(--gu) * 9); align-items: start;
     }
