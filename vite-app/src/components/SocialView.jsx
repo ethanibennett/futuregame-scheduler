@@ -867,7 +867,7 @@ export default function SocialView({
         {requests}
         <div className={'dashboard-section-header' + (requests ? ' social-section-gap' : '')}>
           <div className="dashboard-section-title">Connections</div>
-          {onShowCode && <button type="button" className="dashboard-section-badge social-new-btn social-code-btn" onClick={onShowCode}><span>Add at the table</span></button>}
+          {onShowCode && <button type="button" className="dashboard-section-badge social-new-btn social-code-btn snap-g" onClick={onShowCode}><span>Add at the table</span></button>}
         </div>
         {searchBar}
         <div className="social-empty">
@@ -928,7 +928,7 @@ export default function SocialView({
       <div className="dashboard-section-header social-section-gap">
         <div className="dashboard-section-title">Connections</div>
         {onShowCode
-          ? <button type="button" className="dashboard-section-badge social-new-btn social-code-btn" onClick={onShowCode}><span>Add at the table</span></button>
+          ? <button type="button" className="dashboard-section-badge social-new-btn social-code-btn snap-g" onClick={onShowCode}><span>Add at the table</span></button>
           : (hasBuddies && <span className="dashboard-section-badge dashboard-section-badge--wide">{shareBuddies.length} friend{shareBuddies.length !== 1 ? 's' : ''}</span>)}
       </div>
       {breaks.timeline && <BreaksTimeline data={breaks} className="social-breaks" />}

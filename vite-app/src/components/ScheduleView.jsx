@@ -166,7 +166,12 @@ export default function ScheduleView({
   const rootRef = useRef(null);
   const scroller = () => (rootRef.current && rootRef.current.closest('.content-area, .dk-scroll')) || document.querySelector('.content-area');
   const displayName = useDisplayName();
-  const { conflicts, expectedConflicts } = useMemo(() => detectConflicts(mySchedule), [mySchedule]);
+  // From today on (2026-11-30: the banner counted days already played, "7 events clash · 30 Nov, 2 Dec and 4 Dec" on 3 Dec,
+  // after results were logged for events that had run side by side).
+  const { conflicts, expectedConflicts } = useMemo(() => {
+    const today = getToday();
+    return detectConflicts((mySchedule || []).filter((t) => (normaliseDate(t.date) || today) >= today));
+  }, [mySchedule]);
   // The clash line's days ("12, 14 and 20 Nov") and the rule that colours the clashing starts (57).
   const clashDays = useMemo(() => {
     const days = [...new Set((mySchedule || []).filter(t => conflicts.has(t.id)).map(t => normaliseDate(t.date)).filter(Boolean))].sort();

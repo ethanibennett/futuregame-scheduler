@@ -1574,6 +1574,14 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
     Rows no longer use content-visibility. Re-showing the tab went from ~0.9 s / 1.3 s to ~0.2 s / 0.33 s (phone /
     desktop) on the 474-row scratch feed. A tab's scroll comes back in a layout effect after the tab commits
     (`restoreTabScroll`), since a tab press is a transition.
+- **The App Store screenshots** (`scripts/app-store-shots.mjs`, 2026-11-30): the listing's nine screens staged on a scratch
+  server from sample data (the repo's public feeds ingested, made-up accounts, plans, results, friends and a hand, all through
+  the app's routes; the page's clock at one moment, Thu 3 Dec 2026 1:20 PM in Las Vegas, `--place philly` for Philadelphia),
+  shot in WebKit as an iPhone 6.9-inch and an iPad 13-inch, then set under the captions (`CAPTIONS`) with a drawn status bar
+  and "Sample data", into the gitignored `app-store-shots/`. Re-run on capture day with a fresh build; results come from feed
+  rows written with their own source tag, since the feed keeps a past event only 14 days. Its first run found the plan badge's
+  feed id and emoji, Compare flights never showing on feed events, the Social pill cut to "AT THE T", a past day's clash
+  in the banner, hide money's lost space and an open card scrolled 1px sideways (all fixed the same day).
 - **The launch:** `docs/launch-plan.md` (v2, 2026-11-17: the countdown to Tue 5 Jan 2027, launch week, the 90-day gates,
   channels, creative status, the Mac's native list, the owner's dated decisions; it supersedes the 13 Oct artifact) and
   `docs/launch-features.md` (what each ad and screenshot may claim, with status). The store page is `docs/app-store-listing.md`.

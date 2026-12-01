@@ -959,7 +959,7 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
                     <div style={{display:'flex', columnGap:'var(--gu)', rowGap:'var(--subrow)', flexWrap:'wrap'}}>
                       {conditions.map((c, ci) => (
                         <span key={ci} className="badge badge-condition snap-g">
-                          {formatConditionBadge(c, allTournaments)}
+                          {formatConditionBadge(c, allTournaments, tournament)}
                         </span>
                       ))}
                     </div>

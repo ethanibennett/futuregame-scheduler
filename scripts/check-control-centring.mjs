@@ -1554,6 +1554,13 @@ function finalize(c) {
   step('schedule', () => nav('Schedule'), 2);
   step('filters', async () => { await nav('Schedule'); await click('.filter-chip-square', 800); });
   step('card', async () => { await nav('Schedule'); await click('.cal-event-row:not(.open):not(.past) .cal-event-bar', 900); }, 1);
+  // A flight's Compare flights sheet (Features 2), reachable on feed events since 2026-11-30 (each flight carries its own
+  // feed id, so none matched before). Needs a schedule with multi-flight events (a scratch server with the feed loaded).
+  step('card-flights', async () => {
+    await nav('Schedule');
+    await click('.cal-event-row:not(.open):not(.past):has-text("Flight A") .cal-event-bar', 900);
+    await tap('.flt-open-btn', 1200);
+  }, 1);
   // My schedule is the Schedule tab's third view (UX picks 20, 95), not an avatar-menu row.
   step('myschedule', async () => { await nav('Schedule'); if (!desktop) await p.locator('.tab-panel[data-tab="tournaments"] .sched-switch-seg', { hasText: 'My schedule' }).first().click({ timeout: 8000 }); await p.waitForTimeout(1500); }, 1);
   // The home scrolls (2026-10-12): its main column, and on desktop its second pane (the NUMBERS,

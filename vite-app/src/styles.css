@@ -10688,6 +10688,10 @@
          and drifted the list a little further off with every card.) */
       margin-bottom: var(--subrow);
       overflow: hidden;
+      /* Clipped, never scrolled (2026-11-30): a hidden box can still be scrolled by a focus inside it, and an open
+         card sat at scrollLeft 1, its strip and every control 1px (0.09g) left of the grid. clip cannot scroll; iOS 15,
+         which lacks it, keeps hidden. */
+      overflow: clip;
       box-shadow: var(--elev-1);
       transition: border-color var(--dur-snap) var(--ease-out),
                   box-shadow var(--dur-fast) var(--ease-out),

@@ -214,6 +214,17 @@ function scan(rootSel) {
       await run('schedule list (scrolled)', '.cal-event-row');
     }
   }
+  // A flight's Compare flights sheet (Features 2; reachable on feed events since 2026-11-30). Skipped where the
+  // schedule has no multi-flight event (a scratch server without the feed).
+  if (on('card-flights')) try {
+    await p.getByRole('button', { name: 'Schedule', exact: true }).first().click().catch(() => {});
+    await p.waitForTimeout(2500);
+    await p.locator('.cal-event-row:not(.open):not(.past):has-text("Flight A") .cal-event-bar').filter({ visible: true }).first().click({ timeout: 6000 });
+    await p.waitForTimeout(700);
+    await p.locator('.flt-open-btn').filter({ visible: true }).first().click({ timeout: 6000 });
+    await p.waitForTimeout(1200);
+    await run('compare flights', '.flt-sheet, .share-menu-panel, [role="dialog"]');
+  } catch (e) { console.log(`  (compare flights skipped: ${e.message.split(String.fromCharCode(10))[0]})`); }
   // The home (Dashboard), which scrolls since 2026-10-12: from a fresh load, paged to its foot (on
   // desktop both of its panes, the main one and .dk-home-right), then the Playing card's Scan sheet
   // (a screenshot handed to the card's hidden picker, as its Scan button does; a scratch server

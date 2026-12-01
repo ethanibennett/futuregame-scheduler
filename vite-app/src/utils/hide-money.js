@@ -24,7 +24,8 @@ export function moneyHidden() {
 }
 
 export function maskMoneyText(text) {
-  return String(text).replace(MONEY_RE, '$•••').replace(PCT_RE, '•••%');
+  // The figure's own leading space (MONEY_RE takes one, for "+ $5") stays, or "cashed $1,320" reads "cashed$•••".
+  return String(text).replace(MONEY_RE, (m) => (/^\s/.test(m) ? ' ' : '') + '$•••').replace(PCT_RE, '•••%');
 }
 
 const masked = new Set();

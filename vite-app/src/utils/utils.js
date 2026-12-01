@@ -2053,25 +2053,41 @@ export function extractConditions(t, sharedView) {
   } catch(e) { return []; }
 }
 
-export function formatConditionLabel(c, allTournaments) {
+/* The event a plan names, as a player says it (owner, 2026-11-30, from the App Store screenshots: a plan read "If bust
+   from #26-306255-20261203", the feed's own id, after an emoji): its number where the room numbers it, and its
+   flight or day where it has one, since two flights of one event share the number ("#26 Flight A"); else the
+   event's name. No emoji (the owner's rule, 2026-11-27). */
+export function planTarget(dep, self) {
+  if (!dep) return 'the other event';
+  const n = shortEventNumber(dep.event_number);
+  const { base, stage } = splitEventStage(dep.event_name || '');
+  const ref = stage ? (n ? `#${n} ${stage}` : stage) : n ? `#${n}` : (base || dep.event_name || 'the other event');
+  // At another series or room, which room: its strip's name, as the card's strip reads ("Venetian #26 Flight A").
+  if (self && (dep.venue || '') !== (self.venue || '')) {
+    const abbr = (getVenueInfo(dep.venue, dep.property) || {}).abbr || '';
+    const room = abbr.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/\b(Wpt|Wsop|Wsopc|Ept|Msp|Mspt|Rgps|Hpt|Dsto)\b/g, (m) => m.toUpperCase());
+    if (room) return `${room} ${ref}`;
+  }
+  return ref;
+}
+
+export function formatConditionLabel(c, allTournaments, self) {
   if (c.type === 'PROFIT_THRESHOLD') return `If up $${Number(c.profitThreshold).toLocaleString()}`;
-  const dep = allTournaments && allTournaments.find(t => t.id === c.dependsOnId);
-  const num = dep ? dep.event_number : '?';
-  if (c.type === 'IF_WIN_SEAT') return `If seat #${num}`;
-  if (c.type === 'IF_NO_SEAT') return `If no seat #${num}`;
-  if (c.type === 'IF_BUST') return `If bust #${num}`;
-  if (c.type === 'IF_BAG') return `If bag #${num}`;
+  const ref = planTarget(allTournaments && allTournaments.find(t => t.id === c.dependsOnId), self);
+  if (c.type === 'IF_WIN_SEAT') return `If seat in ${ref}`;
+  if (c.type === 'IF_NO_SEAT') return `If no seat in ${ref}`;
+  if (c.type === 'IF_BUST') return `If bust ${ref}`;
+  if (c.type === 'IF_BAG') return `If bag ${ref}`;
   return '';
 }
 
-export function formatConditionBadge(c, allTournaments) {
-  if (c.type === 'PROFIT_THRESHOLD') return `\u{1F4B0} If up $${Number(c.profitThreshold).toLocaleString()}`;
-  const dep = allTournaments && allTournaments.find(t => t.id === c.dependsOnId);
-  const num = dep ? dep.event_number : '?';
-  if (c.type === 'IF_WIN_SEAT') return `\u{1F3AF} If seat from #${num}`;
-  if (c.type === 'IF_NO_SEAT') return `\u{1F504} If no seat from #${num}`;
-  if (c.type === 'IF_BUST') return `\u{1F4A5} If bust from #${num}`;
-  if (c.type === 'IF_BAG') return `\u{1F392} If bag from #${num}`;
+export function formatConditionBadge(c, allTournaments, self) {
+  if (c.type === 'PROFIT_THRESHOLD') return `Only if up $${Number(c.profitThreshold).toLocaleString()}`;
+  const ref = planTarget(allTournaments && allTournaments.find(t => t.id === c.dependsOnId), self);
+  if (c.type === 'IF_WIN_SEAT') return `Only if I win a seat in ${ref}`;
+  if (c.type === 'IF_NO_SEAT') return `Only if I miss a seat in ${ref}`;
+  if (c.type === 'IF_BUST') return `Only if I bust ${ref}`;
+  if (c.type === 'IF_BAG') return `Only if I bag ${ref}`;
   return '';
 }
 

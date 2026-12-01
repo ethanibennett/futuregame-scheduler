@@ -61,7 +61,8 @@
 /* The pair sits right: only the first pushes (two auto margins split the free space, which put "Remove connection…"
    half a g off its line on a phone). */
 .social-quiet-row .social-remove-quiet + .social-remove-quiet { margin-left: 0; }
-.social-code-btn { width: auto; padding: 0 var(--gu); }
+/* Its own width (2026-11-30: the section badge's fixed 4g outranked this and cut "Add at the table" to "AT THE T"). */
+.social-view .dashboard-section-badge.social-code-btn { width: auto; padding: 0 var(--gu); overflow: visible; }
 
 /* ── Plans in common (40) ── */
 .pic-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gu); margin: var(--subrow) 0; }
