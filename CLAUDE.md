@@ -1351,6 +1351,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   the rest of the deck at idle (`warmFaces` in utils/card-faces.js), so no face reaches its half turn unpainted. The
   Saved Hands list's rows likewise (the owner's "top hand" was its first row: one queen's image ready a frame after the
   other): a row's cards wait unseen until all their faces are decoded, then fade in together (`FacesTogether`).
+  **A face holds no text** (owner, 2026-12-01, "Not at all fixed", the same list on the iPhone: the Q of hearts with no
+  rank, the Q of clubs in a fallback serif). Each rank was `<text>` in a font the SVG carried, and WebKit paints an SVG
+  image before a font inside it is ready (decoding the image does not wait for it) and never paints it again. Every
+  rank in `public/cards` is its glyph's outline now (Univers Condensed Bold at 78 units, where the text was; measured
+  against the face as designed, 9 pixels of 2.4 million differ by more than a quarter), the slate faces' rank, X and ?
+  likewise, and a face is half the size. `make-card-faces.mjs` warns on a face with text; `card-deck.test.mjs` fails one.
+  Windows WebKit drew the old ranks in time, so the guards never saw it: judge a face change on the phone.
   **The opening builds the pot** (owner, 2026-11-22: "Build the pot starting with the ante and then the small and big
   blinds"): the figure and the pile start empty, take each ante as it lands, then each blind as its chips come to rest
   (`potTo` in the opening; the last step is `potCommitted`). `motion.potBuilding` keeps `resyncDigits` off the figure

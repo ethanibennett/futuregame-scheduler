@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FACES } from '../../card-faces.generated.js';
-import { whiteFace, WHITE_INK, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck, faceNamesIn, ALL_FACES, warmFaces } from '../card-faces.js';
+import { whiteFace, WHITE_INK, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck, faceNamesIn, ALL_FACES, warmFaces, rankOnlyFaceSrc, unknownCardFaceSrc } from '../card-faces.js';
 
 const fills = (svg) => [...svg.matchAll(/\.(cls-\d+)\s*\{\s*fill:\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => [m[1], m[2].toLowerCase()]);
 
@@ -37,7 +37,7 @@ const AREA0 = { large: { s: 9754, h: 7980, d: 7754, c: 6917 }, corner: { s: 434.
 test('every suit\'s pips come to the same ink area', () => {
   for (const [key, svg] of Object.entries(FACES)) {
     const suit = key.slice(-1);
-    const paths = [...svg.matchAll(/<path( transform="matrix\(([^)]*)\)")? class=/g)].map((m) => (m[2] ? m[2].split(/[\s,]+/).map(Number) : [1, 0, 0, 1, 0, 0]));
+    const paths = [...svg.matchAll(/<path( transform="matrix\(([^)]*)\)")? class="[^"]+"(?! transform="translate)/g)].map((m) => (m[2] ? m[2].split(/[\s,]+/).map(Number) : [1, 0, 0, 1, 0, 0]));
     assert.equal(paths.length, 2, key);
     const [large, corner] = paths;
     assert.ok(Math.abs(AREA0.large[suit] * large[0] * large[3] / 6920 - 1) < 0.005, `${key} large pip`);
@@ -45,6 +45,26 @@ test('every suit\'s pips come to the same ink area', () => {
     if (suit === 'd') assert.ok(Math.abs(large[0] / large[3] * 0.75 - 0.88) < 0.005, `${key} diamond's proportion`);
     else assert.equal(large[0], large[3], `${key} scaled evenly`);
   }
+});
+
+// A face holds no text (owner, 2026-12-01: the Q of hearts drawn with no rank, the Q of clubs in a fallback serif):
+// WebKit paints an SVG image before a font inside it is ready, so every rank is its glyph's outline.
+test('no face draws text or carries a font; each rank is one outline where the text was', () => {
+  const noText = (svg, key) => assert.ok(!/<text|@font-face|font-family|font-size/.test(svg), key);
+  const want = { A: '14.42 72', Q: '13.7 72', K: '14.99 7', T: '14.5 72', J: '17.3 72', 2: '17.3 72', 9: '17.3 72' };
+  for (const [key, svg] of Object.entries(FACES)) {
+    noText(svg, key);
+    const ranks = [...svg.matchAll(/<path class="cls-\d+" transform="translate\(([^)]*)\)" d="M/g)];
+    assert.equal(ranks.length, 1, key);
+    if (want[key[0]]) assert.ok(ranks[0][1].startsWith(want[key[0]]), key + ' ' + ranks[0][1]);
+    noText(decodeURIComponent(cardFaceSrc(key, 'white')), key + ' white');
+  }
+  for (const r of ['2', '9', 'T', 'J', 'Q', 'K', 'A']) {
+    const svg = decodeURIComponent(rankOnlyFaceSrc(r));
+    noText(svg, 'rank-only ' + r);
+    assert.equal((svg.match(/<path /g) || []).length, 2, 'rank-only ' + r + ': the rank and the ?');
+  }
+  noText(decodeURIComponent(unknownCardFaceSrc()), 'unknown');
 });
 
 test('the four inks are four suits, and each is readable on white (4.5:1 or more)', () => {

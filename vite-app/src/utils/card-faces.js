@@ -6,11 +6,17 @@
  * a device a load can fail (a dropped request, one cancelled when the card's element was redrawn mid-load) and the
  * browser never retries it: the card showed as a broken image with its name beside it. From the bundle the face is
  * a data URI, which has nothing to fetch and so cannot fail. The files stay in public/cards, which
- * scripts/make-card-faces.mjs reads whenever Vite starts (the font all faces share is written once there).
+ * scripts/make-card-faces.mjs reads whenever Vite starts.
+ *
+ * A face holds no text (owner, 2026-12-01, the Saved Hands list: the Q of hearts drawn with no rank, the Q of clubs in
+ * a fallback serif). Each rank was text in a font the SVG carried, and WebKit paints an SVG image before the font
+ * inside it is ready, so a face could show without its rank, or with it in Times, and an image is not painted again
+ * when its font arrives. Every rank is now its glyph's outline (Univers Condensed Bold, 78 units), drawn where the text
+ * was, so a face is whole in its first frame.
  *
  * cardFaceSrc('Ah') -> the face; an unknown name falls back to its old URL.
  */
-import { FACES, FONT, FONT_MARK } from '../card-faces.generated.js';
+import { FACES } from '../card-faces.generated.js';
 
 const built = new Map();
 
@@ -63,14 +69,14 @@ export function cardFaceSrc(key, which) {
   let svg = FACES[key];
   if (!svg) return '/cards/cards_gui_' + key + '.svg';
   if (d === 'white') svg = whiteFace(svg, String(key).slice(-1));
-  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(FONT_MARK, FONT));
+  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   built.set(cacheKey, uri);
   return uri;
 }
 
 /* Faces decoded before they are first turned up (owner, 2026-11-30, of an eight-handed showdown: "One of the QQ in the
-   top hand is a little slow/flickery to arrive, can't have that"). A face is an SVG that carries its own font, which
-   the browser parses the first time that face paints; a card turned over at the showdown swaps its face in at the half
+   top hand is a little slow/flickery to arrive, can't have that"). A face is an SVG image, which the browser decodes
+   the first time that face paints; a card turned over at the showdown swaps its face in at the half
    turn (utils/replayer-card-moments.js turnOver), and a face not parsed by then drew nothing for a few frames, one card
    of a pair after the other. Decoding each face once, ahead of time, leaves only the paint for the turn. The Image is
    kept (the promise resolves to it) so its decoded copy stays in the browser's cache. */
@@ -104,23 +110,25 @@ export function faceNamesIn(text) {
 
 /* A card whose rank was recorded and its suit not ("Kx": quick add writes one when a suit was not said; owner,
    2026-11-16: "the river is face down"). It was drawn as a back, which hid the rank the hand does have. Drawn instead
-   as a face of the deck's own make (the same card, rank and font as cards_gui_*.svg) in slate, the colour of no
+   as a face of the deck's own make (the same card, and the rank where the deck draws it) in slate, the colour of no
    suit, with a question mark where the suit's pip would be. */
-const RANK_TEXT = { T: '10' };
+/* Univers Condensed Bold's X at 78 units and ? at 150 (centred on x 128), outlined as the ranks are (see the top). */
+const X_GLYPH = "M14.82 -29.48 1.25 -56.32H14.66L22.7 -37.83L30.58 -56.32H42.82L28.78 -28.47L43.06 0H29.72L21.06 -19.42L12.4 0H0.23Z";
+const Q_GLYPH = "M134.45 -28.95H119V-44.4Q119 -51 127.1 -64.2Q129.95 -68.85 131.15 -71.1Q132.35 -73.35 133.7 -77.17Q135.05 -81 135.05 -84Q135.05 -94.8 126.35 -94.8Q123.5 -94.8 121.7 -93.53Q119.9 -92.25 119.22 -89.47Q118.55 -86.7 118.4 -84.83Q118.25 -82.95 118.25 -79.35H100.25Q100.25 -82.8 100.33 -84.45Q100.4 -86.1 100.85 -90Q101.3 -93.9 102.28 -96.07Q103.25 -98.25 105.35 -101.25Q107.45 -104.25 110.38 -105.9Q113.3 -107.55 117.95 -108.82Q122.6 -110.1 128.45 -110.1Q140.45 -110.1 148.1 -103.72Q155.75 -97.35 155.75 -85.65Q155.75 -71.55 145.1 -58.8Q144.35 -57.9 142.1 -55.12Q139.85 -52.35 139.02 -51.23Q138.2 -50.1 136.85 -47.92Q135.5 -45.75 134.97 -43.8Q134.45 -41.85 134.45 -39.75ZM135.95 0H117.95V-18H135.95Z";
+const slateFace = (rank, mark) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252">'
+  + '<rect width="180" height="252" rx="18" ry="18" fill="#59616e"/>' + rank
+  + (mark ? '<path fill="#3a414d" transform="translate(0 236)" d="' + mark + '"/>' : '') + '</svg>';
+/** A rank's outline as the deck draws it ('Q' -> its path element, white), from the spade's face. */
+function rankPath(r) {
+  const m = /<path class="cls-\d+" (transform="translate\([^)]*\)") d="([^"]+)"\/>/.exec(FACES[r + 's'] || '');
+  return m ? '<path fill="#fff" ' + m[1] + ' d="' + m[2] + '"/>' : '';
+}
 export function rankOnlyFaceSrc(rank) {
   const r = String(rank || '').toUpperCase();
   const key = 'rank-only:' + r;
   let uri = built.get(key);
   if (uri) return uri;
-  const text = RANK_TEXT[r] || r;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252"><defs><style>'
-    + "@font-face{font-family:'Univers Condensed';src:url('data:font/truetype;base64," + FONT_MARK + "') format('truetype');font-weight:700}"
-    + ".r,.q{font-family:'Univers Condensed','Univers-Condensed-Bold',sans-serif;font-weight:700}"
-    + '.r{fill:#fff;font-size:78px}.q{fill:#3a414d;font-size:150px}</style></defs>'
-    + '<rect width="180" height="252" rx="18" ry="18" fill="#59616e"/>'
-    + '<text class="r" transform="translate(' + (text.length > 1 ? '14.5' : '17.3') + ' 72)">' + text + '</text>'   // as the deck sets 10 (its ink from x 18.3, as 2, 9 and J)
-    + '<text class="q" x="128" y="236" text-anchor="middle">?</text></svg>';
-  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(FONT_MARK, FONT));
+  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(slateFace(rankPath(r), Q_GLYPH));
   built.set(key, uri);
   return uri;
 }
@@ -131,12 +139,8 @@ export function unknownCardFaceSrc() {
   const key = 'unknown';
   let uri = built.get(key);
   if (uri) return uri;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252"><defs><style>'
-    + "@font-face{font-family:'Univers Condensed';src:url('data:font/truetype;base64," + FONT_MARK + "') format('truetype');font-weight:700}"
-    + ".r{font-family:'Univers Condensed','Univers-Condensed-Bold',sans-serif;font-weight:700;fill:#fff;font-size:78px}</style></defs>"
-    + '<rect width="180" height="252" rx="18" ry="18" fill="#59616e"/>'
-    + '<text class="r" transform="translate(17.3 72)">X</text></svg>';
-  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(FONT_MARK, FONT));
+  const svg = slateFace('<path fill="#fff" transform="translate(17.3 72)" d="' + X_GLYPH + '"/>');
+  uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   built.set(key, uri);
   return uri;
 }
