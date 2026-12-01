@@ -1,4 +1,4 @@
-import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc, CARD_DECKS, CARD_DECK_KEY, normalizeCardDeck, setCardDeck } from '../utils/card-faces.js';
+import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc, CARD_DECKS, CARD_DECK_KEY, normalizeCardDeck, setCardDeck, warmFaces, warmFaceUri, faceIsWarm, faceNamesIn, ALL_FACES } from '../utils/card-faces.js';
 import { boardSuitFills, readingAcross, undecidedLine } from '../utils/board-suit-fills.js';
 import { availableCardBacks, CARD_BACK_KEY, normalizeCardBack, applyCardBack } from '../utils/card-back.js';
 import { nameBook, nameSuggestions, restOfTable, isDefaultName, proIndex } from '../utils/player-names.js';
@@ -2078,6 +2078,25 @@ function TitleEditor({ shown, typed, canEdit, onSave }) {
       onChange={e => setVal(e.target.value)} onBlur={() => done(true)}
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); done(false); } }} />
   );
+}
+
+/* A saved row's cards, shown together (owner, 2026-11-30, of the Saved Hands list: "One of the QQ in the top hand is a
+   little slow/flickery to arrive, can't have that"). Each face is an image decoded the first time it is drawn, so in a
+   fresh list one card of a pair could paint a frame or two after the other. Faces already decoded show at once; else
+   the row's cards wait, unseen, until every one of their images is decoded, then fade in together (--dur-fast). */
+function FacesTogether({ className, children }) {
+  const ref = useRef(null);
+  const [state, setState] = useState('wait');
+  useLayoutEffect(() => {
+    const imgs = ref.current ? [...ref.current.querySelectorAll('img')] : [];
+    const src = (i) => i.currentSrc || i.src;
+    if (!imgs.length || imgs.every((i) => faceIsWarm(src(i)))) { setState('now'); return undefined; }
+    let off = false;
+    Promise.all(imgs.map((i) => Promise.all([i.decode ? i.decode().catch(() => {}) : null, warmFaceUri(src(i))])))
+      .then(() => { if (!off) setState('fade'); });
+    return () => { off = true; };
+  }, []);
+  return <div ref={ref} className={className} aria-hidden="true" data-faces={state}>{children}</div>;
 }
 
 function CardRow({ text, stud, studDown, max, placeholderCount, splay, splayScale = 1, reverseZ, discardIdx, onCardTap, poseOf, playIds, holdSort = 0 }) {
@@ -5900,6 +5919,8 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
     finally { setLoading(false); }
   }, [token]);
   const [offlineCopy, setOfflineCopy] = useState(false);
+  // The list's faces decoded as it arrives (FacesTogether shows a row's cards once theirs are).
+  useEffect(() => { if (Array.isArray(hands) && hands.length) warmFaces(faceNamesIn(hands.slice(0, 40).map((h) => heroCardsOf(h)).join(' '))); }, [hands]);
   const [waiting, setWaiting] = useState(() => readOutbox());
   // The outbox uploads by itself when requests succeed again: at load, when the device says it is online,
   // and every minute while anything waits.
@@ -6479,9 +6500,9 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
           <span className="replayer-hand-strip-abbr">{v.abbr}</span>
         </div>
         <div className="replayer-hand-card-content">
-          <div className="replayer-hand-card-cards" aria-hidden="true">
+          <FacesTogether key={heroCardsOf(dh)} className="replayer-hand-card-cards">
             <CardRow text={heroCardsOf(dh)} stud={cfg.isStud} max={cfg.isStud ? 3 : (cfg.heroCards || 2)} splay={0} />
-          </div>
+          </FacesTogether>
           <div className="replayer-hand-card-body">
             <span className="replayer-hand-card-title">Unfinished hand</span>
             <span className="replayer-hand-card-meta">{'Continue · ' + agoLabel(draft.savedAt)}</span>
@@ -6694,7 +6715,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
                     strip to form its left edge; putting it on the row is what
                     made this card an outlined box with a tab floating in it. */}
                 <div className="replayer-hand-card-content">
-              <div className="replayer-hand-card-cards" aria-hidden="true">
+              <FacesTogether key={heroCardsOf(h)} className="replayer-hand-card-cards">
                 {/* max came from the GAME, not from a 2 typed here. Every row
                     in this list showed two cards whatever the hero actually
                     held — a stud hand holds three on 3rd street, PLO and
@@ -6716,7 +6737,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
                      either way, and flat they are all exactly 30px. */
                   return <CardRow text={heroCardsOf(h)} stud={cfg.isStud} max={n} splay={0} />;
                 })()}
-              </div>
+              </FacesTogether>
               <div className="replayer-hand-card-body">
                 <span className="replayer-hand-card-title">{displayTitle(h)}</span>
                 {/* 82: two hands with the same cards are told apart by their
@@ -7948,6 +7969,17 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     board: feltBoard ? parseCardNotation(boardCards) : [], heroPaid: (potAwards[replayHeroIdx] || 0) > 0,
   }) : null), [springOn, showResult, potAwards, hand, heroCards, opponentCards, folded, feltBoard, boardCards, replayHeroIdx]);
   useEffect(() => { if (springOn) warmSuitFlood(); }, [springOn]);
+  /* Every face this hand shows, decoded as it opens (utils/card-faces.js warmFaces: a face parsed only at its first turn
+     could reach the half turn unpainted), then the rest of the deck when the page is idle, for a hand edited or a deck
+     changed. Keyed by the deck: the two decks are different images. */
+  useEffect(() => {
+    const text = JSON.stringify((hand && hand.streets) || []) + ' ' + JSON.stringify((hand && hand.cards) || '');
+    warmFaces(faceNamesIn(text), _cardDeck[0]);
+    const idle = typeof window !== 'undefined' && window.requestIdleCallback
+      ? window.requestIdleCallback(() => warmFaces(ALL_FACES, _cardDeck[0]), { timeout: 4000 })
+      : setTimeout(() => warmFaces(ALL_FACES, _cardDeck[0]), 1500);
+    return () => { if (typeof window !== 'undefined' && window.cancelIdleCallback && window.requestIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); };
+  }, [hand, _cardDeck[0]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* The plaque shows what a player HAS, and calcPotsAndStacks only ever
      subtracts: it takes every wager out and never puts a pot back, so at
@@ -12071,8 +12103,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
           }
         }
 
-        // 19 / 15: hands turned face up, card by card, a seat at a time: at the showdown in the order the hands
-        // are shown (the last bettor first, else the first to act), when all in and called in deal order.
+        // 19 / 15: hands turned face up a seat at a time: at the showdown in the order the hands are shown (the last
+        // bettor first, else the first to act), when all in and called in deal order. A seat's cards turn together, as
+        // one hand (owner, 2026-11-30, of a pair of queens: "One of the QQ in the top hand is a little slow/flickery to
+        // arrive, can't have that"): card by card, the second card trailed the first by S.cardLag, still a sliver
+        // while the first already showed its face.
         let turnEnd = 0;
         {
           const acts = (hand.streets[streetIdx] && hand.streets[streetIdx].actions) || [];
@@ -12099,7 +12134,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             const lift = CARD_LIFTS ? 0.5 * rPx() : 0;
             const jobs = [];
             turning.forEach((faces, k) => faces.forEach((el, j) => {
-              const delay = (k * seatStep + j * S.cardLag) / rate;
+              const delay = (k * seatStep) / rate;
               jobs.push({ el, delay, prefix: getComputedStyle(el).transform, size: sizeOf(el) });
               turnEnd = Math.max(turnEnd, delay + CT.turn / rate);
             }));

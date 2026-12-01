@@ -1345,6 +1345,12 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   animation paused at the frame the copies take over: the fold's crop matches the card's to anti-aliasing (17 to 74 of
   22,600 px, the largest 47 of 765). `check:replayer-smooth` reads the fold layer's copies, and judges copies stacked in one
   place by their combined opacity (the chip's two copies at its hand-over read as one).
+  **A hand shown turns as one** (owner, 2026-11-30, of a pair of queens at an all in: "One of the QQ … is a little
+  slow/flickery to arrive, can't have that"): a seat's cards turn face up together (HandReplayerView's 19 / 15, no
+  `S.cardLag` between them; seats still follow one another), and every face the hand shows is decoded as the replay opens,
+  the rest of the deck at idle (`warmFaces` in utils/card-faces.js), so no face reaches its half turn unpainted. The
+  Saved Hands list's rows likewise (the owner's "top hand" was its first row: one queen's image ready a frame after the
+  other): a row's cards wait unseen until all their faces are decoded, then fade in together (`FacesTogether`).
   **The opening builds the pot** (owner, 2026-11-22: "Build the pot starting with the ante and then the small and big
   blinds"): the figure and the pile start empty, take each ante as it lands, then each blind as its chips come to rest
   (`potTo` in the opening; the last step is `potCommitted`). `motion.potBuilding` keeps `resyncDigits` off the figure

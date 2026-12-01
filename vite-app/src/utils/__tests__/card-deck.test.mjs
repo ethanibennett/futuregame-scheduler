@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FACES } from '../../card-faces.generated.js';
-import { whiteFace, WHITE_INK, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck } from '../card-faces.js';
+import { whiteFace, WHITE_INK, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck, faceNamesIn, ALL_FACES, warmFaces } from '../card-faces.js';
 
 const fills = (svg) => [...svg.matchAll(/\.(cls-\d+)\s*\{\s*fill:\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => [m[1], m[2].toLowerCase()]);
 
@@ -68,4 +68,12 @@ test('the chosen deck is what cardFaceSrc draws; a deck named in the call wins; 
   setCardDeck('color');
   assert.equal(cardFaceSrc('Ah'), colour);
   assert.equal(cardFaceSrc('Ah', 'white'), white);
+});
+
+// The faces a replay decodes as it opens (owner, 2026-11-30: a queen "slow/flickery to arrive").
+test('the faces named in a hand, and the whole deck', async () => {
+  assert.deepEqual(faceNamesIn('{"hero":"AhKh","opponents":["","QsQd"],"board":"Kd9h4c"} 2s Xx 9x'), ['Ah', 'Kh', 'Qs', 'Qd', 'Kd', '9h', '4c', '2s']);
+  assert.equal(ALL_FACES.length, 52);
+  assert.ok(ALL_FACES.every((k) => FACES[k]), 'every name is a face');
+  assert.deepEqual(await warmFaces(['Ah']), [], 'no Image in Node: nothing to decode, nothing thrown');
 });

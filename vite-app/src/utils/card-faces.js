@@ -68,6 +68,40 @@ export function cardFaceSrc(key, which) {
   return uri;
 }
 
+/* Faces decoded before they are first turned up (owner, 2026-11-30, of an eight-handed showdown: "One of the QQ in the
+   top hand is a little slow/flickery to arrive, can't have that"). A face is an SVG that carries its own font, which
+   the browser parses the first time that face paints; a card turned over at the showdown swaps its face in at the half
+   turn (utils/replayer-card-moments.js turnOver), and a face not parsed by then drew nothing for a few frames, one card
+   of a pair after the other. Decoding each face once, ahead of time, leaves only the paint for the turn. The Image is
+   kept (the promise resolves to it) so its decoded copy stays in the browser's cache. */
+const warmed = new Map();
+const warm = new Set();
+/** A face's image decoded once (by its URI), remembered as warm when done. */
+export function warmFaceUri(uri) {
+  if (typeof Image === 'undefined' || !uri) return Promise.resolve(null);
+  let p = warmed.get(uri);
+  if (!p) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = uri;
+    p = (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => { warm.add(uri); return img; });
+    warmed.set(uri, p);
+  }
+  return p;
+}
+/** Whether a face's image has been decoded already (its first paint will not wait on it). */
+export function faceIsWarm(uri) { return warm.has(uri); }
+export function warmFaces(keys, which) {
+  if (typeof Image === 'undefined') return Promise.resolve([]);
+  return Promise.all((keys || []).map((k) => warmFaceUri(cardFaceSrc(k, which))));
+}
+/** Every face name of the deck, "2c" to "As". */
+export const ALL_FACES = [...'23456789TJQKA'].flatMap((r) => [...'cdhs'].map((su) => r + su));
+/** The face names in a hand's card text ("AhKh", "QsQd", "Kd9h4c"; x and other marks skipped). */
+export function faceNamesIn(text) {
+  return [...new Set((String(text || '').match(/[2-9TJQKA][cdhs]/g) || []))];
+}
+
 /* A card whose rank was recorded and its suit not ("Kx": quick add writes one when a suit was not said; owner,
    2026-11-16: "the river is face down"). It was drawn as a back, which hid the rank the hand does have. Drawn instead
    as a face of the deck's own make (the same card, rank and font as cards_gui_*.svg) in slate, the colour of no

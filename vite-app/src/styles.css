@@ -3268,6 +3268,10 @@
     .replayer-hand-card.outcome-win   .replayer-hand-card-content { border-right-color: var(--ok); }
     .replayer-hand-card.outcome-loss  .replayer-hand-card-content { border-right-color: var(--danger); }
     .replayer-hand-card.outcome-split .replayer-hand-card-content { border-right-color: var(--warn); }
+    /* A row's cards wait unseen until all their faces are decoded, then fade in together (FacesTogether). */
+    .replayer-hand-card-cards[data-faces="wait"] { opacity: 0; }
+    .replayer-hand-card-cards[data-faces="fade"] { animation: faces-in var(--dur-fast) var(--ease-out) both; }
+    @keyframes faces-in { from { opacity: 0; } to { opacity: 1; } }
     .replayer-hand-card-cards {
       flex-shrink:0;
       /* 64x40, and POSITIONED, both for the same reason: a fan of three or
