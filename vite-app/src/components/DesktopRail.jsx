@@ -25,12 +25,14 @@ function useShortWindow(rows = 88) {
   }, [rows]);
   return short;
 }
-function RailSections({ onTab, go }) {
+function RailSections({ onTab, go, logsOnly = false }) {
   const kind = useResultsKind();
   const short = useShortWindow();
+  // A player who is not an app admin has the logs only (owner, 2026-12-01: cash for all users).
+  const groups = logsOnly ? RAIL_GROUPS.filter((g) => g.id === 'logs') : RAIL_GROUPS;
   return (
     <div className="dk-rail-sub" aria-label="Bankroll sections" role="group">
-      {RAIL_GROUPS.filter((g) => !short || g.keys.includes(kind)).map((g) => (
+      {groups.filter((g) => !short || g.keys.includes(kind)).map((g) => (
         <div key={g.id} className="dk-rail-subgroup">
           {g.keys.map((k) => {
             const on = onTab && kind === k;
@@ -97,8 +99,8 @@ export default function DesktopRail({ current, onChange, isAdmin, showCash = isA
       <span className="dk-rail-label">{tab.label}</span>
       {tab.id === 'admin' && evalPct != null && <span className="dk-rail-eval" aria-label={`Parser eval ${evalPct}%`}>{'eval ' + evalPct + '%'}</span>}
     </button>
-    {tab.id === 'tracking' && isAdmin && (
-      <RailSections onTab={current === 'tracking'} go={(k) => { setResultsKind(k); if (current !== 'tracking') onChange('tracking'); }} />
+    {tab.id === 'tracking' && (isAdmin || showCash) && (
+      <RailSections onTab={current === 'tracking'} logsOnly={!isAdmin} go={(k) => { setResultsKind(k); if (current !== 'tracking') onChange('tracking'); }} />
     )}
     </React.Fragment>
   );

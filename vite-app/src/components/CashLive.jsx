@@ -36,12 +36,17 @@ const Caret = () => (
   <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="3 4.5 6 7.5 9 4.5" /></svg>
 );
 
-export function ResultsKindTabs() {
+// A player who is not an app admin (owner, 2026-12-01: cash for all users) has the logs only, MTT | Cash | All,
+// as three plain chips; the rest of the strip is the bankroll beta's.
+const LOGS_ONLY = ['tournaments', 'cash', 'all'].map((k) => ({ id: k, label: SECTION_LABEL[k], keys: [k] }));
+
+export function ResultsKindTabs({ logsOnly = false }) {
   const kind = useResultsKind();
+  const groups = logsOnly ? LOGS_ONLY : RESULTS_GROUPS;
   const [last, setLast] = useState(readLast);
   const [menu, setMenu] = useState(null); // { id, top }
   const stripRef = useRef(null);
-  const groupOf = (k) => RESULTS_GROUPS.find((g) => g.keys.includes(k));
+  const groupOf = (k) => groups.find((g) => g.keys.includes(k));
   // Remember the section in view as its group's last.
   useEffect(() => {
     const g = groupOf(kind);
@@ -61,13 +66,13 @@ export function ResultsKindTabs() {
     setMenu((m) => (m && m.id === g.id ? null : { id: g.id, top: r ? r.bottom : 0, right, pos }));
   };
   const pick = (k) => { setMenu(null); setResultsKind(k); };
-  const open = menu && RESULTS_GROUPS.find((g) => g.id === menu.id);
+  const open = menu && groups.find((g) => g.id === menu.id);
   return (
     // The Schedule's kind toggles (owner, 2026-10-16: the Bankroll tab in the Schedule's scheme): 2r
     // caps chips, the active one in the accent, as Satellites / Restarts / Side Events / Online.
     <>
       <div ref={stripRef} className="kind-toggles results-kind-tabs is-grouped" role="tablist" aria-label="Results">
-        {RESULTS_GROUPS.map((g) => {
+        {groups.map((g) => {
           const k = shown(g);
           const on = g.keys.includes(kind);
           if (g.keys.length === 1) {

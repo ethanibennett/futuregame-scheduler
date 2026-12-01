@@ -68,7 +68,7 @@ A strong later story for serious players, and the plan's mixed-game audience (se
 | Feature | Why |
 |---|---|
 | Bankroll, reports, analytics, expenses, tax | Betas for admins. Apple Ads treats gambling statistics as real-money gambling, and the plan keeps product pages to record-keeping |
-| Cash games | Admins only; "cash" is a word the plan avoids; Ad 11 drops its cash card unless this ships |
+| Cash games | Every account since 2026-12-01 (owner: "make all cash features available to all users"): the live board and Bankroll's Cash and All sections (cash sessions, the live session, its Live Activity). Still not touted: "cash" is a word the plan avoids. Ad 11's cash card is now true of the app, if the owner wants it back |
 | Staking, backer pages, settlement | Admins only (segment 5, "held until staking ships"). Backer pages already work for the owner's own backers |
 | Online rooms | Never in ads or on linked pages. Off until a user turns them on |
 | The Mac app | The listing says it launches later, but the plan's sign-off still says "iPhone, iPad and Mac" |

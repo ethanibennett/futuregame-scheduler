@@ -515,6 +515,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   derived the point's rooms. Cash alerts (`/api/cash-alerts`) are open to players: each alert reads its own player's
   board (`boardFor`), admins' the owner's. `/?view=cash` (the alert's push) opens the tab. The watcher's half is in
   cash-game-watcher's CLAUDE.md ("Players' locations"); deploy it first, since an old replica ignores `near=`.
+  **Cash sessions, every player's** (owner, 2026-12-01: "make all cash features available to all users"): logging,
+  the live session (start, pause, rebuy, stack, end, the stop), the list, its share card, Home's cash card and Log menu,
+  the + menu's cash choices, the live cash bar and the Live Activity are any signed-in account's, a guest's never
+  (`/api/cash-sessions` gates on a registered account in `lib/cash-sessions.js`, no longer `requireAppAdmin`). A player's
+  Bankroll strip is MTT | Cash | All (`ResultsKindTabs logsOnly`, the rail's `RailSections logsOnly`); Overview,
+  Insights, Manage, expenses, bankrolls and backers stay the admins' beta, so a player's sessions are all on Main. The
+  sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
+  `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
+  `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
   **The board's rooms go nearest first** (owner, 2026-11-29: "order the rooms from least to greatest distance";
   `utils/cash-rooms.js` `orderRooms`, `cash-rooms.test.mjs` in `npm test`): from the location in the picker, by each
   room's `lat`/`lon` on `/api/current` (the watcher's 824027c); a room with none, or a board with no location, after

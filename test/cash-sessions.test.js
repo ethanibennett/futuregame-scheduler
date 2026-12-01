@@ -101,9 +101,10 @@ async function down(child) {
       room: 'Borgata', venueSlug: 'borgata', game: 'NLH', stakes: '$2/$5', buyIn: 1000, cashOut: 1800, tips: 40, ...o });
 
     // ── gate ──
-    await test('gate: no token 401; guest and normal user 403 on every route', async () => {
+    // Every registered account since 2026-12-01 (owner: "make all cash features available to all users"); a guest is not.
+    await test('gate: no token 401; a guest 403 on every route; a normal user is let in', async () => {
       assert.strictEqual((await get(S)).status, 401);
-      for (const h of [G, N]) {
+      for (const h of [G]) {
         assert.strictEqual((await get(S, h)).status, 403);
         assert.strictEqual((await get(`${S}/live`, h)).status, 403);
         assert.strictEqual((await get(`${S}/stats`, h)).status, 403);
@@ -114,6 +115,10 @@ async function down(child) {
         assert.strictEqual((await post(`${S}/1/stack`, h, { amount: 100 })).status, 403);
         assert.strictEqual((await del(`${S}/1/stacks/1`, h)).status, 403);
       }
+      const r = await get(S, N);
+      assert.strictEqual(r.status, 200, r.body);
+      assert.deepStrictEqual(r.json.sessions, []);
+      assert.strictEqual((await get(`${S}/live`, N)).json.session, null);
     });
     await test('the /api/cash watcher proxy does not swallow /api/cash-sessions', async () => {
       const r = await get(S, A);
@@ -336,6 +341,21 @@ async function down(child) {
       assert.strictEqual((await post(`${S}/${bLive.id}/rebuy`, A, { amount: 9 })).status, 404);
       assert.strictEqual((await get(`${S}/live`, B)).json.session.buy_in, 500);
       assert.strictEqual((await del(`${S}/${aLive.id}`, A)).status, 200);
+    });
+    await test('a normal account (no admin name): logs, starts and ends its own on Main; sees and touches none of A\'s', async () => {
+      const mine = await post(S, N, past({ room: 'Parx', venueSlug: 'parx' }));
+      assert.strictEqual(mine.status, 201, mine.body);
+      assert.strictEqual(mine.json.session.bankroll_id, 'main');
+      const live = await post(`${S}/start`, N, { buyIn: 300 });
+      assert.strictEqual(live.status, 201, live.body);
+      assert.strictEqual((await post(`${S}/${live.json.session.id}/stack`, N, { amount: 420 })).status, 201);
+      assert.strictEqual((await post(`${S}/${live.json.session.id}/end`, N, { cashOut: 420 })).status, 200);
+      assert.deepStrictEqual((await get(S, N)).json.sessions.map((x) => x.id).sort(), [mine.json.session.id, live.json.session.id].sort());
+      assert.strictEqual((await get(`${S}/${s1.id}`, N)).status, 404);
+      assert.strictEqual((await put(`${S}/${s1.id}`, N, { cashOut: 1 })).status, 404);
+      assert.strictEqual((await del(`${S}/${s1.id}`, N)).status, 404);
+      assert.strictEqual((await put(`${S}/${mine.json.session.id}`, N, { bankroll: bOwn })).status, 404);
+      assert.ok(!(await get(S, A)).json.sessions.some((x) => x.id === mine.json.session.id));
     });
     await test('isolation: A cannot move a session into B\'s bankroll', async () => {
       assert.strictEqual((await put(`${S}/${s1.id}`, A, { bankroll: bOwn })).status, 404);

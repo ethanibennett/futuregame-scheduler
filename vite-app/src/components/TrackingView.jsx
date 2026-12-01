@@ -773,12 +773,15 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
     return `A result is already logged for this event${what}, from another device or a live update's Finish. Replace it with these figures, or Cancel to keep it.`;
   }, [intentForm, allTrackingData]);
   const kind = intent ? intent.kind : null;
-  const cashIntent = isAdmin && kind && kind.startsWith('cash') ? intent : null;
+  // Cash sessions are every signed-in account's (owner, 2026-12-01: "make all cash features available to all
+  // users"): Cash and All beside MTT. The rest of the strip (Overview, Insights, Manage) stays the admins' beta.
+  const cashOn = !!token && !isGuest;
+  const cashIntent = cashOn && kind && kind.startsWith('cash') ? intent : null;
   const expenseIntent = isAdmin && (kind === 'expense' || kind === 'trip') ? intent : null;
   useEffect(() => {
     if (!intent) return;
     if (intent.kind.startsWith('cash')) {
-      if (isAdmin) setResultsKind('cash'); else onIntentDone && onIntentDone();
+      if (cashOn) setResultsKind('cash'); else onIntentDone && onIntentDone();
       return;
     }
     if (intent.kind === 'section') {
@@ -849,9 +852,11 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
   // (the Log Result form, however it was opened, or a row in edit; not while the Cash half has the
   // tab, which keeps the form's state but not its screen) and for the tax report, which is the whole
   // tab. Cash sessions and expenses hold it from their own views.
-  const tournamentsHalf = !(isAdmin && resultsKind !== 'tournaments');
+  const tournamentsHalf = !(cashOn && resultsKind !== 'tournaments');
   const dashSection = bk.enabled && resultsKind !== 'tournaments' && resultsKind !== 'cash' && resultsKind !== 'all';
-  useHideBankrollFab(!isAdmin || (tournamentsHalf && (showAddForm || !!intentForm || !!pendingFormId || !!editingId)) || (showTaxReport && isAdmin));
+  // The + carries the cash choices for every signed-in account (2026-12-01), so it shows here for them too; a guest
+  // has none.
+  useHideBankrollFab(!cashOn || (tournamentsHalf && (showAddForm || !!intentForm || !!pendingFormId || !!editingId)) || (showTaxReport && isAdmin));
 
   // The second pane on desktop (Bankroll design 83-85): App's .dk-pane-side, claimed by the section that
   // wants it (hooks/useBankrollSide.js). MTT claims it here for its list | the selected result and the totals.
@@ -864,7 +869,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       return () => { if (done) return; done = true; claimsRef.current = Math.max(0, claimsRef.current - 1); if (!claimsRef.current) onSplitChange(false); };
     },
   } : null), [sidePane, onSplitChange]);
-  const mttSplit = !!sideCtx && !showTaxReport && !dashSection && !(isAdmin && (resultsKind === 'all' || resultsKind === 'cash'));
+  const mttSplit = !!sideCtx && !showTaxReport && !dashSection && !(cashOn && (resultsKind === 'all' || resultsKind === 'cash'));
   useLayoutEffect(() => (mttSplit ? sideCtx.claim() : undefined), [mttSplit, sideCtx]);
   const [selId, setSelId] = useState(null);
   const sel = mttSplit && selId != null ? trackingData.find((e) => e.id === selId) || null : null;
@@ -980,8 +985,8 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       {showBankrolls && (
         <BankrollManager bk={bk} balances={bankrollBalances} onClose={() => setShowBankrolls(false)} />
       )}
-      {/* Cash sessions (beta, admins): Tournaments | Cash. Everyone else sees no strip. */}
-      {isAdmin && <ResultsKindTabs />}
+      {/* The sections: an admin's four groups; any other signed-in account MTT | Cash | All; a guest no strip. */}
+      {isAdmin ? <ResultsKindTabs /> : cashOn && <ResultsKindTabs logsOnly />}
       {dashSection ? (
         <>
           <Suspense fallback={null}><BankrollDashboard inline tab={resultsKind} bk={bk} onLog={onLog} /></Suspense>
@@ -998,7 +1003,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
             </Suspense>
           )}
         </>
-      ) : isAdmin && resultsKind === 'all' ? (
+      ) : cashOn && resultsKind === 'all' ? (
         <Suspense fallback={null}>
           <ResultsAll token={token} bk={bk} entries={trackingData} isoDay={isoDay} exchangeRates={exchangeRates} onLog={onLog}
             resultNet={(e) => Math.round(convertAmount(resultMoney(e).net, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates) * 100)}
@@ -1020,7 +1025,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
               />
             )} />
         </Suspense>
-      ) : isAdmin && resultsKind === 'cash' ? (
+      ) : cashOn && resultsKind === 'cash' ? (
         <Suspense fallback={null}><CashSessionsView token={token} bk={bk} intent={cashIntent} onIntentDone={onIntentDone} /></Suspense>
       ) : (<>
       {/* One row, as the Schedule's location | filter | calendar (owner, 2026-10-16): Log Result spans

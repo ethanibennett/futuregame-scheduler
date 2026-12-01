@@ -353,7 +353,8 @@ export default function DashboardView({
   // The running cash session (admins, the cash beta): it takes the first card (§1(b)), and the bar
   // over the nav (LiveCashBar) stays off the home. The store is shared with that bar and the Cash
   // view, so a stack update here moves them too.
-  const { session: cashSession, stacks: cashStacks, skew: cashSkew } = useLiveCashSession({ enabled: !!(isAdmin && token), token });
+  // Every account that can log (owner, 2026-12-01: cash for all users), not only the admins' beta.
+  const { session: cashSession, stacks: cashStacks, skew: cashSkew } = useLiveCashSession({ enabled: !!(canLog && token), token });
 
   // Build bagged events from previous days: the bags still open (utils/home-upnext.js openBags). A
   // result is final, as resolveConditions and To log read it, so a bag whose result is logged is

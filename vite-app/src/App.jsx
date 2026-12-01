@@ -2852,7 +2852,7 @@ function App() {
           <div id="above-nav-slot" />
 
           {/* A running cash session (beta, admins): its clock over the nav on every tab. */}
-          <LiveCashBar enabled={isAdmin} token={token} currentView={currentView} onOpen={() => setCurrentView('tracking')} />
+          <LiveCashBar enabled={!!token && !isGuest} token={token} currentView={currentView} onOpen={() => setCurrentView('tracking')} />
 
           {/* Hands-tool selector as a second footer row, on top of the primary nav,
               only while the Hands tab is open. One scrolling row so it never grows

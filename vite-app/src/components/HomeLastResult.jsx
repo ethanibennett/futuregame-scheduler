@@ -45,17 +45,18 @@ function useCashSessions(enabled, token, version) {
   return sessions;
 }
 
-function LogMenu({ anchor, isAdmin, live, onPick, onClose }) {
+function LogMenu({ anchor, isAdmin, cashOn, live, onPick, onClose }) {
   const ref = useRef(null);
   const items = [
     { key: 'tournament', label: 'Tournament result', intent: { kind: 'tournament' } },
-    ...(isAdmin ? [
+    // Cash sessions are every account's (owner, 2026-12-01); expenses stay with the bankroll beta (admins).
+    ...(cashOn ? [
       { key: 'cash-add', label: 'Cash session', intent: { kind: 'cash-add' } },
       live
         ? { key: 'cash-live', label: 'Open the live session', intent: { kind: 'cash-live' } }
         : { key: 'cash-start', label: 'Start a live session', intent: { kind: 'cash-start' } },
-      { key: 'expense', label: 'Expense or income', intent: { kind: 'expense' } },
     ] : []),
+    ...(isAdmin ? [{ key: 'expense', label: 'Expense or income', intent: { kind: 'expense' } }] : []),
   ];
   const ROW = 4, W = 17;
   const [style, setStyle] = useState(null);
@@ -111,11 +112,14 @@ function Facts({ facts }) {
 
 export default function HomeLastResult({ results, rates, isAdmin, token, canLog = true, onLog, bk = null }) {
   const today = getToday();
-  const { session: live } = useLiveCashSession({ enabled: !!isAdmin, token });
+  // Cash sessions: any account that can log (not a guest), since 2026-12-01 (owner: "make all cash features
+  // available to all users"); they were the admins' beta.
+  const cashOn = !!(canLog && token);
+  const { session: live } = useLiveCashSession({ enabled: cashOn, token });
   // A session logged through the Log menu (Results > Cash) refreshes the shared bankroll store
   // (CashSessionsView's act), whose rev moves; a live session coming or going moves the id.
-  const cash = useCashSessions(!!isAdmin, token, `${live ? `live-${live.id}` : 'idle'}|${bk && bk.rev ? bk.rev : 0}`);
-  const last = useMemo(() => lastResult(results, isAdmin ? cash : null), [results, cash, isAdmin]);
+  const cash = useCashSessions(cashOn, token, `${live ? `live-${live.id}` : 'idle'}|${bk && bk.rev ? bk.rev : 0}`);
+  const last = useMemo(() => lastResult(results, cashOn ? cash : null), [results, cash, cashOn]);
 
   // A milestone is claimed only when every earlier result converts into one currency.
   const milestone = useMemo(() => {
@@ -128,7 +132,7 @@ export default function HomeLastResult({ results, rates, isAdmin, token, canLog 
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const onPill = () => {
-    if (isAdmin) setMenu((m) => !m);
+    if (cashOn) setMenu((m) => !m);
     else onLog({ kind: 'tournament' });
   };
 
@@ -206,8 +210,8 @@ export default function HomeLastResult({ results, rates, isAdmin, token, canLog 
           {/* With no result yet the card's own buttons are the way to log: one, not two. */}
           {canLog && last && (
             <button ref={pillRef} type="button" className="hm-head-pill hm-head-pill--log" onClick={onPill}
-              aria-haspopup={isAdmin ? 'menu' : undefined} aria-expanded={isAdmin ? menu : undefined}
-              aria-label={isAdmin ? 'Log: a result, a cash session, an expense or income' : 'Log a tournament result'}>
+              aria-haspopup={cashOn ? 'menu' : undefined} aria-expanded={cashOn ? menu : undefined}
+              aria-label={!cashOn ? 'Log a tournament result' : isAdmin ? 'Log: a result, a cash session, an expense or income' : 'Log: a result or a cash session'}>
               <span className="hm-hp-t">Log</span>
             </button>
           )}
@@ -215,7 +219,7 @@ export default function HomeLastResult({ results, rates, isAdmin, token, canLog 
       </div>
       {card}
       {menu && last && pillRef.current && (
-        <LogMenu anchor={pillRef.current} isAdmin={isAdmin} live={!!live} onPick={onLog} onClose={closeMenu} />
+        <LogMenu anchor={pillRef.current} isAdmin={isAdmin} cashOn={cashOn} live={!!live} onPick={onLog} onClose={closeMenu} />
       )}
     </section>
   );

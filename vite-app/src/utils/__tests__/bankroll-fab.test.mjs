@@ -17,12 +17,10 @@ test('a running live session takes Start live session off the menu and nothing e
   assert.ok(items.every((i) => i.intent.kind !== 'cash-start'));
 });
 
-test('everyone else has the tournament result and New hand, in a menu', () => {
-  for (const live of [false, true]) {
-    const items = fabItems({ isAdmin: false, live });
-    assert.deepEqual(items.map((i) => i.intent), [{ kind: 'tournament' }, { kind: 'new-hand' }]);
-    assert.equal(fabHasMenu(items), true);
-  }
+test('everyone else has every choice but Expense or income (cash for all, owner 2026-12-01)', () => {
+  assert.deepEqual(fabItems({ isAdmin: false, live: false }).map((i) => i.intent.kind), ['tournament', 'cash-add', 'cash-start', 'new-hand']);
+  assert.deepEqual(fabItems({ isAdmin: false, live: true }).map((i) => i.intent.kind), ['tournament', 'cash-add', 'new-hand']);
+  for (const live of [false, true]) assert.equal(fabHasMenu(fabItems({ isAdmin: false, live })), true);
 });
 
 test('the intents are the kinds Results already understands (TrackingView, CashSessions, Expenses)', () => {
