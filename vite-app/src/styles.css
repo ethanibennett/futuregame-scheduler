@@ -18685,8 +18685,10 @@
     .bk-side .tracking-card:last-child, .bk-side .bd-section:first-child { margin-top: 0; }
     .dk-side-bankroll .bid-side > .bid-group:first-child { margin-top: 0; }
     .dk-side-bankroll .bd-side-tables > :first-child { margin-top: 0; }
-    /* The selected card (84): a 0.25r --brand ring outside its box; a selected line on the hover fill. */
-    .cal-event-row.tr-card.is-selected { box-shadow: var(--elev-1), 0 0 0 calc(var(--subrow) * 0.25) var(--brand); }
+    /* The selected card (84): a 0.25r --brand ring inside its box (tracking-cards.css: outside it, the sticky month
+       break above painted over its top edge); a selected line on the hover fill. */
+    .cal-event-row.tr-card.is-selected { box-shadow: var(--elev-1); }
+    :root:not([data-theme^="swiss"]) .cal-event-row.tr-card.is-selected::after { display: block; border-width: calc(var(--subrow) * 0.25); }
     .tr-line.is-selected { background: var(--surface2); box-shadow: inset var(--bw-2) 0 0 var(--brand); }
     /* The ten sections in the rail (86): 3r rows, four groups 1r apart, labels at the rail label's x (4g into the
        item) in its type; the open one --text and bold on --hover-overlay with the rail's inset brand bar. The
