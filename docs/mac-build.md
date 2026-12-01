@@ -294,6 +294,32 @@ Unattended reboots still need the FileVault unlock discussed under "Accepted
 limitation" above — auto-login, or a person to unlock the disk once at boot.
 After applying, the runner should read `online` in GitHub within a minute.
 
+**When it reads `offline` after a long sleep** (2026-12-01): the runner does not
+always come back by itself. GitHub expires a session that has been silent long
+enough, and the listener then exits for good ("Runner session is invalid ... The
+runner registration has been deleted", then "stop the service, no retry needed"
+in `~/Library/Logs/actions.runner.*/stdout.log`), even though the registration
+(its id in `.runner` and in Settings → Runners) is still there. `./svc.sh status`
+then shows `- 0` (no pid, exit 0), and launchd never restarts it. Start it again;
+it opens a new session:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/actions.runner.ethanibennett-futuregame-scheduler.mac-build-node
+```
+
+Re-register only if the id is gone from GitHub. The same day, `.path` had been
+rewritten to `/usr/bin:/bin:/usr/sbin:/sbin`, and the next job failed in a second
+("npm: command not found"). Run the verify line under "install the runner" after
+any restart. If it fails, rewrite `.path` from a shell that has nvm loaded, then
+kickstart again:
+
+```bash
+zsh -ic 'cd ~/actions-runner && ./env.sh'
+```
+
+The Windows box can do all of this over Tailscale
+(`ssh ethanibennett@100.108.175.125`), with no one at the Mac.
+
 The traveling laptop is a poor build box precisely because none of this holds in
 a backpack; make the machine that stays put the runner, and if that machine is
 not the one currently registered, install the runner there first (the sections
