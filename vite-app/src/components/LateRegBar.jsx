@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getVenueBrandColor, getNow, parseDateTimeInTz, parseDateTime, parseLateRegEnd, lateRegCtx, lateRegLevel, fmtCloseInRoom, isTbd } from '../utils/utils.js';
+import { getVenueBrandColor, getNow, parseDateTimeInTz, parseDateTime, parseLateRegEnd, lateRegCtx, lateRegLevel, fmtCloseInRoom, isTbd, lateRegShare } from '../utils/utils.js';
 
 // ── Late Reg Bar ──
 // The expanded schedule card's and the Dashboard card's late-registration bar: "Until Start" before
@@ -88,8 +88,9 @@ export default function LateRegBar({ lateRegEnd, date, time, venueAbbr, venue, s
     timeStr = (h > 0 ? `${h}h ${m2}m left` : `${m2}m left`) + ` | ${endClock}`;
   }
 
-  const windowMs = 12 * 60 * 60 * 1000;
-  const pct = status === 'closed' ? 0 : Math.min(100, Math.max(0, (diffMs / windowMs) * 100));
+  // The share of this event's own late reg still to come (utils.js lateRegShare), not of a fixed 12 hours.
+  const startMs = startAt ?? (!date || isTbd(time) ? NaN : (venue ? parseDateTimeInTz(date, time, venue) : parseDateTime(date, time || '12:00 AM')));
+  const pct = status === 'closed' ? 0 : lateRegShare(endMs, startMs, now) * 100;
   const brandColor = getVenueBrandColor(venueAbbr);
   const critical = status !== 'closed' && pct <= 15;
 

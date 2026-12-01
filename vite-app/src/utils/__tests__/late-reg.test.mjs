@@ -2,7 +2,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-const { parseLateRegEnd, lateRegCloseOf, lateRegLevel, fmtCloseInRoom, isTbd, matchesBuyin } = await import('../utils.js');
+const { parseLateRegEnd, lateRegCloseOf, lateRegLevel, fmtCloseInRoom, isTbd, matchesBuyin, lateRegShare } = await import('../utils.js');
+
+// The bar's fill (owner, 2026-12-01: "why this late reg bar is mostly over when the tournament is in level 1").
+test('the late reg bar is the share of the event’s own window still to come, not of 12 hours', () => {
+  const start = Date.UTC(2026, 11, 1, 19, 0), end = start + 241 * 60000;      // 2:00 PM to 6:01 PM EST
+  const now = end - 218 * 60000;                                                 // 3h 38m left, 23 minutes in
+  assert.ok(Math.abs(lateRegShare(end, start, now) - 218 / 241) < 1e-9);       // about 90%, not 30%
+  assert.equal(lateRegShare(end, start, start), 1);                              // at the start, all of it
+  assert.equal(lateRegShare(end, start, end), 0);                                // closed
+  assert.equal(lateRegShare(end, start, end + 1), 0);
+  assert.equal(lateRegShare(end, start, start - 3600e3), 1);                     // before the start, never more than all
+  // No start to measure from: the old 12-hour scale.
+  assert.ok(Math.abs(lateRegShare(end, NaN, now) - (218 * 60000) / (12 * 3600e3)) < 1e-9);
+  assert.ok(Math.abs(lateRegShare(end, end + 60000, now) - (218 * 60000) / (12 * 3600e3)) < 1e-9);
+});
 
 const LA = 'A Room Nobody Mapped';   // an unknown venue is Pacific (getVenueTimezone)
 

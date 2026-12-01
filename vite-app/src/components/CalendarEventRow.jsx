@@ -9,7 +9,7 @@ import useTick from '../hooks/useTick.js';
 import { wsopStructureUrlFor } from '../utils/wsop-structure-pages.js';
 import {
   getVenueInfo, getVenueClass, getVenueBrandColor, getStripAbbr, formatGuarantee, shortEventNumber, isBraceletEvent, isRingEvent,
-  normaliseDate, parseDateTime, parseDateTimeInTz, parseLateRegEnd, parseTournamentTime, lateRegCtx, lateRegLevel, fmtCloseInRoom,
+  normaliseDate, parseDateTime, parseDateTimeInTz, parseLateRegEnd, parseTournamentTime, lateRegCtx, lateRegLevel, fmtCloseInRoom, lateRegShare,
   getMaxEntries, isFreezeout, getVenueTzAbbr, getNow, isTbd,
   formatConditionBadge,
   getIfIBustEvents, getIfIBagEvents, describeGame,
@@ -274,8 +274,9 @@ function MiniLateRegBar({ lateRegEnd, date, time, venueAbbr, openOnly, venue, co
   const h = Math.floor(diffMin / 60);
   const m = diffMin % 60;
   const timeStr = (h > 0 ? `${h}h ${m}m` : `${m}m`) + ` | ${endClock}`;
-  const windowMs = 12 * 60 * 60 * 1000;
-  const pct = Math.min(100, Math.max(0, (diffMs / windowMs) * 100));
+  // The share of THIS event's late reg still to come (its start to its close), not of a fixed 12 hours.
+  const startMs = !date || isTbd(time) ? NaN : (venue ? parseDateTimeInTz(date, time, venue) : parseDateTime(date, time || '12:00 AM'));
+  const pct = lateRegShare(endMs, startMs, now) * 100;
   const brandColor = getVenueBrandColor(venueAbbr);
   const critical = pct <= 15;
 

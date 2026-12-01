@@ -1860,6 +1860,18 @@ export function parseServerStamp(ts) {
 /** A start time that is not announced: empty or "TBD" (App improvements 9). */
 export function isTbd(time) { return !time || /^\s*tbd\s*$/i.test(String(time)); }
 
+/* How much of late registration is left, 0..1, for the bar under a card (owner, 2026-12-01: "I don't understand why this
+   late reg bar is mostly over when the tournament is in level 1"). Measured against the event's own window, its start to
+   the close: it was the time left over a fixed 12 hours, so a 4-hour window 23 minutes in drew 30% (3h 38m of 12h).
+   With no start to measure from (no time, or a close at or before it) it falls back to that 12-hour scale. */
+export const LATE_REG_FALLBACK_MS = 12 * 60 * 60 * 1000;
+export function lateRegShare(endMs, startMs, now) {
+  const left = endMs - now;
+  if (!(left > 0)) return 0;
+  const span = Number.isFinite(startMs) && endMs > startMs ? endMs - startMs : LATE_REG_FALLBACK_MS;
+  return Math.min(1, Math.max(0, left / span));
+}
+
 export function parseLateRegEnd(lateRegEnd, eventDate, venue = null, ctx = null) {
   if (lateRegEnd == null || lateRegEnd === '') return NaN;
   const s = String(lateRegEnd).trim();
