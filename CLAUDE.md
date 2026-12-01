@@ -27,6 +27,11 @@ sessions opened here own scheduler work.
   two cards or more, the days sharing the row in date order and a day of two cards or more taking the row, its cards
   side by side; with none, the block narrows to one 35g column, its header with it (owner, 2026-11-17: "If there isn't
   enough for a second column in My Schedule, we should just narrow it to one"). Swiss keeps its own date column.
+  **My Schedule as Cards or Lines** (owner, 2026-12-01: "add the option to show my schedule as lines like in the bankroll
+  sessions"; `components/ScheduleLines.jsx`, `schedule-lines.css`, `localStorage.myScheduleView`): a switch in the header
+  (the phone: the row's left; the desktop: a 3r row under the title), and in Lines each event under its date pill is
+  Bankroll's 4r line (time 5g | the room's bar | event, room muted | buy-in). A tapped line opens as its card on the phone
+  (`openLineId`; the card's `onClose` makes it a line again) and selects on the desktop; Lines are one 35g column there.
   **Bankroll's lists keep their head** (owner, 2026-11-19: "nothing should be visible or pressable that scrolls past
   that point"): on MTT, Cash and All, desktop and phone, the band, the section strip (phone), Log Result / Start session
   and the list bar are `position: sticky` where they sit, each gap a `--bg` `::after` strip that takes a tap, then the

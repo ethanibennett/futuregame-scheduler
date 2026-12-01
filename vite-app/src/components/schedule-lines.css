@@ -1,0 +1,33 @@
+/* My Schedule as lines (owner, 2026-12-01: "Let's add the option to show my schedule as lines like in the bankroll
+   sessions"; ScheduleLines.jsx). Bankroll's 4r line (.tr-line, tracking-cards.css) with the start time in the day's
+   place: the time 5g | a 1g cell with the room's 0.5g bar | the event, the room muted | the buy-in in the title face.
+   On the desktop the line keeps this shape: Bankroll's desktop table (Date | Room | Game | Played | Net) is not it. */
+.tr-line.sched-line,
+.app-shell.is-desktop .tr-line.sched-line {
+  grid-template-columns: calc(var(--gu) * 5) var(--gu) minmax(0, 1fr) auto; column-gap: 0;
+}
+.sched-line-time { color: var(--text-muted); }
+.app-shell.is-desktop .sched-line .an-cell.tr-line-amt { padding-left: var(--gu); }
+.sched-line .an-cell.tr-line-amt { color: var(--text); }
+/* A day gone by, dimmed as its card is (.cal-event-row.past). */
+.tr-line.sched-line.is-past { opacity: var(--state-past); }
+
+/* The switch: two of the header's 2r toggles, 1g apart. On the desktop it has a 3r row under the title (2r and 1r
+   under it): beside the title, a 35g My Schedule had no room for it. */
+.sched-view-switch { display: flex; gap: var(--gu); flex: none; }
+.sched-view-row { display: flex; justify-content: flex-end; align-items: flex-start; height: calc(var(--subrow) * 3); }
+
+/* On the desktop the lines are one 35g column, the header with them, whatever the days hold: the two-column layout
+   (styles.css, "My Schedule on a wide right pane") puts a day of two cards side by side, which would split a day's
+   lines. Its rules are scoped with :has() at a specificity these cannot reach without !important. */
+.dk-mine-block:has(.sched-days.is-lines) > * { max-width: calc(var(--gu) * 35); }
+.dk-mine-block .sched-days.is-lines,
+.dk-mine-block .sched-days.is-lines > [data-date-group] { display: block !important; }
+.dk-mine-block .sched-days.is-lines > [data-date-group] + [data-date-group] { margin-top: var(--subrow) !important; }
+.dk-mine-block .sched-days.is-lines > [data-date-group] + [data-date-group][data-trip-break] { margin-top: calc(var(--subrow) * 5) !important; }
+
+/* The one in use lit as Bankroll's Cards | Lines is (.tr-seg-btn.is-on): the brand's tint and hairline, the label in
+   the brand. The Schedule's grey accent (.kind-toggle.active) was hard to tell from the other. */
+.sched-view-switch .kind-toggle.active {
+  background: var(--brand-quiet); border-color: var(--brand); border-width: var(--bw-hair); color: var(--brand-ink, var(--brand));
+}

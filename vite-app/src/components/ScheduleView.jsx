@@ -20,6 +20,7 @@ import { detectOverlaps } from '../utils/overlaps.js';
 import { clockAskable } from '../utils/live-clocks.js';
 import { useDisplayName } from '../contexts/DisplayNameContext.jsx';
 import { landOn } from '../utils/land-on.js';
+import ScheduleLine, { ScheduleViewSwitch, useMineView } from './ScheduleLines.jsx';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -189,7 +190,7 @@ export default function ScheduleView({
     ? [...changedIds].map(id => `.schedule-clash-scope [data-tid="${String(id).replace(/"/g, '')}"] .cal-event-time::after`).join(',') + '{content:"Moved";margin-left:calc(var(--gu) * 0.5);padding:0 calc(var(--gu) * 0.5);border-radius:var(--radius-xs);background:var(--warn-bg);color:var(--warn);font-size:var(--fs-2xs);font-weight:var(--fw-bold)}'
     : ''), [changedIds]);
   const clashCss = useMemo(() => (conflicts.size
-    ? [...conflicts].map(id => `.schedule-clash-scope [data-tid="${String(id).replace(/"/g, '')}"] .cal-event-time`).join(',') + '{color:var(--warn)}'
+    ? [...conflicts].map(id => `.schedule-clash-scope [data-tid="${String(id).replace(/"/g, '')}"] :is(.cal-event-time, .sched-line-time)`).join(',') + '{color:var(--warn)}'
     : ''), [conflicts]);
   // Desktop's empty My Schedule (App improvements 55): its action brings the list beside it to today and puts
   // focus on today's first card (on the phone it opens the Schedule as before).
@@ -225,6 +226,12 @@ export default function ScheduleView({
   const [showExportModal, setShowExportModal] = useState(false);
   const [schedDateTop, setSchedDateTop] = useState(0);
   const fabContainerRef = useRef(null);
+  /* Cards or Lines (owner, 2026-12-01: "add the option to show my schedule as lines like in the bankroll sessions"),
+     kept on the device. In Lines, a tapped line opens as its card on the phone (openLineId; closing the card makes it
+     a line again) and selects into the detail pane on the desktop, as a card does. */
+  const [mineView, setMineView] = useMineView();
+  const lines = mineView === 'lines';
+  const [openLineId, setOpenLineId] = useState(null);
 
   /* A date pill pressed: its day scrolled to the top, its date break flush under the sticky header, as the Schedule
      list's pill does (owner, 2026-11-15: "clicking the date pill in my schedule should make it autoscroll to that date,
@@ -540,7 +547,7 @@ export default function ScheduleView({
         <div className="section-header" style={{display:'flex',alignItems:'center',gap:'var(--gu)',marginBottom:0}}>
           {/* The "My Schedule · N events" title is gone (owner, 2026-11-13): the switch above names the view and
               counts it. Where the switch is not shown (the desktop's right pane) the title stays. */}
-          {onSwitchView ? <span style={{marginRight:'auto'}} /> : (
+          {onSwitchView ? <ScheduleViewSwitch view={mineView} onView={setMineView} style={{marginRight:'auto'}} /> : (
           <h2 style={{marginRight:'auto',display:'flex',alignItems:'baseline',gap:'calc(var(--subrow) * 0.75)'}}>
             My Schedule
             <span style={{fontSize:'calc(var(--gu) * 1.060)',fontWeight:400,color:'var(--text-muted)'}}>
@@ -575,6 +582,10 @@ export default function ScheduleView({
             <span className="kind-toggle-label">Export</span>
           </button>
         </div>
+        {/* On the desktop the title fills the row when My Schedule is one 35g column: the switch has a row of its own. */}
+        {!onSwitchView && (
+          <div className="sched-view-row"><ScheduleViewSwitch view={mineView} onView={setMineView} /></div>
+        )}
         {/* The clashes where they are seen (App improvements 57): in the sticky header, under the title, with
             their days and a Next that scrolls to the next one. It sat above the past days, out of view. */}
         {conflicts.size > 0 && (
@@ -626,7 +637,7 @@ export default function ScheduleView({
           <Icon.warn /> {overlaps.size} event{overlaps.size === 1 ? ' starts' : 's start'} while one of yours is still in late reg
         </div>
       )}
-      <div className="sched-days" style={{minHeight:'100vh', paddingBottom:'100vh'}}>
+      <div className={'sched-days' + (lines ? ' is-lines' : '')} style={{minHeight:'100vh', paddingBottom:'100vh'}}>
         {(() => {
           // Land on the next event; with nothing upcoming, on the most recent one (the end of the
           // list) rather than leaving the oldest past event on top.
@@ -656,16 +667,22 @@ export default function ScheduleView({
                   // Focused rows need full component for auto-expand.
                   // Activated rows have been tapped open at least once.
                   const needsFull = isGroupToday || activatedIds.has(t.id) || focusEventId === t.id || (past && clockAskable(t));
+                  // Lines: every row a 4r line, but the one opened on the phone, which is its card.
+                  const asLine = lines && openLineId !== t.id;
+                  const asOpenLine = lines && openLineId === t.id;
                   return (
                   // A row not yet rendered stands in at a whole 13r (a 12r card and its 1r gap, as
                   // the Schedule tab's list does): at 11.75r every unrendered row above the one
                   // scrolled to put everything under it a fraction of an r off the grid.
-                  // A Travel Day or Day Off is a 4r band and its 1r gap, so it stands in at 5r: at 13r, every band
-                  // off screen above the view moved the list 8r when it came into view.
-                  <div key={t.id} style={trips.has(t.id) ? undefined : {contentVisibility:'auto', containIntrinsicSize: t.venue === 'Personal' ? 'auto calc(var(--subrow) * 5)' : 'auto calc(var(--subrow) * 13)'}}>
+                  // A Day Off is a 4r band and its 1r gap, so it stands in at 5r: at 13r, every band off screen above
+                  // the view moved the list 8r when it came into view. A Travel Day is a card (2026-12-01); a line is 4r.
+                  <div key={t.id} style={trips.has(t.id) ? undefined : {contentVisibility:'auto', containIntrinsicSize: asLine ? 'auto calc(var(--subrow) * 4)' : t.venue === 'Personal' && t.event_name !== 'Travel Day' ? 'auto calc(var(--subrow) * 5)' : 'auto calc(var(--subrow) * 13)'}}>
                     {trips.has(t.id) && <TripBudgetCard trip={trips.get(t.id)} token={token} isAdmin={isAdmin} />}
                     <SwipeToRemove onRemove={() => onToggle(t.id)} label={t.event_name || "this event"} disabled={!onToggle}>
-                    {needsFull ? (
+                    {asLine ? (
+                      <ScheduleLine t={t} past={past} selected={onSelectEvent ? selectedEventId === t.id : false}
+                        onOpen={() => (onSelectEvent ? onSelectEvent(selectedEventId === t.id ? null : t.id) : setOpenLineId(t.id))} />
+                    ) : needsFull || asOpenLine ? (
                       <CalendarEventRow
                         tournament={t}
                         isInSchedule={true}
@@ -689,7 +706,8 @@ export default function ScheduleView({
                         isAdmin={isAdmin}
                         onAdminEdit={onAdminEdit}
                         onClearOverrides={onClearOverrides}
-                        initialOpen={activatedIds.has(t.id)}
+                        initialOpen={activatedIds.has(t.id) || asOpenLine}
+                        onClose={asOpenLine ? () => setOpenLineId(null) : undefined}
                         onSelect={onSelectEvent}
                         selected={onSelectEvent ? selectedEventId === t.id : undefined}
                       />

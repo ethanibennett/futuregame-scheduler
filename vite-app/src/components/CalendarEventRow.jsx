@@ -600,7 +600,7 @@ function ConditionPicker({ tournament, conditions, allTournaments, onSet, onRemo
   );
 }
 
-function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap, showMiniLateReg, focusEventId, readOnly, conditions: conditionsProp, conditionsJson, onSetCondition, onRemoveCondition, allTournaments, isAnchor, onToggleAnchor, plannedEntries, onSetPlannedEntries, onUpdatePersonalEvent, buddyEvents, onBuddySwap, scheduleIds, isAdmin, onAdminEdit, onClearOverrides, initialOpen, onSelect, selected, detail }) {
+function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap, showMiniLateReg, focusEventId, readOnly, conditions: conditionsProp, conditionsJson, onSetCondition, onRemoveCondition, allTournaments, isAnchor, onToggleAnchor, plannedEntries, onSetPlannedEntries, onUpdatePersonalEvent, buddyEvents, onBuddySwap, scheduleIds, isAdmin, onAdminEdit, onClearOverrides, initialOpen, onSelect, selected, detail, onClose }) {
   // Support both conditions array (legacy) and conditionsJson string (memo-friendly)
   const conditions = conditionsProp || React.useMemo(() => {
     if (!conditionsJson) return [];
@@ -623,8 +623,10 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
       return;
     }
     if (detail) return;
+    // A card opened from My Schedule's Lines goes back to its line when it closes (ScheduleView openLineId).
+    if (open && onClose) { onClose(); return; }
     setOpen(o => !o);
-  }, [onSelect, selected, detail, tournament.id]);
+  }, [onSelect, selected, detail, tournament.id, open, onClose]);
   const [showConditionUI, setShowConditionUI] = useState(false);
   const [showRakeBreakdown, setShowRakeBreakdown] = useState(false);
   const [showMixGames, setShowMixGames] = useState(false);
