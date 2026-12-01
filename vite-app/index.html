@@ -23,7 +23,8 @@
       // 'theme' the app's does, and with none stored it follows the device's scheme; its contrast
       // always follows the device (components/BackerPage.jsx and hooks/useThemeChoice.js keep both
       // in step). A stored value that is not one of the six themes counts as none.
-      if (/^\/b\/[A-Za-z0-9]{6,64}\/?$/.test(location.pathname)) {
+      // A package's page (/p/<token>) is built the same way and does the same.
+      if (/^\/b\/[A-Za-z0-9]{6,64}\/?$/.test(location.pathname) || /^\/p\/[A-Za-z0-9_-]{10,40}$/.test(location.pathname)) {
         var mm = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
         t = stored && Object.prototype.hasOwnProperty.call(mc, stored) ? stored : (mm('(prefers-color-scheme: light)') ? 'light' : 'dark');
         c = mm('(prefers-contrast: more)') ? 'high' : 'normal';

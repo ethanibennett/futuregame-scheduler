@@ -903,7 +903,9 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     `token_version` and return the device a fresh token (`onToken` / `replaceToken`). Email changes wait for the
     link sent to the new address (`email_changes`).
   - **Links**: `/i/<token>` invites (37/36; sign-up connects, signed in sends a request; the QR is the same link),
-    `/cal/<token>.ics` (1), `/t/<token>` the preparer's read-only tax year (19), `/p/<token>` a package (20). Each is
+    `/cal/<token>.ics` (1), `/t/<token>` the preparer's read-only tax year (19), `/p/<token>` a package (20; `PackagePage.jsx`, rendered alone
+    by Root like the backer page and in its design since 2026-11-30: the offer in figures, the events, a labelled request priced
+    as it is typed; `utils/package-page.js`, guard views `package-page*`). Each is
     its own revocable token table, noindex, no-store, never the share token or a JWT.
   - **Feed runs** (4, 8): `features.beforeFeedRun(db)` before, `afterFeedRun(db, snap, { carried, venues })` after,
     in BOTH the local ingest and production's feed-sync. A saved event's date/time/buy-in change or its second

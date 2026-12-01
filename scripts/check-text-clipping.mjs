@@ -4,7 +4,7 @@
 //   node scripts/check-text-clipping.mjs [baseUrl] [--width 402] [--height 874] [--only "bankroll,home"]
 //   (--only runs the passes whose name starts with one of those words: schedule, home, venue-map,
 //   hands, bankroll-dashboard, bankroll-locations, bankroll-backers, bankroll-import-dashboard, cash, bankroll-fab,
-//   expenses, results-notify, cash-notify, results-reset, staking-settlement, staking-standing, backer-page; --verbose names the views a run scanned. A pass that skips itself
+//   expenses, results-notify, cash-notify, results-reset, staking-settlement, staking-standing, backer-page, package-page; --verbose names the views a run scanned. A pass that skips itself
 //   says so, and the "scanned N views" line before the verdict counts the ones that ran.)
 //   (CHECK_BASE_URL / CHECK_TOKEN / CHECK_TOKEN_FILE / CHECK_USERNAME / CHECK_THEME as check-control-centring.mjs)
 //
@@ -1207,6 +1207,46 @@ function scan(rootSel) {
         }
       } catch (e) { console.log(`  (backer page, ${names[i]} skipped: ${e.message.split('\n')[0]})`); }
     }
+  }
+
+  if (on('package-page')) {
+
+    // The package page (/p/<token>, no login: components/PackagePage.jsx), from a package made through the owner's
+    // routes with the guard's admin token (one, found again by its note on a later run).
+    const guardPackage = async () => {
+      await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+      const tk = await p.evaluate(async () => {
+        const H = { Authorization: 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' };
+        const NOTE = 'Guard package: mixed games only, two bullets at most in each.';
+        const have = await fetch('/api/staking/packages', { headers: H }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const old = have && (have.packages || []).find((x) => x.note === NOTE && !x.closed);
+        if (old) return old.url.split('/p/')[1];
+        const s = await fetch('/api/staking/series', { method: 'POST', headers: H, body: JSON.stringify({ name: '2026 WPT World Championship', venue: 'Wynn Las Vegas', startDate: '2026-12-12', endDate: '2026-12-17' }) }).then((r) => r.json()).catch(() => ({}));
+        const events = [['TORSE', '2026-12-12', '11:00 AM', 600, 2], ['Mixed Triple Draw', '2026-12-14', '2:00 PM', 1100, 2], ['HORSE', '2026-12-16', '11:00 AM', 800, 1], ['Wynn Mixed Championship', '2026-12-17', '12:00 PM', 1600, 2]]
+          .map(([name, date, time, buyin, bullets]) => ({ name, date, time, buyin, bullets }));
+        const made = await fetch('/api/staking/packages', { method: 'POST', headers: H, body: JSON.stringify({ seriesId: s.id || (s.series && s.series.id) || null, pct: 20, markup: 1.1, note: NOTE, events }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        return made ? made.package.url.split('/p/')[1] : null;
+      });
+      if (!tk) throw new Error('no package could be made');
+      return tk;
+    };
+
+    try {
+      const tk = await guardPackage();
+      await p.goto(base + '/p/' + tk, { waitUntil: 'domcontentloaded' });
+      await p.locator('.pk-offer, .bp-message').first().waitFor({ timeout: 8000 });
+      await p.waitForTimeout(1000);
+      await p.locator('.pk-ask input').nth(0).fill('M. Goulet');
+      await p.locator('.pk-ask input').nth(1).fill('goulet@example.com');
+      await p.locator('.pk-chip:has-text("5%")').first().click({ timeout: 4000 });
+      await p.evaluate(() => { document.querySelector('.bp-content').scrollTop = 0; });
+      for (let k = 0; k < 6; k++) {
+        await run(`package page${k ? ` (scrolled ${k})` : ''}`, '.bp-shell');
+        const moved = await p.evaluate((h) => { const sc = document.querySelector('.bp-content'); const b = sc.scrollTop; sc.scrollTop += Math.round(h * 0.7); return sc.scrollTop !== b; }, H);
+        if (!moved) break;
+        await p.waitForTimeout(300);
+      }
+    } catch (e) { console.log(`  (package page skipped: ${e.message.split('\n')[0]})`); }
   }
 
   // futurega.me/live, the ads' landing page (2026-10-15), from the top to its foot.

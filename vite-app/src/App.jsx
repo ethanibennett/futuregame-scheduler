@@ -88,7 +88,7 @@ const ReportProblemSheet = lazy(() => import('./components/ReportProblemSheet.js
 const AtTableSheet = lazy(() => import('./components/AtTableSheet.jsx'));
 const SearchEverything = lazy(() => import('./components/SearchEverything.jsx'));
 const TaxReportViewLazy = lazy(() => import('./components/TaxReportView.jsx'));
-const PackagePageLazy = lazy(() => import('./components/Packages.jsx').then((m) => ({ default: m.PackagePage })));
+const PackagePageLazy = lazy(() => import('./components/PackagePage.jsx'));
 const AdminBatchesView = lazy(() => import('./components/AdminBatchesView.jsx'));
 const CashView = lazy(() => import('./components/CashView.jsx'));
 // Edit home: the sheet that chooses and orders the Dashboard's sections, loaded when first opened.
@@ -2403,8 +2403,6 @@ function App() {
   }, [isDesktop, currentView, scheduleFocusId, dk.tier, selectEvent, setCurrentView]);
 
   // ── Render: shared schedule page ──
-  // A package's page (Features 20), before any sign-in.
-  if (PACKAGE_TOKEN) return <Suspense fallback={<LazyFallback />}><PackagePageLazy token={PACKAGE_TOKEN} /></Suspense>;
   // A preparer's read-only tax report (Features 19), before any sign-in.
   if (TAX_LINK_TOKEN) {
     return (
@@ -3272,13 +3270,16 @@ function App() {
   );
 }
 
-// The entry point: a backer link renders its page alone (components/BackerPage.jsx), so App's
+// The entry point: a backer link renders its page alone (components/BackerPage.jsx), and a package link its
+// (components/PackagePage.jsx), so App's
 // hooks (the session, the schedule fetches, push for admins) never run for it.
 // futurega.me/live: the live-only landing page the ads link to (launch plan; server.js serveLive).
 const IS_LIVE_PAGE = window.location.pathname.replace(/[/]+$/, '') === '/live';
 
 export default function Root() {
   if (BACKER_TOKEN) return <Suspense fallback={null}><BackerPage token={BACKER_TOKEN} /></Suspense>;
+  // A package's page (Features 20; the backer page's design since 2026-11-30), alone like the backer page.
+  if (PACKAGE_TOKEN) return <Suspense fallback={null}><PackagePageLazy token={PACKAGE_TOKEN} /></Suspense>;
   if (IS_LIVE_PAGE) return <Suspense fallback={null}><LivePage /></Suspense>;
   return <App />;
 }

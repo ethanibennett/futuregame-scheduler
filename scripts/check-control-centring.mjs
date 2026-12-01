@@ -2603,6 +2603,41 @@ function finalize(c) {
     await vis('.bp-session.open .cal-detail-notes').first().waitFor({ timeout: 4000 });
   }, 0, { noSkip: true });
   step('backer-page-empty', () => backer(1), 0, { noSkip: true });
+
+  // The package page (/p/<token>, no login: components/PackagePage.jsx), from a package made through the owner's
+  // routes with the guard's admin token (one, found again by its note on a later run).
+  const guardPackage = async () => {
+    await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    const tk = await p.evaluate(async () => {
+      const H = { Authorization: 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' };
+      const NOTE = 'Guard package: mixed games only, two bullets at most in each.';
+      const have = await fetch('/api/staking/packages', { headers: H }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const old = have && (have.packages || []).find((x) => x.note === NOTE && !x.closed);
+      if (old) return old.url.split('/p/')[1];
+      const s = await fetch('/api/staking/series', { method: 'POST', headers: H, body: JSON.stringify({ name: '2026 WPT World Championship', venue: 'Wynn Las Vegas', startDate: '2026-12-12', endDate: '2026-12-17' }) }).then((r) => r.json()).catch(() => ({}));
+      const events = [['TORSE', '2026-12-12', '11:00 AM', 600, 2], ['Mixed Triple Draw', '2026-12-14', '2:00 PM', 1100, 2], ['HORSE', '2026-12-16', '11:00 AM', 800, 1], ['Wynn Mixed Championship', '2026-12-17', '12:00 PM', 1600, 2]]
+        .map(([name, date, time, buyin, bullets]) => ({ name, date, time, buyin, bullets }));
+      const made = await fetch('/api/staking/packages', { method: 'POST', headers: H, body: JSON.stringify({ seriesId: s.id || (s.series && s.series.id) || null, pct: 20, markup: 1.1, note: NOTE, events }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      return made ? made.package.url.split('/p/')[1] : null;
+    });
+    if (!tk) throw new Error('no package could be made');
+    return tk;
+  };
+  const packagePage = async () => {
+    const tk = await guardPackage();
+    await p.goto(base + '/p/' + tk + (overlay ? '?gridOverlay=1' : ''), { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2000);
+    await vis('.pk-offer, .bp-message').first().waitFor({ timeout: 8000 });
+  };
+  step('package-page', packagePage, 4, { noSkip: true });
+  // Filled in: a quick pick chosen, so its chip is on and the button carries the price.
+  step('package-page-filled', async () => {
+    await packagePage();
+    await p.locator('.pk-ask input').nth(0).fill('M. Goulet');
+    await p.locator('.pk-ask input').nth(1).fill('goulet@example.com');
+    await tap('.pk-chip:has-text("5%")', 400);
+    await reveal('.pk-send', 300);
+  }, 0, { noSkip: true });
   // futurega.me/live, the landing page the ads link to (no login; 2026-10-15), paged to its foot.
   step('live-page', async () => {
     await p.goto(base + '/live' + (overlay ? '?gridOverlay=1' : ''), { waitUntil: 'domcontentloaded' });

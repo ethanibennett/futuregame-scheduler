@@ -506,8 +506,6 @@ button.hx-inbox-btn { appearance: none; border: 0; width: 100%; font: inherit; c
 .pk-card { margin-top: var(--subrow); padding: 0 var(--gu) var(--subrow); border-radius: var(--radius); background: var(--surface-raised); box-shadow: inset 0 0 0 var(--bw-hair) var(--border); }
 .pk-line { display: flex; justify-content: space-between; align-items: center; min-height: calc(var(--subrow) * 4); font-size: var(--fs-sm); color: var(--text); }
 .pk-line span { color: var(--text-muted); font-size: var(--fs-xs); }
-.pk-page { padding: calc(var(--subrow) * 3) var(--gu); max-width: calc(var(--gu) * 37); margin: 0 auto; }
-.pk-h1 { font-family: var(--font-title); font-size: var(--fs-2xl); line-height: calc(var(--subrow) * 5); color: var(--text); margin: 0; }
 
 /* ── Cash game alerts (14) ── */
 .ca-line { display: flex; align-items: center; justify-content: space-between; gap: var(--gu); }

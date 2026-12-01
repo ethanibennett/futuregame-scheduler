@@ -1,0 +1,141 @@
+/* ==================================================================
+   The package page, futurega.me/p/<token> (PackagePage.jsx). The backer page's shell, top bar and hero
+   (backer-page.css: the 37g column, the name in the display face over a 2r line), and its series panes
+   (features.css .bx-label / .bx-card / .bx-row), so a backer who takes a piece lands on the same design.
+   Every measurement is g or r; content is 35g, a card's inside 33g (1g padding each side).
+
+     hero      3r gap, the player's name (3r), 1r, the series and its dates (2r)
+     offer     2r gap, a card: 2r, three figures (a 2r label over a 3r figure), 2r, the sold bar (1r),
+               1r, its line (2r), 1r, how 1% is priced (2r lines), 2r
+     note      the player's line, labelled
+     events    the label, then a card of rows (6r each) and the total line (4r)
+     ask       the label, then a card: four fields (1r, a 2r label, a 5r box), the percent's price
+               line (1r + 2r), 2r, the button (5r), 2r
+   ================================================================== */
+
+/* ── The offer ── */
+.pk-offer {
+  margin-top: calc(var(--subrow) * 2);
+  padding: calc(var(--subrow) * 2) var(--gu);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.pk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gu); }
+.pk-stat { display: flex; flex-direction: column; min-width: 0; }
+.pk-stat + .pk-stat { padding-left: var(--gu); box-shadow: inset var(--bw-hair) 0 0 0 var(--border-quiet); }
+.pk-stat-lbl {
+  font-family: var(--font-condensed);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  line-height: calc(var(--subrow) * 2);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.pk-stat-val {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-regular);
+  line-height: calc(var(--subrow) * 3);
+  color: var(--text);
+  font-variant-numeric: var(--num-tabular);
+  white-space: nowrap;
+}
+.pk-sold { margin-top: calc(var(--subrow) * 2); }
+.pk-sold-bar { display: block; height: var(--subrow); border-radius: var(--subrow); background: var(--border-quiet); overflow: hidden; }
+.pk-sold-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+.pk-sold-text {
+  display: block;
+  margin-top: var(--subrow);
+  font-family: var(--font-condensed);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: calc(var(--subrow) * 2);
+  color: var(--text);
+}
+.pk-sold-text.is-closed { color: var(--text-muted); }
+.pk-math { margin: var(--subrow) 0 0; font-size: var(--fs-xs); line-height: calc(var(--subrow) * 2); color: var(--text-muted); }
+
+/* ── The player's note ── */
+.pk-note { margin-top: calc(var(--subrow) * 2); }
+.pk-note p { margin: 0; font-size: var(--fs-sm); line-height: calc(var(--subrow) * 2); color: var(--text); }
+.pk-note + .bx-pane, .pk-offer + .bx-pane { margin-top: var(--subrow); }
+
+/* ── The events ── */
+.pk-ev-total {
+  flex: none;
+  font-family: var(--font-condensed);
+  font-size: var(--fs-sm);
+  line-height: calc(var(--subrow) * 2);
+  color: var(--text);
+  font-variant-numeric: var(--num-tabular);
+}
+.pk-events .bx-line.is-total span { color: var(--text-muted); font-size: var(--fs-xs); }
+
+/* ── The request ── */
+.pk-ask { display: flex; flex-direction: column; padding-bottom: calc(var(--subrow) * 2); }
+.pk-field { display: flex; flex-direction: column; padding-top: var(--subrow); }
+.pk-field-lbl { font-size: var(--fs-xs); line-height: calc(var(--subrow) * 2); color: var(--text-muted); }
+.pk-ask input {
+  width: 100%;
+  height: calc(var(--subrow) * 5);
+  box-sizing: border-box;
+  padding: 0 var(--gu);
+  background: var(--surface2);
+  color: var(--text);
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 var(--bw-1) var(--border);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.pk-ask input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+/* Four quick picks (5g x 5r, 1g apart) and the box for any other figure, the rest of the 33g. */
+.pk-pct-row { display: flex; gap: var(--gu); height: calc(var(--subrow) * 5); }
+.pk-chip {
+  flex: none;
+  width: calc(var(--gu) * 5);
+  height: calc(var(--subrow) * 5);
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  box-shadow: inset 0 0 0 var(--bw-1) var(--border);
+  color: var(--text);
+  font-family: var(--font-condensed);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.pk-chip.is-on { background: var(--brand-quiet); box-shadow: inset 0 0 0 var(--bw-fine) var(--brand); color: var(--brand-ink, var(--brand)); }
+.pk-chip:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.pk-pct-input { position: relative; flex: 1; min-width: 0; }
+.pk-pct-input input { padding-right: calc(var(--gu) * 2.5); }
+.pk-pct-input > span {
+  position: absolute; top: 0; right: var(--gu); height: 100%;
+  display: flex; align-items: center;
+  font-size: var(--fs-sm); color: var(--text-muted); pointer-events: none;
+}
+.pk-price {
+  padding-top: var(--subrow);
+  font-family: var(--font-condensed);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: calc(var(--subrow) * 2);
+  color: var(--brand-ink, var(--brand));
+  font-variant-numeric: var(--num-tabular);
+}
+.pk-price.is-err { color: var(--neg); }
+.pk-err { margin: var(--subrow) 0 0; font-size: var(--fs-xs); line-height: calc(var(--subrow) * 2); color: var(--neg); }
+.pk-send { margin-top: calc(var(--subrow) * 2); width: 100%; height: calc(var(--subrow) * 5); min-height: 0; padding: 0 var(--gu); }
+.pk-sent { padding-bottom: calc(var(--subrow) * 2); }
+.pk-sent .bx-meta { margin: 0; }
+.pk-foot { margin-top: var(--subrow); }
+
+/* ── Desktop: the backer page's two 35g columns (backer-page.css is-wide); the player, the offer and the note held
+   in view on the left, the events and the request on the right, its label 2r under the content's top. ── */
+.bp-shell.is-wide .pk-right { grid-column: 2; grid-row: 1; margin-top: calc(var(--subrow) * 2); }
+.bp-shell.is-wide .pk-right > .bx-pane:first-child { margin-top: 0; }

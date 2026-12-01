@@ -3,8 +3,8 @@ import { API_URL } from '../utils/api.js';
 import { normaliseDate } from '../utils/utils.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 
-/* Sell a package (Features 20, 2026-11-11). The owner's panel under Staking's series, and the page a link
-   opens. A record, not a marketplace: payment is between the player and the backer, outside the app. */
+/* Sell a package (Features 20, 2026-11-11). The owner's panel under Staking's series; the page a link opens is
+   PackagePage.jsx. A record, not a marketplace: payment is between the player and the backer, outside the app. */
 const money = (n) => `$${(Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 const hdr = (token) => ({ Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' });
 
@@ -20,7 +20,7 @@ export function PackagesPanel({ token, series, mySchedule }) {
   const s = (series || []).find((x) => String(x.id) === String(f.seriesId));
   // The saved events inside the series' dates, with their planned bullets.
   const events = useMemo(() => (mySchedule || []).filter((t) => t.venue !== 'Personal' && s && (!s.start_date || (normaliseDate(t.date) || '') >= s.start_date) && (!s.end_date || (normaliseDate(t.date) || '') <= s.end_date))
-    .map((t) => ({ name: t.event_name, date: normaliseDate(t.date), buyin: Number(t.buyin) || 0, bullets: Number(t.planned_entries) || 1 })), [mySchedule, s]);
+    .map((t) => ({ name: t.event_name, date: normaliseDate(t.date), time: t.time || '', buyin: Number(t.buyin) || 0, bullets: Number(t.planned_entries) || 1 })), [mySchedule, s]);
   const total = events.reduce((a, e) => a + e.buyin * e.bullets, 0);
   const one = (total / 100) * (Number(f.markup) || 1);
   const make = async () => {
@@ -96,48 +96,3 @@ export function PackagesPanel({ token, series, mySchedule }) {
   );
 }
 
-export function PackagePage({ token }) {
-  const [pkg, setPkg] = useState(null);
-  const [err, setErr] = useState('');
-  const [f, setF] = useState({ name: '', contact: '', pct: '', note: '' });
-  const [sent, setSent] = useState(false);
-  useEffect(() => {
-    fetch(`${API_URL}/package/${encodeURIComponent(token)}`).then((r) => r.json().then((j) => ({ ok: r.ok, j }))).then(({ ok, j }) => (ok ? setPkg(j) : setErr(j.error || 'This link does not open'))).catch(() => setErr('No connection'));
-  }, [token]);
-  const ask = async () => {
-    const r = await fetch(`${API_URL}/package/${encodeURIComponent(token)}/request`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, pct: Number(f.pct) }) }).catch(() => null);
-    const d = r && (await r.json().catch(() => ({})));
-    if (!r || !r.ok) { setErr((d && d.error) || 'Not sent'); return; }
-    setSent(true);
-  };
-  return (
-    <div className="app-shell pk-shell">
-      <main className="content-area pk-page">
-        {err && !pkg && <p className="mi-note">{err}</p>}
-        {pkg && (
-          <>
-            <h1 className="pk-h1">{`${pkg.player}${pkg.series ? ` · ${pkg.series}` : ''}`}</h1>
-            <p className="mi-note">{`${pkg.left}% of ${pkg.pct}% left · 1% costs ${money(pkg.onePct)}${pkg.markup > 1 ? ` (${pkg.markup} markup)` : ''}`}</p>
-            {pkg.note && <p className="mi-note">{pkg.note}</p>}
-            <div className="pk-card">
-              {pkg.events.map((e, i) => (
-                <div key={i} className="mi-row"><span>{e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}</span><span className="mi-room">{e.name}</span><b>{`${money(e.buyin)}${e.bullets > 1 ? ` x${e.bullets}` : ''}`}</b></div>
-              ))}
-            </div>
-            {sent ? <p className="mi-note">Sent. The player answers you directly; payment is between the two of you.</p> : pkg.closed || pkg.left <= 0 ? <p className="mi-note">This package is closed.</p> : (
-              <div className="pk-form">
-                <input placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-                <input placeholder="How the player reaches you (phone or email)" value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} />
-                <input inputMode="decimal" placeholder={`Percent, up to ${pkg.left}`} value={f.pct} onChange={(e) => setF({ ...f, pct: e.target.value })} />
-                <input placeholder="A note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-                {err && <p className="mi-note rp-err">{err}</p>}
-                <button type="button" className="btn btn-primary ctl mi-btn" disabled={!f.name || !f.contact || !f.pct} onClick={ask}><span>Ask for a share</span></button>
-                <p className="mi-note">A request, not a payment: nothing is paid through futurega.me.</p>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-    </div>
-  );
-}

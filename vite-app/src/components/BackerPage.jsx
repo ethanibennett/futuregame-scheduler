@@ -54,13 +54,13 @@ import { SwissLines } from './SwissParts.jsx';
    the app as an admin (the app's own token, read here only to decide whether to offer the overlay;
    utils/session-claims.js, as App.jsx reads it), on and off with the app's own setting
    (localStorage gridOverlay), and ?gridOverlay=1 still forces it for anyone (the guards). */
-function deviceIsAppAdmin() {
+export function deviceIsAppAdmin() {
   try {
     return isAppAdminToken(localStorage.getItem('token') || sessionStorage.getItem('token') || '');
   } catch { return false; }
 }
 
-function useDeviceContrast() {
+export function useDeviceContrast() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     const more = window.matchMedia ? window.matchMedia('(prefers-contrast: more)') : { matches: false, addEventListener() {}, removeEventListener() {} };
@@ -74,7 +74,7 @@ function useDeviceContrast() {
 /* A classic scrollbar's width, in g (0 where scrollbars overlay, as on every phone). On a window
    with room for it the shell is widened by that much (backer-page.css --bp-sb-g), so the content
    beside the scrollbar keeps its whole 35g, as the desktop panes do (useDesktopLayout.js). */
-function useScrollbarAllowance(ref) {
+export function useScrollbarAllowance(ref) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
@@ -255,7 +255,7 @@ function UserChip({ who, push }) {
   );
 }
 
-function TopBar({ push, theme, who }) {
+export function TopBar({ push, theme, who }) {
   const wordmarkRef = useRef(null);
   useWordmarkFit(wordmarkRef);
   return (
@@ -559,7 +559,7 @@ function Skeleton() {
 
 /* The backer's page on a desktop window (Bankroll design 72): the app's own threshold (useDesktopLayout's
    1024 wide), as a class, so the CSS stays in g and r. */
-function useWide() {
+export function useWide() {
   const q = '(min-width: 1024px)';
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia && window.matchMedia(q).matches);
   useEffect(() => {
