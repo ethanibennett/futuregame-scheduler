@@ -10146,11 +10146,21 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      with the admin row the pair ran past the clip. So the stack the bottom seat will hold at its fullest is measured
      (the run and the name, one line or a hi-lo's two, as invisible stand-ins where the step has none yet: the same
      answer at every step, so the table never changes size mid-hand) and the table gives up just what it needs to
-     end 0.5r above the clip. Not on the desktop pane, whose table has room under it. */
+     end 0.5r above the clip. Not on the desktop pane, whose table has room under it.
+     A phone on its side (2026-12-02) too: there the landscape table is min(96cqh,
+     96cqw / 1.75) tall and centred in the slot, so it fills the slot's height on a phone, and the bottom seat's plaque
+     ended at the clip with its draw run, its hand name and the dealer button under it, cut off. It gives up height the
+     same way, its top kept where it was (the top seat's fan has 3px of air there), and since what hangs under the table
+     is sized by the table too, how far the stack's foot moves for each r given up is measured, not assumed. */
   const placeTableFoot = (table) => {
     const slot = table.parentElement;
-    if (!slot || !slot.classList.contains('replayer-table-slot') || !table.closest('.replayer-fullbleed')) return;
+    // A phone on its side only: a desktop window's landscape table is sized to its ink already (styles.css,
+    // html[data-layout="desktop"]), and the pane has room under it.
+    const land = !!table.closest('.replayer-landscape') && !table.closest('.replayer-in-pane')
+      && document.documentElement.dataset.layout !== 'desktop';
+    if (!slot || !slot.classList.contains('replayer-table-slot') || !(land || table.closest('.replayer-fullbleed'))) return;
     table.style.height = '';
+    table.style.alignSelf = ''; table.style.marginTop = '';   // a phone turned upright again keeps none of it
     if (!table.clientHeight || !slot.clientHeight) return;
     let low = null, lowB = -Infinity;
     table.querySelectorAll('.replayer-seat[data-seat]').forEach(st => {
@@ -10178,7 +10188,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
       return op.getBoundingClientRect().top + op.clientTop + e.offsetTop + e.offsetHeight;
     };
     const stackBottom = () => Math.max(plaque.getBoundingClientRect().bottom,
-      ...[...low.querySelectorAll('.replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost])')].map(restBottom));
+      ...[...low.querySelectorAll('.replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost]), .replayer-dealer-btn')].map(restBottom));
     const probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;visibility:hidden;width:0;height:calc(var(--subrow) * 100)';
     slot.appendChild(probe);
@@ -10187,6 +10197,22 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     const S = slot.getBoundingClientRect();
     const clip = S.bottom - parseFloat(getComputedStyle(slot).paddingBottom || 0) - guPx(table) * 0.71 / 2;
     const room = S.height - (parseFloat(getComputedStyle(slot).paddingTop) || 0) - (parseFloat(getComputedStyle(slot).paddingBottom) || 0);
+    if (land) {
+      const HEIGHT = 'min(96cqh, 96cqw / 1.75)';   // styles.css, the landscape table
+      let n = 0, lastN = null, lastOver = 0, rate = 1;
+      for (let pass = 0; pass < 4; pass++) {
+        const over = stackBottom() - clip;
+        if (over <= 0.5) break;
+        if (lastN !== null && n > lastN) rate = Math.min(1.5, Math.max(0.3, (lastOver - over) / ((n - lastN) * rs)));
+        lastN = n; lastOver = over;
+        n += (over + 0.25) / (rate * rs);
+        table.style.alignSelf = 'flex-start';
+        table.style.marginTop = `calc((100cqh - ${HEIGHT}) / 2)`;
+        table.style.height = `calc(${HEIGHT} - var(--subrow) * ${n.toFixed(3)})`;
+      }
+      stand.forEach(e => e.remove());
+      return;
+    }
     let foot = 4;
     for (let pass = 0; pass < 3; pass++) {
       const over = stackBottom() - clip;

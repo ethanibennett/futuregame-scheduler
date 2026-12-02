@@ -1268,9 +1268,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
     been and move it again, a readout further off the felt each render (2026-11-16).
     **The placement order** (HandReplayerView's layout effects, after the board's and before the moments effect, which
     reads the wagers where they rest), the middle of the felt first, then what belongs to a seat, then the pill:
-    0. on the phone, the table's foot (`placeTableFoot`): the bottom seat's fullest stack (plaque, draw run, hand name;
-       invisible stand-ins where the step has none, so it is one answer for the whole hand) must end 0.5r above the
-       slot's clip, and the table gives up exactly what that needs (inline height, `100cqh - var(--subrow) * N`);
+    0. on the phone, the table's foot (`placeTableFoot`): the bottom seat's fullest stack (plaque, draw run, hand name,
+       the dealer button; invisible stand-ins where the step has none, so it is one answer for the whole hand) must end
+       0.5r above the slot's clip, and the table gives up exactly what that needs (inline height, `100cqh -
+       var(--subrow) * N`). A phone on its side too (2026-12-02; not a desktop window, whose landscape height is sized to
+       its ink): `min(96cqh, 96cqw / 1.75) - var(--subrow) * N`, its top kept where centring put it (`align-self:
+       flex-start` and that margin), N solved from how far the stack's foot moves per r, measured (a 2-7 TD table gives
+       up 13% of its height at 874x402, a ten-seat hold'em one 3%);
     1. a seat's cards on the screen by the fanned cards' own extent, not the row's box, the WHOLE SEAT moving in so the
        cards stay centred on its plaque (owner, 2026-11-28: "Why aren't this player's cards centered on the box"; a margin
        on `.replayer-seat`: sliding the row alone left a five-card fan up to 0.96g off its plaque), measured where every card
