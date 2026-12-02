@@ -26,19 +26,26 @@ const built = new Map();
    blue, clubs green. The white faces are made from the coloured ones here (whiteFace), so public/cards stays the one
    source. A viewer preference, chosen in Replayer settings > Cards > Deck (localStorage 'replayerCardDeck'), and
    read by every face drawn: the replayer, saved rows, the trainers, the camera
-   overlay and the exports. A shared link does not carry it, as it does not carry the card back. */
+   overlay and the exports. A shared link does not carry it, as it does not carry the card back.
+   'classic' (owner, 2026-12-02: "Add the option of a white background deck with regular red/black suits") is the white
+   card with the two-colour deck's inks: spades and clubs black, hearts and diamonds red (CLASSIC_INK, WHITE_INK's own
+   black and red). */
 /* The labels (owner, 2026-11-30): never "Colored" beside "White", which together read as segregation-era signage.
    Filled is each card filled with its suit's colour; Standard the white card the owner asked for ("a standard white
    background four color deck"). The ids stay as stored. */
 export const CARD_DECKS = [
   { id: 'color', label: 'Filled' },
   { id: 'white', label: 'Standard' },
+  { id: 'classic', label: 'Classic' },
 ];
 export const CARD_DECK_KEY = 'replayerCardDeck';
 /* Each measured against white for the rank's sake: 17.0, 5.4, 5.8 and 5.1 to 1. */
 export const WHITE_INK = { s: '#1c1c1e', h: '#d1192e', d: '#1d5fd1', c: '#157f3b' };
+export const CLASSIC_INK = { s: WHITE_INK.s, c: WHITE_INK.s, h: WHITE_INK.h, d: WHITE_INK.h };
+/** Whether a deck is drawn on a white card (Standard, Classic): the high-contrast filter is not for those. */
+export const isWhiteDeck = (v) => v === 'white' || v === 'classic';
 
-export function normalizeCardDeck(v) { return v === 'white' ? 'white' : 'color'; }
+export function normalizeCardDeck(v) { return isWhiteDeck(v) ? v : 'color'; }
 /* The stored choice, read when this module first loads (before any face is drawn; not in main.jsx, which would pull
    the 52 faces into the app's first chunk). */
 let deck = (() => {
@@ -51,8 +58,8 @@ export function cardDeck() { return deck; }
 /* A coloured face to its white one. Every face is one card-sized rect in the suit's colour (its class's fill), the
    pips in a darker shade (one class), and the rank in white (cls-3): the rect goes white, the pips and the rank take
    the suit's ink, and a hairline edge is drawn over it all so the card keeps its shape on a white page. */
-export function whiteFace(svg, suit) {
-  const ink = WHITE_INK[suit];
+export function whiteFace(svg, suit, inks = WHITE_INK) {
+  const ink = inks[suit];
   if (!ink || !svg) return svg;
   const bg = (/<rect class="(cls-\d+)"/.exec(svg) || [])[1];
   return svg
@@ -62,13 +69,13 @@ export function whiteFace(svg, suit) {
 
 /** The face of a card ('Ah') in the chosen deck, or in the one named (a settings thumbnail shows both). */
 export function cardFaceSrc(key, which) {
-  const d = which === 'white' || which === 'color' ? which : deck;
+  const d = which === 'color' || isWhiteDeck(which) ? which : deck;
   const cacheKey = d + ':' + key;
   let uri = built.get(cacheKey);
   if (uri) return uri;
   let svg = FACES[key];
   if (!svg) return '/cards/cards_gui_' + key + '.svg';
-  if (d === 'white') svg = whiteFace(svg, String(key).slice(-1));
+  if (isWhiteDeck(d)) svg = whiteFace(svg, String(key).slice(-1), d === 'classic' ? CLASSIC_INK : WHITE_INK);
   uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   built.set(cacheKey, uri);
   return uri;

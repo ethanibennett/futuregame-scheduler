@@ -191,9 +191,9 @@ const MEASURE = () => {
 const SELF_OK = new Set(['card|plaque', 'card|card', 'button|plaque', 'action|card', 'action|plaque', 'card|readout']);
 // The pot's figure and its chips; the board's own cards; the replay's controls side by side.
 const FELT_OK = new Set(['pot|pot', 'board|board', 'game|pot', 'control|control']);
-// What the watermark is held against; anything else may pass over it. Since the room's logo stands beside the
-// wordmark (2026-12-02), the pair is held against the seats' plaques and cards too: it is sized to the felt between
-// them (HandReplayerView fitMark).
+// What the watermark is held against; anything else may pass over it. Since a room's logo joined the wordmark on the
+// felt (2026-12-02: the wordmark above the pot, the logo under the board), both are held against the seats' plaques and
+// cards too: they sit in bands measured clear of them, and the logo is sized to the felt there (HandReplayerView fitMark).
 const MARK_VS = new Set(['game', 'pot', 'plaque', 'card']);
 function collisions(m, slack) {
   const out = [];

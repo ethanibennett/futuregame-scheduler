@@ -1,4 +1,4 @@
-import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc, CARD_DECKS, CARD_DECK_KEY, normalizeCardDeck, setCardDeck, warmFaces, warmFaceUri, faceIsWarm, faceNamesIn, ALL_FACES } from '../utils/card-faces.js';
+import { cardFaceSrc, rankOnlyFaceSrc, unknownCardFaceSrc, CARD_DECKS, CARD_DECK_KEY, normalizeCardDeck, isWhiteDeck, setCardDeck, warmFaces, warmFaceUri, faceIsWarm, faceNamesIn, ALL_FACES } from '../utils/card-faces.js';
 import { boardSuitFills, readingAcross, undecidedLine } from '../utils/board-suit-fills.js';
 import { availableCardBacks, CARD_BACK_KEY, normalizeCardBack, applyCardBack } from '../utils/card-back.js';
 import { nameBook, nameSuggestions, restOfTable, isDefaultName, proIndex } from '../utils/player-names.js';
@@ -2587,8 +2587,8 @@ function ReplayerSettingsPanel({ onClose, settings, onUpdate }) {
               ))}
             </div>
           </div>
-          {/* The white deck's suits are already off the felt, and the filter would only wash its inks out. */}
-          {settings.cardDeck !== 'white' && rows([
+          {/* The white decks' suits are already off the felt, and the filter would only wash their inks out. */}
+          {!isWhiteDeck(settings.cardDeck) && rows([
             { key:'highContrastDeck', label:'High-Contrast Deck', sub:'Lifts the suits off the felt' },
           ])}
           {/* The back every face-down card wears (utils/card-back.js), shown as two of it on the felt. Only the designs
@@ -9075,7 +9075,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
   // Was ' four-color-deck', a class with zero rules in the stylesheet - a dead
   // switch. The deck is already four-colour; what it needs is value separation.
   // Not on the white deck: its filter brightens the inks off the white, which is the one thing it must not do.
-  const hcDeckClass = rSettings.highContrastDeck && rSettings.cardDeck !== 'white' ? ' hc-deck' : '';
+  const hcDeckClass = rSettings.highContrastDeck && !isWhiteDeck(rSettings.cardDeck) ? ' hc-deck' : '';
   const boardAnimClass = getBoardAnimClass();
 
   /* The flop is dealt the way a dealer spreads it: the three cards land as one
@@ -10925,50 +10925,43 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     });
   };
   useLayoutEffect(() => { if (tableRef.current) placeRunTags(tableRef.current); });
-  /* The room's (or the event's) logo beside the wordmark (owner, 2026-12-02: "Don't replace the wordmark, put the logo
-     next to it", "You can adjust the size based on the number of players too"). The pair is centred where the wordmark
-     sat, and the logo takes the room the felt has beside it at the mark's height, measured: the nearest seat plaque or
-     card row on each side within the mark's band, else the felt's edge, r/2 clear. Measured in WebKit, that is 6.1em
-     either side of the centre on a phone 402 or 430 wide with up to seven seats, 4.3em with eight to ten (the side seats
-     sit level with the mark), 4.3-6.1em at 375x667, and 14em or more on a desktop table. The logo is as large as its
-     height allows (min(2em, 5.8cqh); 13cqh on a landscape table) and no wider than the wordmark; with less room the pair
-     shrinks together (to 0.55 at least), the logo keeping its size beside the wordmark: narrowing the logo alone left
-     Wynn's 24px tall beside a full wordmark on a ten-seat phone table. Worked out once a hand at each size of table, so
-     the mark never changes size between steps; before the pill, which moves off it. */
-  const markFitRef = useRef({ key: '', hand: null, k: 1, w: 0 });
+  /* The room's (or the event's) logo, under the board and the game pill with the wordmark above the pot (felt-logo.css;
+     owner, 2026-12-02: "put the venue below the board and the futuregame wordmark above it", earlier "You can adjust
+     the size based on the number of players too"). The logo is as large as its height allows (min(2em, 5.8cqh); 13cqh on
+     a landscape table) and no wider than the wordmark, and then no wider than the felt clear at its own height, measured:
+     the nearest seat plaque or card row on each side within its band, else the felt's edge, r/2 clear (a ten-seat
+     table's side seats come in further than a six-seat one's). Worked out once a hand at each size of table, so it
+     never changes size between steps; before the pill, which moves off it. */
+  const markFitRef = useRef({ key: '', hand: null, w: 0 });
   const fitMark = (table) => {
     const wm = table.querySelector('.replayer-watermark.has-logo');
     if (!wm || !table.clientWidth || !table.clientHeight) return;
-    const row = wm.querySelector('.replayer-watermark-row');
-    const word = wm.querySelector('.replayer-watermark-word');
     const logo = wm.querySelector('.replayer-watermark-logo');
-    if (!row || !word || !logo) return;
+    if (!logo) return;
     const ar = Number(logo.style.getPropertyValue('--logo-ar')) || 3;
     const land = !!table.closest('.replayer-landscape');
     const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${ar.toFixed(3)}`;
-    const apply = ({ k, w }) => { row.style.setProperty('--mark-k', String(k)); logo.style.setProperty('--logo-w', `${w}px`); };
+    const apply = ({ w }) => logo.style.setProperty('--logo-w', `${w}px`);
     if (markFitRef.current.key === key && markFitRef.current.hand === hand) { apply(markFitRef.current); return; }
-    row.style.removeProperty('--mark-k');
     logo.style.removeProperty('--logo-w');
     const fs = parseFloat(getComputedStyle(wm).fontSize) || 16;
     const r = subrowPx(table);
-    const hCap = Math.min(2 * fs, (land ? 0.13 : 0.058) * table.clientHeight);
-    const wordW = word.offsetWidth;
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 0.8 * fs;
-    const want = Math.min(wordW, hCap * ar);
+    const hCap = Math.min(2 * fs, (table.closest('.replayer-in-pane') ? 0.12 : land ? 0.13 : 0.058) * table.clientHeight);
+    const want = Math.min(5.7 * fs, hCap * ar);
     const wr = wm.getBoundingClientRect();
     const cx = wr.left + wr.width / 2, cy = wr.top + wr.height / 2;
-    const half = Math.max(hCap, fs) / 2 + r / 2;
+    const half = Math.max(hCap, want / ar) / 2 + r / 2;
     const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
     let L = felt.left, R = felt.right;
+    // Only a seat wholly to one side narrows it: one across the middle (the bottom seat's cards under a desktop table's
+    // logo) is above or below it, which no width answers (measured: it cut the WPT lockup to 2em on a 9-seat table).
     table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards').forEach((el) => {
       const b = el.getBoundingClientRect();
       if (!b.width || b.bottom <= cy - half || b.top >= cy + half) return;
-      if (b.left + b.width / 2 < cx) L = Math.max(L, b.right); else R = Math.min(R, b.left);
+      if (b.right <= cx) L = Math.max(L, b.right); else if (b.left >= cx) R = Math.min(R, b.left);
     });
     const avail = 2 * (Math.min(cx - L, R - cx) - r / 2);
-    const k = Math.min(1, Math.max(0.55, avail / (wordW + gap + want)));
-    markFitRef.current = { key, hand, k, w: want * k };
+    markFitRef.current = { key, hand, w: Math.max(Math.min(want, avail), 2 * fs) };
     apply(markFitRef.current);
   };
   useLayoutEffect(() => { if (tableRef.current) fitMark(tableRef.current); });
@@ -13659,15 +13652,14 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
         {/* Moved off 66%: the tournament block is printed on the cloth there
             now, and that is content where this is decoration. Under the pot,
             where being partly behind the board is what a watermark is for. */}
-        {feltMark === 'logo' ? (
-          <div className="replayer-watermark has-logo">
-            <span className="replayer-watermark-row">
-              <span className="replayer-watermark-word">futurega.me</span>
-              <span className="replayer-watermark-logo" role="img" aria-label={feltRoom && (feltRoom.series || feltRoom.name) ? (feltRoom.series || feltRoom.name) : 'The room'}
-                style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
-            </span>
+        {feltMark === 'logo' ? (<>
+          {/* The wordmark above the pot and the board, the room's logo under the board and the game pill (owner,
+              2026-12-02: "put the venue below the board and the futuregame wordmark above it"; felt-logo.css). */}
+          <div className="replayer-watermark is-above">futurega.me</div>
+          <div className="replayer-watermark has-logo" role="img" aria-label={feltRoom && (feltRoom.series || feltRoom.name) ? (feltRoom.series || feltRoom.name) : 'The room'}>
+            <span className="replayer-watermark-logo" style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
           </div>
-        ) : (
+        </>) : (
           <div className={'replayer-watermark' + (feltMark === 'wait' ? ' is-waiting' : feltRoomKey ? ' is-late' : '')}>futurega.me</div>
         )}
 

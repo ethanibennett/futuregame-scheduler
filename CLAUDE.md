@@ -1505,7 +1505,10 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   `public/cards` stays the one source. A viewer preference (`replayerCardDeck`), not carried by a link; `cardFaceSrc` reads
   it, so the replayer, saved rows, trainers, camera overlay and exports all draw it. HandReplayerView sets it in the render
   (`setCardDeck`), so a change shows in the same frame. High-Contrast Deck is hidden and not applied on Standard. The labels are never "Colored" beside "White" (owner,
-  2026-11-30: together they read as segregation-era signage); the ids `color` / `white` stay as stored.
+  2026-11-30: together they read as segregation-era signage); the ids `color` / `white` stay as stored. **Classic**
+  (owner, 2026-12-02: "Add the option of a white background deck with regular red/black suits"; id `classic`,
+  `CLASSIC_INK`): the same white card in two inks, spades and clubs black, hearts and diamonds red (WHITE_INK's own);
+  `isWhiteDeck` covers both white decks (no High-Contrast Deck on either).
   The 10 fits a fan (owner, 2026-11-30: "10 is too close to the card edge", then 2026-12-01: "10 is too far to the right
   now, need to splay way too much to even show it all"): its 1 and 0 4 units apart (the font's 11.4), the pair 0.92 as
   wide, its ink from x 10 to 62 of the 180-unit face (it was 2.4 to 66, then 18.3 to 82), so it ends where the A does
@@ -1528,12 +1531,15 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
 - **The room's logo on the felt** (owner, 2026-12-02: "we should grab them for the replayer felt"; the trademark risk
   weighed and taken: "I'm okay with the risk for now, we don't need to put it in the App Store screenshots"; then
   "Don't replace the wordmark, put the logo next to it", "You can adjust the size based on the number of players too"):
-  a hand that names its room prints that room's logo BESIDE the futurega.me wordmark, the pair centred where the
-  wordmark sat, in the wordmark's ink (a CSS mask over currentColor, so every theme; `components/felt-logo.css`), the
-  logo 0.28 strong and the wordmark kept at 0.2. HandReplayerView `fitMark` (before placePill) sizes it once a hand at
-  each size of table: the logo as large as min(2em, 5.8cqh) tall (13cqh landscape) allows and no wider than the
-  wordmark, and the pair scaled together (to 0.55 at least) to the felt clear between the seats' plaques and card rows
-  at its height, r/2 off them (a phone 402 wide: 6.1em either side with up to seven seats, 4.3em with eight to ten).
+  a hand that names its room prints that room's logo as well as the futurega.me wordmark, both in the wordmark's ink
+  (a CSS mask over currentColor, so every theme; `components/felt-logo.css`), the logo 0.28 strong. Since "put the
+  venue below the board and the futuregame wordmark above it. In games without flops we can push them closer together
+  vertically": the wordmark above the pot at 27% of the table's height (29% landscape), the logo under the board and
+  the game pill at 67% (71%), and with no board (stud, draw) in the board's slot at 47% (46.5%), the bands measured
+  clear over every step of 2- to 10-seat hands; a hand with no room keeps the wordmark alone at 47%. HandReplayerView
+  `fitMark` (before placePill) sizes the logo once a hand at each size of table: as large as min(2em, 5.8cqh) tall
+  (13cqh landscape) allows, no wider than the wordmark, then no wider than the felt clear at its height between the
+  seats wholly to either side, r/2 off them.
   **Special events print their own** (owner: "Also get the WSOP logo and the Wynn WPT world championship logo for
   special events"): `EVENT_MARKS` in lib/venue-logos.js by the series' title (WSOP, WSOPC, WSOP Circuit, Paradise,
   International, Super Circuit: the WSOP logo; "WPT World Championship": its Wynn lockup), from

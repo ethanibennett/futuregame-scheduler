@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FACES } from '../../card-faces.generated.js';
-import { whiteFace, WHITE_INK, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck, faceNamesIn, ALL_FACES, warmFaces, rankOnlyFaceSrc, unknownCardFaceSrc } from '../card-faces.js';
+import { whiteFace, WHITE_INK, CLASSIC_INK, CARD_DECKS, isWhiteDeck, cardFaceSrc, setCardDeck, cardDeck, normalizeCardDeck, faceNamesIn, ALL_FACES, warmFaces, rankOnlyFaceSrc, unknownCardFaceSrc } from '../card-faces.js';
 
 const fills = (svg) => [...svg.matchAll(/\.(cls-\d+)\s*\{\s*fill:\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => [m[1], m[2].toLowerCase()]);
 
@@ -90,6 +90,25 @@ test('the chosen deck is what cardFaceSrc draws; a deck named in the call wins; 
   setCardDeck('color');
   assert.equal(cardFaceSrc('Ah'), colour);
   assert.equal(cardFaceSrc('Ah', 'white'), white);
+});
+
+// The two-colour white deck (owner, 2026-12-02: "Add the option of a white background deck with regular red/black suits"):
+// the same white card, spades and clubs black, hearts and diamonds red; a third choice, kept as stored like the others.
+test('Classic: the white card in two inks, red for hearts and diamonds, black for spades and clubs', () => {
+  assert.deepEqual(CARD_DECKS.map((d) => d.id), ['color', 'white', 'classic']);
+  assert.ok(CARD_DECKS.every((d) => !/colou?red|white/i.test(d.label)), 'never Colored beside White (owner, 2026-11-30)');
+  assert.equal(normalizeCardDeck('classic'), 'classic');
+  assert.deepEqual([isWhiteDeck('classic'), isWhiteDeck('white'), isWhiteDeck('color')], [true, true, false]);
+  for (const key of ['Ah', 'Kd', 'Qs', '2c']) {
+    const svg = decodeURIComponent(cardFaceSrc(key, 'classic'));
+    const inks = new Set(fills(svg).map(([, f]) => f));
+    const want = /[hd]$/.test(key) ? WHITE_INK.h : WHITE_INK.s;
+    assert.deepEqual([...inks].sort(), ['#fff', want].sort(), key);
+  }
+  assert.equal(CLASSIC_INK.d, CLASSIC_INK.h);
+  assert.equal(CLASSIC_INK.c, CLASSIC_INK.s);
+  assert.notEqual(cardFaceSrc('Kc', 'classic'), cardFaceSrc('Kc', 'white'), 'a club is black here, green on Standard');
+  assert.equal(cardFaceSrc('Ks', 'classic'), cardFaceSrc('Ks', 'white'), 'a spade is the same on both');
 });
 
 // The faces a replay decodes as it opens (owner, 2026-11-30: a queen "slow/flickery to arrive").
