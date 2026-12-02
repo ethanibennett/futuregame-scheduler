@@ -208,3 +208,15 @@ test('the room a hand was played in comes back from a link, and a hand with none
   assert.ok(!none.split('.').slice(5).some((p) => p.charAt(0) === 'r'), none);
   assert.equal(SH.decodeHand(none).event, undefined);
 });
+// And its series ('s', the event's venue), whose own mark a special event prints beside the wordmark (owner,
+// 2026-12-02: "the WSOP logo and the Wynn WPT world championship logo for special events").
+test('the series comes back from a link with the room, and a Personal day sends none', () => {
+  const base = nlh(['Opp 1', 'Hero', 'Opp 2'], '');
+  const enc = SH.encodeHand({ ...base, event: { room: 'Wynn', property: 'Wynn Las Vegas', venue: '2026 WPT World Championship' } });
+  const s = enc.split('.').slice(5).filter((p) => p.charAt(0) === 's');
+  assert.equal(s.length, 1, enc);
+  assert.match(s[0], /^s[A-Za-z0-9_-]+$/, 'fragment-safe, no separator');
+  assert.deepEqual(SH.decodeHand(enc).event, { room: 'Wynn Las Vegas', venue: '2026 WPT World Championship' });
+  const personal = SH.encodeHand({ ...base, event: { room: 'Home', venue: 'Personal' } });
+  assert.ok(!personal.split('.').slice(5).some((p) => p.charAt(0) === 's'), personal);
+});

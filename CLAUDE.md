@@ -1526,19 +1526,37 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   denomination as often as it goes, five stacks at most; owner, 2026-11-16: "Pot still not showing the right amount of
   chips", when 71 drew as two 25s). A wager's own column stays five chips.
 - **The room's logo on the felt** (owner, 2026-12-02: "we should grab them for the replayer felt"; the trademark risk
-  weighed and taken: "I'm okay with the risk for now, we don't need to put it in the App Store screenshots"): a hand
-  that names its room prints that room's logo where the futurega.me wordmark sits, in the wordmark's ink (a CSS mask
-  over currentColor, so every theme; `components/felt-logo.css`), at most 5.7em wide and min(2em, 5.8cqh) tall
-  (13cqh landscape), 0.28 strong. The room comes from the hand's event (Tags and event > Played in, which now stores
-  the row's `property` too) or a link's `r` part (base64url, `hand-shorthand.js`); `utils/venue-logo.js` asks
-  `GET /api/venue-logo?name=&tid=` (public), and the mark's place stays empty until it answers, the wordmark fading in
-  on a 404. Server: `lib/venue-logos.js`. PokerAtlas's venue records carry each room's logo (`image.url`, a PNG or JPEG
+  weighed and taken: "I'm okay with the risk for now, we don't need to put it in the App Store screenshots"; then
+  "Don't replace the wordmark, put the logo next to it", "You can adjust the size based on the number of players too"):
+  a hand that names its room prints that room's logo BESIDE the futurega.me wordmark, the pair centred where the
+  wordmark sat, in the wordmark's ink (a CSS mask over currentColor, so every theme; `components/felt-logo.css`), the
+  logo 0.28 strong and the wordmark kept at 0.2. HandReplayerView `fitMark` (before placePill) sizes it once a hand at
+  each size of table: the logo as large as min(2em, 5.8cqh) tall (13cqh landscape) allows and no wider than the
+  wordmark, and the pair scaled together (to 0.55 at least) to the felt clear between the seats' plaques and card rows
+  at its height, r/2 off them (a phone 402 wide: 6.1em either side with up to seven seats, 4.3em with eight to ten).
+  **Special events print their own** (owner: "Also get the WSOP logo and the Wynn WPT world championship logo for
+  special events"): `EVENT_MARKS` in lib/venue-logos.js by the series' title (WSOP, WSOPC, WSOP Circuit, Paradise,
+  International, Super Circuit: the WSOP logo; "WPT World Championship": its Wynn lockup), from
+  `data/event-marks/*.png`, made by `scripts/build-felt-marks.js` (Commons' WSOP logo; the white ink of the lockup on
+  Wynn's 2026 banner). **Light ink** (owner: "We want a pretty minimal overall visual impact so for the badge logos
+  let's search for alternatives that use less ink (the Wynn logo is basically perfect for this)"): a mark over 25% ink
+  in its box (a badge, a disc, block lettering; Wynn's is 12%; 56 of the 126 feed rooms with a mark on 2 Dec) is drawn
+  as line art (`lineArt`: solid shapes keep a band 2.2% of the logo's height along their edges), and no mark keeps more
+  than 22% (`INK_MAX`, a heavier one prints fainter). A room that publishes a lighter version of its own gets that
+  instead, from `data/room-marks/<PokerAtlas id>.png` (Seminole Hard Rock Hollywood and Tampa: their one-colour footer
+  logos); the WSOP and WPT sites offer no lighter artwork to a script. The disk cache's names carry `MARK_VERSION` and
+  the client's URL `v=`, so a change to the rules remakes every mark. The room comes from the hand's event (Tags and event > Played in, which now stores the row's
+  `property` too) or a link's `r` part, the series from the event's `venue` or the link's `s` part (base64url,
+  `hand-shorthand.js`); `utils/venue-logo.js` asks `GET /api/venue-logo?name=&tid=&series=` (public), and the mark's
+  place stays empty until it answers, the wordmark fading in alone on a 404. Server: `lib/venue-logos.js`. PokerAtlas's venue records carry each room's logo (`image.url`, a PNG or JPEG
   on a plain field), kept per room as the 6th column of `data/venue-directory.json` (`build-venue-directory.js`; 1,161
   of 1,183 rooms); the route resolves the name (or the event row's property, or its WSOP stop) there, fetches that key
   from PokerAtlas's bucket once, makes the mark (the ink's distance from the field as alpha, a hairline cut where two
   inks meet so a badge's lettering reads, refused as a photograph or a solid block) and keeps it beside the database
   (`venue-logos/`, `VENUE_LOGO_DIR`; `.none` retried after a week). The App Store shots' hand names no room.
-  `npm run test:venue-logos`; `check:replayer-collisions --room "<name>"` holds the mark against the pot and the pill.
+  `npm run test:venue-logos`; `check:replayer-collisions --room "<name>"` tags every hand with the room and fails where
+  the logo does not print; the guard holds the mark (alone or a pair) against the pot, the pill and the seats' plaques
+  and cards.
 - **A board card with a rank and no suit** ("Kx", which quick add writes when no suit was said) is drawn face up as its
   rank on slate with a "?" for the suit (`rankOnlyFaceSrc`, utils/card-faces.js), on the felt and in the share image;
   it was a back. With no winner stored, the replay reads the hand on every suit the card could be

@@ -6890,11 +6890,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      inside onDone, which is why it never announced where the file went. */
   const toast = useToast();
   const hand = useMemo(() => dropDeadActions(enteredHand), [enteredHand]);
-  /* The room's logo on the felt, where the hand names its room (utils/venue-logo.js). Until the answer comes the mark's
-     place stays empty, so a hand from a room with a logo never shows the wordmark and then swaps it; a room with none
-     gets the wordmark. */
+  /* The room's logo (or its special event's) beside the felt's wordmark, where the hand names its room
+     (utils/venue-logo.js; fitMark sizes the pair). Until the answer comes the mark's place stays empty, so the wordmark
+     never shows alone and then moves aside for the logo; a room with none gets the wordmark alone. */
   const feltRoom = handRoom(enteredHand);
-  const feltRoomKey = feltRoom ? `${feltRoom.name}|${feltRoom.tid || ''}` : '';
+  const feltRoomKey = feltRoom ? `${feltRoom.name}|${feltRoom.tid || ''}|${feltRoom.series || ''}` : '';
   const [feltLogo, setFeltLogo] = useState({ key: '', logo: null });
   useEffect(() => {
     if (!feltRoomKey) return undefined;
@@ -10920,6 +10920,53 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     });
   };
   useLayoutEffect(() => { if (tableRef.current) placeRunTags(tableRef.current); });
+  /* The room's (or the event's) logo beside the wordmark (owner, 2026-12-02: "Don't replace the wordmark, put the logo
+     next to it", "You can adjust the size based on the number of players too"). The pair is centred where the wordmark
+     sat, and the logo takes the room the felt has beside it at the mark's height, measured: the nearest seat plaque or
+     card row on each side within the mark's band, else the felt's edge, r/2 clear. Measured in WebKit, that is 6.1em
+     either side of the centre on a phone 402 or 430 wide with up to seven seats, 4.3em with eight to ten (the side seats
+     sit level with the mark), 4.3-6.1em at 375x667, and 14em or more on a desktop table. The logo is as large as its
+     height allows (min(2em, 5.8cqh); 13cqh on a landscape table) and no wider than the wordmark; with less room the pair
+     shrinks together (to 0.55 at least), the logo keeping its size beside the wordmark: narrowing the logo alone left
+     Wynn's 24px tall beside a full wordmark on a ten-seat phone table. Worked out once a hand at each size of table, so
+     the mark never changes size between steps; before the pill, which moves off it. */
+  const markFitRef = useRef({ key: '', hand: null, k: 1, w: 0 });
+  const fitMark = (table) => {
+    const wm = table.querySelector('.replayer-watermark.has-logo');
+    if (!wm || !table.clientWidth || !table.clientHeight) return;
+    const row = wm.querySelector('.replayer-watermark-row');
+    const word = wm.querySelector('.replayer-watermark-word');
+    const logo = wm.querySelector('.replayer-watermark-logo');
+    if (!row || !word || !logo) return;
+    const ar = Number(logo.style.getPropertyValue('--logo-ar')) || 3;
+    const land = !!table.closest('.replayer-landscape');
+    const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${ar.toFixed(3)}`;
+    const apply = ({ k, w }) => { row.style.setProperty('--mark-k', String(k)); logo.style.setProperty('--logo-w', `${w}px`); };
+    if (markFitRef.current.key === key && markFitRef.current.hand === hand) { apply(markFitRef.current); return; }
+    row.style.removeProperty('--mark-k');
+    logo.style.removeProperty('--logo-w');
+    const fs = parseFloat(getComputedStyle(wm).fontSize) || 16;
+    const r = subrowPx(table);
+    const hCap = Math.min(2 * fs, (land ? 0.13 : 0.058) * table.clientHeight);
+    const wordW = word.offsetWidth;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0.8 * fs;
+    const want = Math.min(wordW, hCap * ar);
+    const wr = wm.getBoundingClientRect();
+    const cx = wr.left + wr.width / 2, cy = wr.top + wr.height / 2;
+    const half = Math.max(hCap, fs) / 2 + r / 2;
+    const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
+    let L = felt.left, R = felt.right;
+    table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards').forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || b.bottom <= cy - half || b.top >= cy + half) return;
+      if (b.left + b.width / 2 < cx) L = Math.max(L, b.right); else R = Math.min(R, b.left);
+    });
+    const avail = 2 * (Math.min(cx - L, R - cx) - r / 2);
+    const k = Math.min(1, Math.max(0.55, avail / (wordW + gap + want)));
+    markFitRef.current = { key, hand, k, w: want * k };
+    apply(markFitRef.current);
+  };
+  useLayoutEffect(() => { if (tableRef.current) fitMark(tableRef.current); });
   /* The game pill, last: moved to the nearest spot up or down where no seat's piece, the board, the pot or its rows,
      the watermark or a wager touches it (owner, 2026-11-16: "Watermark/variant collision": moved up to clear a wager,
      it landed on the wordmark's lower half). With no such spot (a ten-seat phone table at a split showdown), it fades
@@ -13608,8 +13655,12 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             now, and that is content where this is decoration. Under the pot,
             where being partly behind the board is what a watermark is for. */}
         {feltMark === 'logo' ? (
-          <div className="replayer-watermark is-logo" role="img" aria-label={feltRoom && feltRoom.name ? feltRoom.name : 'The room'}>
-            <span className="replayer-watermark-logo" style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
+          <div className="replayer-watermark has-logo">
+            <span className="replayer-watermark-row">
+              <span className="replayer-watermark-word">futurega.me</span>
+              <span className="replayer-watermark-logo" role="img" aria-label={feltRoom && (feltRoom.series || feltRoom.name) ? (feltRoom.series || feltRoom.name) : 'The room'}
+                style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
+            </span>
           </div>
         ) : (
           <div className={'replayer-watermark' + (feltMark === 'wait' ? ' is-waiting' : feltRoomKey ? ' is-late' : '')}>futurega.me</div>

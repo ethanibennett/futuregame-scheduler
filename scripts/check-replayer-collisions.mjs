@@ -191,8 +191,10 @@ const MEASURE = () => {
 const SELF_OK = new Set(['card|plaque', 'card|card', 'button|plaque', 'action|card', 'action|plaque', 'card|readout']);
 // The pot's figure and its chips; the board's own cards; the replay's controls side by side.
 const FELT_OK = new Set(['pot|pot', 'board|board', 'game|pot', 'control|control']);
-// What the watermark is held against; anything else may pass over it.
-const MARK_VS = new Set(['game', 'pot']);
+// What the watermark is held against; anything else may pass over it. Since the room's logo stands beside the
+// wordmark (2026-12-02), the pair is held against the seats' plaques and cards too: it is sized to the felt between
+// them (HandReplayerView fitMark).
+const MARK_VS = new Set(['game', 'pot', 'plaque', 'card']);
 function collisions(m, slack) {
   const out = [];
   const it = m.items;
@@ -307,7 +309,7 @@ async function worker(wi) {
       const fwd = page.locator('button[title^="Forward"]').first();
       await fwd.waitFor({ timeout: 8000 });
       if (ROOM) {
-        const shown = await page.locator('.replayer-watermark.is-logo').first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+        const shown = await page.locator('.replayer-watermark.has-logo').first().waitFor({ timeout: 8000 }).then(() => true, () => false);
         if (!shown) logoMissing.push(title);
       }
       for (let step = 0; step < MAX_STEPS; step++) {
