@@ -2389,7 +2389,7 @@ function finalize(c) {
   });
   // Social: search, a buddy, a group (its chat), creating one.
   step('social-search', async () => { await menu('Social', 'Social'); await vis('.social-search-input').first().fill('j'); await p.waitForTimeout(1200); }, 1);
-  step('social-buddy', async () => { await menu('Social', 'Social'); await tap('.social-buddy-card', 1200); }, 1);
+  step('social-buddy', async () => { await menu('Social', 'Social'); await tap('.social-buddy-card:not(.social-request-card)', 1200); }, 1);
   step('social-group', async () => { await menu('Social', 'Social'); await tap('.social-group-card', 1500); }, 1);
   step('social-create-group', async () => { await menu('Social', 'Social'); await tap('.social-new-btn', 900); });
   // A group's Members tab (invite, remove, the owner's leaderboard switch, delete); a buddy's
@@ -2410,12 +2410,12 @@ function finalize(c) {
   }, 1);
   step('social-buddy-add', async () => {
     await menu('Social', 'Social');
-    await tap('.social-buddy-card', 1200);
-    await tap('.social-action-btn:has-text("Add to Group")', 800);
+    await tap('.social-buddy-card:not(.social-request-card)', 1200);
+    await tap('.social-action-btn:has-text("Add to a group")', 800);
   }, 1);
   step('social-buddy-remove', async () => {
     await menu('Social', 'Social');
-    await tap('.social-buddy-card', 1200);
+    await tap('.social-buddy-card:not(.social-request-card)', 1200);
     await tap('.social-remove-quiet', 800);
   }, 1);
   step('social-search-connect', async () => { await menu('Social', 'Social'); await vis('.social-search-input').first().fill('fresh'); await p.waitForTimeout(1500); }, 1);

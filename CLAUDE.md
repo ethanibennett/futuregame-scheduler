@@ -18,6 +18,12 @@ sessions opened here own scheduler work.
   the third column was dropped 2026-10-10; the two panes sit 2g apart on the background, 2026-10-13) on the SAME g as the phone (g stays 430px/37; panes
   are 9N+1 g, widened by a classic scrollbar's width where one shows). Every tab's panes end on the
   shell's right edge (2026-11-11): Hands and Cash are list | second pane, the rest one pane to the edge.
+  **Social is list | second pane too** (owner, 2026-12-01: "this page looks pretty subpar"; `SocialView.jsx`, `social.css`):
+  the list (the search with At the table, Requests, Playing now with the breaks timeline, Friends by their next event,
+  Groups) in the main pane, and in App's `.dk-pane-side` (`dkSideSocial`) the selected friend (the first playing, else
+  the first, is always selected): what they are playing (the room's band, four figures), In common, their Upcoming as My
+  Schedule's lines (`ScheduleLine`'s `tag`: "You too"), the actions; two columns from 7 detail columns. A group's chat
+  takes that pane until closed. On the phone a friend opens inside their card with the same blocks, and a group takes the tab.
   Bankroll splits per section (Bankroll design 83-85, 2026-11-11): Overview (its tables), MTT and Cash (the selected
   result or session and the totals) and the Import review (Import and the check) claim App's `.dk-pane-side` through
   `hooks/useBankrollSide.js` (`useBankrollSide` / `SidePortal`); with no claim the tab is one pane. On desktop the

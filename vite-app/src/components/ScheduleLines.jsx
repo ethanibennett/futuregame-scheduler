@@ -33,7 +33,9 @@ export function ScheduleViewSwitch({ view, onView, style }) {
   );
 }
 
-export default function ScheduleLine({ t, past = false, selected = false, onOpen }) {
+/* A line can carry a short tag before its room (Social's "You too" on a friend's event you are in), and with no onOpen
+   it is a plain row, not a button. */
+export default function ScheduleLine({ t, past = false, selected = false, onOpen, tag = null, tagKind = '' }) {
   const personal = t.venue === 'Personal';
   const times = personal && t.event_name === 'Travel Day' ? timesOf(t.notes) : null;
   // The bar is the card's strip colour, a Personal day's included (its "PERSONAL" strip).
@@ -44,13 +46,15 @@ export default function ScheduleLine({ t, past = false, selected = false, onOpen
   const amount = personal ? '' : `${currencySymbol(t.venue, t.currency)}${Number(t.buyin || 0).toLocaleString('en-US')}`;
   const label = [time, t.event_name, room, amount].filter(Boolean).join(', ');
   return (
-    <div className={'tr-line sched-line' + (past ? ' is-past' : '') + (selected ? ' is-selected' : '')} data-tid={t.id}
-      role="button" tabIndex={0} onClick={onOpen} onKeyDown={barKeys(onOpen || (() => {}))} aria-label={label}
-      aria-pressed={selected || undefined}>
+    <div className={'tr-line sched-line' + (past ? ' is-past' : '') + (selected ? ' is-selected' : '') + (onOpen ? '' : ' is-static')} data-tid={t.id}
+      {...(onOpen ? { role: 'button', tabIndex: 0, onClick: onOpen, onKeyDown: barKeys(onOpen), 'aria-pressed': selected || undefined } : {})}
+      aria-label={label + (tag ? `, ${tag}` : '')}>
       <span className="an-cell an-td an-clip sched-line-time">{time}</span>
       <i className="tr-line-bar" aria-hidden="true" style={{ background: color }} />
       <span className="an-cell an-td an-clip tr-line-game" title={t.event_name}>
-        {t.event_name}{room ? <span className="tr-line-room"> {room}</span> : null}
+        {/* The tag before the room, so a long room's ellipsis never takes it. */}
+        {t.event_name}{tag ? <span className={'sched-line-tag' + (tagKind ? ' is-' + tagKind : '')}> {tag}</span> : null}
+        {room ? <span className="tr-line-room"> {room}</span> : null}
       </span>
       <span className="an-cell an-td an-num tr-line-amt">{amount}</span>
     </div>

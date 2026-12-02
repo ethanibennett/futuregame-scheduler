@@ -1,0 +1,158 @@
+/* The Social tab, redrawn (owner, 2026-12-01: "this page looks pretty subpar"; SocialView.jsx). The list's cards keep
+   their 7r shape (styles.css, "Social View"); this file adds the search row, the chevrons, the selected card, a friend
+   opened (inside their card on the phone, in App's second pane on the desktop) and the pane itself. */
+
+/* The list starts 1r under the top bar (2r down the desktop's pane, as Bankroll's second pane does); the search had no
+   room over it. Each section 3r under the last: the view's 1r gap and the header's 2r. */
+.social-view { padding-top: var(--subrow); }
+.app-shell.is-desktop .social-view.is-split { padding-top: calc(var(--subrow) * 2); }
+.social-view > .social-search { margin-bottom: 0; }
+
+/* The search, with At the table beside it: 5r, the input taking what the button leaves. */
+.soc-find { display: flex; gap: var(--gu); }
+.soc-find > .social-search-input { flex: 1 1 auto; min-width: 0; width: auto; }
+.soc-code-btn {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: calc(var(--gu) * 9); height: calc(var(--subrow) * 5); box-sizing: border-box;
+  margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm);
+  background: var(--brand-quiet); box-shadow: inset 0 0 0 var(--bw-hair) var(--brand); color: var(--brand-ink, var(--brand));
+  font-family: var(--font-condensed); font-size: var(--fs-xs); font-weight: var(--fw-bold);
+  letter-spacing: var(--track-caps); text-transform: uppercase; cursor: pointer;
+}
+.soc-code-btn > span { line-height: 1; }
+.soc-code-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (hover: hover) and (pointer: fine) { .soc-code-btn:hover { background: var(--hover-overlay); } }
+
+/* A row's chevron: a 2g x 5r cell, the icon 2r, centred (an icon's box is its ink). */
+.soc-chev {
+  flex: 0 0 calc(var(--gu) * 2); height: calc(var(--subrow) * 5);
+  display: grid; place-items: center; color: var(--text-muted);
+}
+.soc-chev svg { width: calc(var(--subrow) * 2); height: calc(var(--subrow) * 2); stroke-width: var(--icon-stroke); }
+
+/* Playing: the green dot, the line itself in the text colour (it was all green). */
+.social-buddy-status.live { color: var(--text); }
+
+/* The card in the second pane: a ring inside its box, as a selected Bankroll card has. */
+.social-buddy-card.is-selected,
+.social-group-card.is-selected { box-shadow: inset 0 0 0 calc(var(--subrow) * 0.25) var(--brand); }
+.social-buddy-row:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); border-radius: var(--radius-sm); }
+
+/* ── A friend, opened ── */
+.soc-detail .soc-sec-head { margin-bottom: var(--subrow); }
+.soc-detail .pic-counts { margin: 0; }
+/* The three boxes on whole g in each width they meet: 10 | 10 | 11 in the phone's 33g card, 11 each in the pane's 35g
+   column, 9 each 2g apart in the two-column pane's 31g (1fr thirds were 10.33g and 9.67g). */
+.soc-detail.is-inline .pic-counts { grid-template-columns: calc(var(--gu) * 10) calc(var(--gu) * 10) calc(var(--gu) * 11); }
+.soc-detail.is-pane .pic-counts { grid-template-columns: repeat(3, calc(var(--gu) * 11)); }
+.soc-detail.is-pane.is-two .pic-counts { grid-template-columns: repeat(3, calc(var(--gu) * 9)); column-gap: calc(var(--gu) * 2); }
+/* On the phone, under the card's row: a hairline, then each block 3r apart. */
+.soc-detail.is-inline {
+  margin-top: var(--subrow); padding-top: calc(var(--subrow) * 2);
+  box-shadow: inset 0 var(--bw-hair) 0 0 var(--border);
+  display: flex; flex-direction: column; gap: calc(var(--subrow) * 3);
+  cursor: default;
+}
+.soc-detail.is-inline > .social-actions { margin-top: 0; }
+
+/* What they are playing: the room's band (Home's playing card), the event in the title face, four figures. */
+.soc-live { border-radius: var(--radius-sm); background: var(--surface2); overflow: hidden; }
+.soc-live-band {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--gu);
+  height: calc(var(--subrow) * 3); padding: 0 var(--gu); background: var(--border-strong); color: #ffffff;
+  font-family: var(--font-condensed); font-size: var(--fs-2xs); font-weight: var(--fw-bold);
+  letter-spacing: var(--track-caps); text-transform: uppercase;
+}
+.soc-live-room { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; }
+.soc-live-flag { flex: none; line-height: 1; }
+.soc-live-event {
+  height: calc(var(--subrow) * 5); box-sizing: border-box; padding: calc(var(--subrow) * 3 - 1cap) var(--gu) 0;
+  font-family: var(--font-title); font-size: var(--fs-lg); color: var(--text);
+  white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
+}
+/* 1r between the rows and under them (a g there put everything after the block off the r grid). */
+.soc-stats {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--subrow) var(--gu);
+  padding: var(--subrow) var(--gu);
+}
+.soc-stat {
+  display: flex; flex-direction: column; justify-content: flex-start;
+  height: calc(var(--subrow) * 6); box-sizing: border-box; padding: 0 var(--gu);
+  border-radius: var(--radius-sm); background: var(--surface);
+}
+.soc-stat-k, .soc-stat-v {
+  display: block; box-sizing: border-box; white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
+}
+.soc-stat-k {
+  height: calc(var(--subrow) * 2); padding-top: calc(var(--subrow) * 2 - 1cap);
+  font-family: var(--font-condensed); font-size: var(--fs-2xs); font-weight: var(--fw-bold);
+  letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-muted);
+}
+.soc-stat-v {
+  height: calc(var(--subrow) * 3); padding-top: calc(var(--subrow) * 3 - 1cap);
+  font-family: var(--font-condensed); font-size: var(--fs-md); font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+
+/* Upcoming: each day a 3r caps label, then its events as My Schedule's lines. */
+.soc-day + .soc-day { margin-top: var(--subrow); }
+.soc-day-label {
+  display: block; height: calc(var(--subrow) * 3); box-sizing: border-box; padding-top: calc(var(--subrow) * 2 - 1cap);
+  font-family: var(--font-condensed); font-size: var(--fs-2xs); font-weight: var(--fw-bold);
+  letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-muted);
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
+}
+.soc-lines { margin-top: var(--subrow); }
+.sched-line-tag { font-size: var(--fs-xs); color: var(--pos); }
+.sched-line-tag.is-flight { color: var(--warn); }
+.tr-line.sched-line.is-static { cursor: default; }
+@media (hover: hover) and (pointer: fine) { .tr-line.sched-line.is-static:hover { background: none; } }
+
+/* ── The second pane (desktop) ── */
+.app-shell.is-desktop .dk-side-host.dk-side-social {
+  display: flex; flex-direction: column;
+  padding: calc(var(--subrow) * 2) calc(var(--gu) * (1 + var(--dk-ov-g, 0))) calc(var(--subrow) * 4) var(--gu);
+}
+/* One 35g column, or two (31g | the rest, 2g apart) where the pane has 7 columns or more. */
+.soc-detail.is-pane { display: flex; flex-direction: column; width: calc(var(--gu) * 35); }
+.soc-detail.is-pane.is-two {
+  display: grid; width: auto; grid-template-columns: calc(var(--gu) * 31) minmax(0, 1fr);
+  column-gap: calc(var(--gu) * 2); align-items: start;
+}
+.soc-detail.is-two > .soc-head { grid-column: 1 / -1; }
+.soc-col { display: flex; flex-direction: column; gap: calc(var(--subrow) * 3); min-width: 0; }
+.soc-detail.is-pane:not(.is-two) > .soc-col + .soc-col { margin-top: calc(var(--subrow) * 3); }
+.soc-col > .social-actions { margin-top: 0; }
+
+/* The head: the avatar 5r beside the name in the title face (baseline on +4r) and a line under it (+6r); 7r tall,
+   1r under it. */
+.soc-head {
+  display: grid; grid-template-columns: calc(var(--gu) * 4) minmax(0, 1fr); column-gap: var(--gu);
+  height: calc(var(--subrow) * 7); box-sizing: border-box; padding-top: var(--subrow); margin-bottom: calc(var(--subrow) * 2);
+}
+.soc-head-avatar { display: flex; justify-content: center; height: calc(var(--subrow) * 5); }
+.soc-head-text { min-width: 0; }
+.soc-head .soc-head-name {
+  display: block; height: calc(var(--subrow) * 3); box-sizing: border-box; padding-top: calc(var(--subrow) * 3 - 1cap);
+  white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis;
+}
+.soc-head-sub {
+  display: block; height: calc(var(--subrow) * 2); box-sizing: border-box; padding-top: calc(var(--subrow) * 2 - 1cap);
+  font-family: var(--font-condensed); font-size: var(--fs-xs); color: var(--text-muted);
+  white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
+}
+.soc-head-sub.is-live { color: var(--pos); }
+
+/* The pane's content is a .social-view too, for the section headers' and badges' rules (styles.css scopes them to
+   it), but not its list's column and spacing. */
+.social-view.soc-pane { display: block; padding-top: 0; }
+/* Nothing selected (no friends yet): what the pane is for. */
+.social-view.soc-pane.soc-pane-empty { padding-top: calc(var(--subrow) * 4); width: calc(var(--gu) * 35); }
+.soc-pane-note { margin: calc(var(--subrow) * 2) 0 0; font-size: var(--fs-sm); line-height: calc(var(--subrow) * 2); color: var(--text-muted); }
+
+/* A group fills the pane: its tabs, its feed and the message box at the foot. */
+.dk-side-social > .soc-pane-group { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.soc-pane-group > .group-detail-view { flex: 1 1 auto; min-height: 0; height: auto; }

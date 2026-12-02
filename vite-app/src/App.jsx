@@ -2288,6 +2288,8 @@ function App() {
   /* Bankroll's second pane (Bankroll design 83-85): Overview's tables, a result or session beside the list,
      Import's commit and check. The section asks for it (hooks/useBankrollSide.js); off, the tab is one pane. */
   const [dkSideBankroll, setDkSideBankroll] = useState(null);
+  // Social's second pane (owner, 2026-12-01: "this page looks pretty subpar"): the selected friend or group.
+  const [dkSideSocial, setDkSideSocial] = useState(null);
   const [bankrollSplit, setBankrollSplit] = useState(false);
   // Closing an event animates like opening one, in reverse (owner, 2026-10-11): the details keep
   // rendering, marked closing, until their collapse ends, so My Schedule rises into their place
@@ -2830,6 +2832,9 @@ function App() {
                 mySchedule={mySchedule}
                 focusBuddyId={socialFocus}
                 onFocusUsed={() => setSocialFocus(null)}
+                buddyEvents={buddyEvents}
+                sidePane={isDesktop && !isGuest ? dkSideSocial : null}
+                sideCols={isDesktop ? dk.detailCols : 0}
               />
             )}
             </TabErrorBoundary>
@@ -2973,7 +2978,8 @@ function App() {
   const dkSideTab = !isDesktop ? null
     : currentView === 'hands' && handsOnReplayer && handsSplit ? 'hands'
     : currentView === 'cash' && !isGuest ? 'cash'
-    : currentView === 'tracking' && bankrollSplit ? 'bankroll' : null;
+    : currentView === 'tracking' && bankrollSplit ? 'bankroll'
+    : currentView === 'social' && !isGuest ? 'social' : null;
   const onNavChange = (v) => {
     if (v === currentView && v === 'tournaments') { landListOnToday(); return; }
     navPushRef.current = true;   // a tab pressed is a step Back can undo (453)
@@ -3208,6 +3214,7 @@ function App() {
               <div className="dk-side-host" ref={setDkSideHands} style={dkSideTab === 'hands' ? undefined : { display: 'none' }} />
               <div className="dk-side-host" ref={setDkSideCash} style={dkSideTab === 'cash' ? undefined : { display: 'none' }} />
               <div data-money-zone="" className="dk-side-host dk-scroll dk-side-bankroll" ref={setDkSideBankroll} style={dkSideTab === 'bankroll' ? undefined : { display: 'none' }} />
+              <div className="dk-side-host dk-scroll dk-side-social" ref={setDkSideSocial} style={dkSideTab === 'social' ? undefined : { display: 'none' }} />
             </div>
           )}
           {/* One right pane, two blocks (owner, 2026-10-10: My Schedule goes UNDER the event details,

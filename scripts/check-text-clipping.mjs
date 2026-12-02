@@ -3,7 +3,7 @@
 //
 //   node scripts/check-text-clipping.mjs [baseUrl] [--width 402] [--height 874] [--only "bankroll,home"]
 //   (--only runs the passes whose name starts with one of those words: schedule, home, venue-map,
-//   hands, bankroll-dashboard, bankroll-locations, bankroll-backers, bankroll-import-dashboard, cash, bankroll-fab,
+//   social, hands, bankroll-dashboard, bankroll-locations, bankroll-backers, bankroll-import-dashboard, cash, bankroll-fab,
 //   expenses, results-notify, cash-notify, results-reset, staking-settlement, staking-standing, backer-page, package-page; --verbose names the views a run scanned. A pass that skips itself
 //   says so, and the "scanned N views" line before the verdict counts the ones that ran.)
 //   (CHECK_BASE_URL / CHECK_TOKEN / CHECK_TOKEN_FILE / CHECK_USERNAME / CHECK_THEME as check-control-centring.mjs)
@@ -253,6 +253,36 @@ function scan(rootSel) {
     await p.waitForTimeout(800);
     await run('travel day, a form', '.cal-event-row.is-personal.open');
   } catch (e) { console.log(`  (travel day skipped: ${e.message.split('\n')[0]})`); }
+  // Social (owner, 2026-12-01, the tab redrawn): the list, a friend opened (in their card on the phone, in the second
+  // pane on the desktop), a group in the second pane. Skipped where the account has no connections.
+  if (on('social')) try {
+    await p.goto(base + '/', { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3500);
+    await p.getByRole('button', { name: 'Skip', exact: true }).first().click({ timeout: 1000 }).catch(() => {});
+    if (await isDesktop()) await p.locator('.dk-rail-item:has-text("Social")').first().click({ timeout: 4000 });
+    else {
+      await p.locator('.username-chip').first().click({ timeout: 4000 });
+      await p.waitForTimeout(400);
+      await p.getByRole('button', { name: 'Social', exact: true }).first().click({ timeout: 4000 });
+    }
+    await p.waitForTimeout(1800);
+    const pane = (await isDesktop()) ? '.social-view, .dk-side-social' : '.social-view';
+    await run('social', pane);
+    const friend = '.social-buddy-card:not(.social-request-card) .social-buddy-row';
+    for (const [label, sel] of [['social, playing friend', '.social-buddy-card.live .social-buddy-row'], ['social, friend', '.social-buddy-card:not(.live):not(.social-request-card) .social-buddy-row']]) {
+      const row = p.locator(sel).filter({ visible: true }).first();
+      if (!(await row.count())) continue;
+      await row.click({ timeout: 4000 });
+      await p.waitForTimeout(1500);
+      await run(label, pane);
+      if (!(await isDesktop())) { await row.click({ timeout: 4000 }); await p.waitForTimeout(600); }
+    }
+    if (!(await p.locator(friend).count())) console.log('  (social: no connections)');
+    if (await isDesktop()) {
+      const g = p.locator('.social-group-card').filter({ visible: true }).first();
+      if (await g.count()) { await g.click({ timeout: 4000 }); await p.waitForTimeout(1500); await run('social, group', pane); }
+    }
+  } catch (e) { console.log(`  (social skipped: ${e.message.split(String.fromCharCode(10))[0]})`); }
   const pageHome = async (label) => {
     await run(label, HOME);
     for (let i = 1; i < 8; i++) {

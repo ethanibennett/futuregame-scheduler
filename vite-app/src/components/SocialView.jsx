@@ -11,6 +11,8 @@ import { getVenueInfo, getVenueBrandColor, normaliseDate, getToday, formatBuyin,
 import MessageSheet from './MessageSheet.jsx';
 import { plansInCommon } from '../utils/plans-in-common.js';
 import { useFriendsBreaks, BreaksTimeline } from './FriendsBreaks.jsx';
+import ScheduleLine from './ScheduleLines.jsx';
+import './social.css';
 import './features.css';
 
 // Avatars on the r grid (a px size floored each card to 7.18r): 5r, centred in
@@ -609,6 +611,8 @@ export default function SocialView({
   onShowCode = null, hiddenIds = null, onBlocked = null, mySchedule = null, focusBuddyId = null, onFocusUsed = null,
   // Friends' breaks against yours (owner, 2026-11-19: "Add the breaks timeline to Social too"; FriendsBreaks.jsx).
   tournaments = null, myActiveUpdates = null,
+  // The desktop's second pane (App's .dk-pane-side host) and its width in 9g columns; an event's saved friends.
+  sidePane = null, sideCols = 0, buddyEvents = null,
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
@@ -738,27 +742,76 @@ export default function SocialView({
     nameOf: (b) => (typeof displayName === 'function' ? displayName(b) : (b.real_name || b.username)) || b.username,
   });
 
-  // If a group is active, show GroupDetailView
-  if (activeGroupId) {
-    const group = myGroups.find(g => g.id === activeGroupId);
-    return (
-      <GroupDetailView
-        group={group}
-        groupFeed={groupFeed}
-        groupSchedule={groupSchedule}
-        fetchGroupFeed={fetchGroupFeed}
-        fetchGroupSchedule={fetchGroupSchedule}
-        fetchMyGroups={fetchMyGroups}
-        shareBuddies={shareBuddies}
-        buddyLiveUpdates={buddyLiveUpdates}
-        displayName={displayName}
-        token={token}
-        onBack={() => { setActiveGroupId(null); setExpandedId(null); }}
-        hiddenIds={hiddenIds}
-        onBlocked={onBlocked}
-      />
-    );
-  }
+  /* The tab as two panes on the desktop (owner, 2026-12-01: "this page looks pretty subpar"): the list of people and
+     groups in the main pane, the one selected in App's second pane (.dk-pane-side, as Hands and Cash have it). There a
+     friend is always selected while there is one (the first playing, else the first), and a group's chat takes the
+     pane until it is closed. On the phone a friend opens inside their card and a group takes the tab, as before. */
+  const onDesk = !!sidePane;
+  const twoCol = onDesk && sideCols >= 7;
+  const todayISO = getToday();
+  const liveOf = (b) => { const lu = buddyLiveUpdates && buddyLiveUpdates[b.id]; return lu && !lu.isBusted ? lu : null; };
+
+  // Each friend's next saved event, from what share-buddies already sends (an event and the friends in it).
+  const nextOf = useMemo(() => {
+    const out = new Map();
+    if (!buddyEvents || !Array.isArray(tournaments)) return out;
+    const tById = new Map(tournaments.map((t) => [Number(t.id), t]));
+    const now = Date.now();
+    for (const [tid, who] of Object.entries(buddyEvents)) {
+      const t = tById.get(Number(tid));
+      if (!t || normaliseDate(t.date) < todayISO) continue;
+      const ts = parseTournamentTime(t);
+      // An event that started hours ago is not what they play next.
+      if (Number.isFinite(ts) && ts < now - 3 * 3600 * 1000) continue;
+      for (const b of who || []) {
+        const cur = out.get(b.id);
+        if (!cur || ts < cur.ts) out.set(b.id, { t, ts });
+      }
+    }
+    return out;
+  }, [buddyEvents, tournaments, todayISO]);
+
+  useEffect(() => {
+    if (!onDesk || activeGroupId || expandedId) return;
+    const list = shareBuddies || [];
+    if (!list.length) return;
+    toggleBuddy((list.find(liveOf) || list[0]).id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onDesk, activeGroupId, expandedId, shareBuddies, buddyLiveUpdates]);
+
+  const openFriend = (id) => {
+    if (onDesk) {
+      if (activeGroupId) setActiveGroupId(null);
+      if (expandedId !== id) toggleBuddy(id);
+      return;
+    }
+    toggleBuddy(id);
+  };
+  const openGroup = (id) => {
+    if (onDesk) setExpandedId(null);
+    setActiveGroupId(id);
+    fetchGroupFeed(id);
+  };
+
+  const groupView = activeGroupId ? (
+    <GroupDetailView
+      group={myGroups.find(g => g.id === activeGroupId)}
+      groupFeed={groupFeed}
+      groupSchedule={groupSchedule}
+      fetchGroupFeed={fetchGroupFeed}
+      fetchGroupSchedule={fetchGroupSchedule}
+      fetchMyGroups={fetchMyGroups}
+      shareBuddies={shareBuddies}
+      buddyLiveUpdates={buddyLiveUpdates}
+      displayName={displayName}
+      token={token}
+      onBack={() => { setActiveGroupId(null); setExpandedId(null); }}
+      hiddenIds={hiddenIds}
+      onBlocked={onBlocked}
+    />
+  ) : null;
+  // On the phone a group takes the tab.
+  if (activeGroupId && !onDesk) return groupView;
 
   const hasBuddies = shareBuddies && shareBuddies.length > 0;
   const hasGroups = myGroups && myGroups.length > 0;
@@ -772,21 +825,37 @@ export default function SocialView({
   const visibleBuddies = qLow
     ? (shareBuddies || []).filter(b => nameOf(b).toLowerCase().includes(qLow) || String(b.username || '').toLowerCase().includes(qLow))
     : (shareBuddies || []);
+  // Who is playing first (their own section), then the rest by their next event, then by name.
+  const playing = visibleBuddies.filter(liveOf);
+  const others = visibleBuddies.filter((b) => !liveOf(b)).sort((a, b) => {
+    const na = nextOf.get(a.id), nb = nextOf.get(b.id);
+    if (na && nb) return na.ts - nb.ts;
+    if (na || nb) return na ? -1 : 1;
+    return nameOf(a).localeCompare(nameOf(b));
+  });
+
+  // The search, with the at-the-table code beside it: the way in to every new connection.
   const searchBar = (
     <div className="social-search">
-      <input
-        type="text"
-        className="social-search-input"
-        placeholder="Search by username or name..."
-        value={searchQuery}
-        onChange={e => handleSearchChange(e.target.value)}
-      />
+      <div className="soc-find">
+        <input
+          type="text"
+          className="social-search-input"
+          placeholder="Find a player by name or username"
+          aria-label="Find a player by name or username"
+          value={searchQuery}
+          onChange={e => handleSearchChange(e.target.value)}
+        />
+        {onShowCode && (
+          <button type="button" className="soc-code-btn" onClick={onShowCode}><span>At the table</span></button>
+        )}
+      </div>
       {searchMsg && (
         <div className="social-search-msg">{searchMsg}</div>
       )}
       {q.length === 1 && <div className="social-search-note">Type 2 letters to search everyone</div>}
       {q && (shareBuddies || []).length > 0 && visibleBuddies.length === 0 && (
-        <div className="social-search-note">None of your connections match \u201c{q}\u201d</div>
+        <div className="social-search-note">None of your connections match “{q}”</div>
       )}
       {q.length >= 2 && (
         <div className="social-search-results">
@@ -817,7 +886,7 @@ export default function SocialView({
             </div>
           ))}
           {!searchLoading && searchResults.length === 0 && (
-            <div className="social-search-note">None match \u201c{q}\u201d</div>
+            <div className="social-search-note">None match “{q}”</div>
           )}
         </div>
       )}
@@ -832,12 +901,16 @@ export default function SocialView({
     if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
     return Math.floor(diff / 86400) + 'd ago';
   };
+  const section = (title, aside = null, extra = '') => (
+    <div className={'dashboard-section-header soc-sec-head' + (extra ? ' ' + extra : '')}>
+      <div className="dashboard-section-title">{title}</div>
+      {aside}
+    </div>
+  );
+  const count = (n) => <span className="dashboard-section-badge">{n}</span>;
   const requests = (pendingIncoming || []).length > 0 && (
     <>
-      <div className="dashboard-section-header">
-        <div className="dashboard-section-title">Requests</div>
-        <span className="dashboard-section-badge">{pendingIncoming.length}</span>
-      </div>
+      {section('Requests', count(pendingIncoming.length), 'social-section-gap')}
       {pendingIncoming.map(req => {
         const who = nameOf(req) || 'Someone';
         return (
@@ -848,7 +921,7 @@ export default function SocialView({
               </div>
               <div className="social-buddy-info">
                 <div className="social-buddy-name">{who}</div>
-                <div className="social-buddy-status">wants to connect{req.created_at ? ` \u00b7 ${timeAgo(req.created_at)}` : ''}</div>
+                <div className="social-buddy-status">wants to connect{req.created_at ? ` · ${timeAgo(req.created_at)}` : ''}</div>
               </div>
             </div>
             <div className="social-request-actions">
@@ -861,310 +934,336 @@ export default function SocialView({
     </>
   );
 
-  if (!hasBuddies && !hasGroups) {
-    return (
-      <div className="social-view">
-        {requests}
-        <div className={'dashboard-section-header' + (requests ? ' social-section-gap' : '')}>
-          <div className="dashboard-section-title">Connections</div>
-          {onShowCode && <button type="button" className="dashboard-section-badge social-new-btn social-code-btn snap-g" onClick={onShowCode}><span>Add at the table</span></button>}
+  const num = (v) => (v == null || v === '' ? null : Number(v).toLocaleString('en-US'));
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayName = (iso) => {
+    if (iso === todayISO) return 'Today';
+    const d = new Date(iso + 'T12:00:00');
+    const t = new Date(todayISO + 'T12:00:00');
+    const days = Math.round((d - t) / 86400000);
+    if (days === 1) return 'Tomorrow';
+    if (days > 1 && days < 7) return DOW[d.getDay()];
+    return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
+  };
+
+  // The line under a friend's name: what they are playing, else the next event they saved, else nothing.
+  const statusOf = (buddy) => {
+    const lu = buddyLiveUpdates && buddyLiveUpdates[buddy.id];
+    if (lu && !lu.isBusted) {
+      const bb = lu.bb && lu.stack ? (Number(lu.stack) / Number(lu.bb)).toFixed(0) : null;
+      return (
+        <div className="social-buddy-status live">
+          <span className="social-live-dot" />
+          <span className="soc-status-t">{[getVenueInfo(lu.venue).abbr, lu.eventName, bb ? `${bb} bb` : null].filter(Boolean).join(' · ')}</span>
         </div>
-        {searchBar}
-        <div className="social-empty">
-          No connections yet. Search for friends above to get started.
+      );
+    }
+    if (lu && lu.isBusted) {
+      return <div className="social-buddy-status busted">{['Busted', lu.eventName].filter(Boolean).join(' · ')}</div>;
+    }
+    const nx = nextOf.get(buddy.id);
+    if (nx) {
+      const t = nx.t;
+      const room = getVenueInfo(t.venue, t.property).abbr;
+      return (
+        <div className="social-buddy-status idle">
+          {[`${dayName(normaliseDate(t.date))}${t.time ? ' ' + t.time : ''}`, t.event_name, room].filter(Boolean).join(' · ')}
+        </div>
+      );
+    }
+    return <div className="social-buddy-status idle">Nothing coming up</div>;
+  };
+
+  // A friend's card in the list: on the phone it opens in place; on the desktop it selects into the second pane.
+  const friendCard = (buddy) => {
+    const isLive = !!liveOf(buddy);
+    const open = expandedId === buddy.id;
+    return (
+      <div key={buddy.id} className={'social-buddy-card' + (isLive ? ' live' : '') + (open ? (onDesk ? ' is-selected' : ' is-open') : '')}>
+        <div className="social-buddy-row" role="button" tabIndex={0} aria-expanded={onDesk ? undefined : open}
+          aria-current={onDesk && open ? 'true' : undefined}
+          onClick={() => openFriend(buddy.id)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFriend(buddy.id); } }}>
+          <div className="social-avatar-cell">
+            <Avatar src={buddy.avatar} username={buddy.username} size={AVATAR_5R} style={buddy.avatar ? undefined : SEATED_INITIAL_5R} />
+          </div>
+          <div className="social-buddy-info">
+            <div className="social-buddy-name">{displayName(buddy)}</div>
+            {statusOf(buddy)}
+          </div>
+          <span className="soc-chev" aria-hidden="true">
+            {onDesk ? <Icon.chevRight /> : open ? <Icon.chevronUp /> : <Icon.chevronDown />}
+          </span>
+        </div>
+        {!onDesk && open && friendDetail(buddy)}
+      </div>
+    );
+  };
+
+  // A friend, opened: what they are playing, what you play together, their upcoming events, and the actions.
+  function friendDetail(buddy) {
+    const lu = buddyLiveUpdates && buddyLiveUpdates[buddy.id];
+    const isLive = lu && !lu.isBusted;
+    const name = displayName(buddy);
+    const first = name.split(' ')[0] || 'them';
+    const sched = buddySchedules[buddy.id];
+    const upcoming = (sched || [])
+      .filter(t => normaliseDate(t.date) >= todayISO)
+      .map(t => ({ t, ts: parseTournamentTime(t) }))
+      .sort((a, b) => a.ts - b.ts)
+      .map(x => x.t);
+    const pic = upcoming.length > 0 && mySchedule ? plansInCommon(upcoming, mySchedule, todayISO) : null;
+    const days = [];
+    for (const t of upcoming) {
+      const d = normaliseDate(t.date);
+      if (!days.length || days[days.length - 1].date !== d) days.push({ date: d, events: [] });
+      days[days.length - 1].events.push(t);
+    }
+    const blinds = lu && lu.bb ? [num(lu.sb) || '?', num(lu.bb), num(lu.bbAnte || lu.bb_ante)].filter(Boolean).join('/') : null;
+    const bbs = lu && lu.bb && lu.stack ? (Number(lu.stack) / Number(lu.bb)).toFixed(1).replace(/\.0$/, '') : null;
+    const placesLeft = lu && (lu.placesLeft || lu.places_left);
+    // The break's note leads with "break" ("break 8:40 PM, with yours"), which the box's label already says.
+    const brk = isLive ? String(breaks.notes.get(buddy.id) || '').replace(/^break\s+/i, '') || null : null;
+    const strip = isLive ? getVenueBrandColor(getVenueInfo(lu.venue).abbr) : null;
+
+    const live = isLive && (
+      <section className="soc-live" aria-label={`${first} is playing`}>
+        <div className="soc-live-band" style={strip ? { background: strip } : undefined}>
+          <span className="soc-live-room">{lu.venue || 'Playing'}</span>
+          {(lu.isFinalTable || lu.is_final_table)
+            ? <span className="soc-live-flag">{placesLeft ? `Final table · ${placesLeft} left` : 'Final table'}</span>
+            : (lu.isItm || lu.is_itm) ? <span className="soc-live-flag">In the money</span> : null}
+        </div>
+        <div className="soc-live-event">{lu.eventName || 'Tournament'}</div>
+        <div className="soc-stats">
+          <div className="soc-stat"><span className="soc-stat-k">Stack</span><b className="soc-stat-v">{num(lu.stack) || '—'}</b></div>
+          <div className="soc-stat"><span className="soc-stat-k">Big blinds</span><b className="soc-stat-v">{bbs || '—'}</b></div>
+          <div className="soc-stat"><span className="soc-stat-k">Blinds</span><b className="soc-stat-v">{blinds || '—'}</b></div>
+          <div className="soc-stat"><span className="soc-stat-k">Next break</span><b className="soc-stat-v">{brk || '—'}</b></div>
+        </div>
+      </section>
+    );
+
+    const common = pic && (
+      <section className="soc-sec">
+        {section('In common')}
+        <div className="pic-counts">
+          <div className="pic-box"><b>{pic.together}</b><span>together</span></div>
+          <div className="pic-box"><b>{pic.onlyThem}</b><span>{`only ${first}`}</span></div>
+          <button type="button" className={'pic-box pic-box--btn' + (onlyMineFor === buddy.id ? ' is-on' : '')}
+            aria-pressed={onlyMineFor === buddy.id}
+            onClick={(e) => { e.stopPropagation(); setOnlyMineFor(onlyMineFor === buddy.id ? null : buddy.id); }}>
+            <b>{pic.onlyMine.length}</b><span>only you</span>
+          </button>
+        </div>
+        {onlyMineFor === buddy.id && (
+          <div className="soc-lines">
+            {pic.onlyMine.length === 0
+              ? <div className="social-sched-msg">{`${first} is in every event you are`}</div>
+              : pic.onlyMine.map((t) => <ScheduleLine key={t.id} t={t} />)}
+          </div>
+        )}
+      </section>
+    );
+
+    const ahead = (
+      <section className="soc-sec">
+        {section('Upcoming', upcoming.length ? <span className="dashboard-section-badge dashboard-section-badge--wide">{upcoming.length} event{upcoming.length !== 1 ? 's' : ''}</span> : null)}
+        {loadingSchedule === buddy.id && !sched ? <div className="social-sched-msg">Loading the schedule…</div>
+          : !upcoming.length ? <div className="social-sched-msg">{`Nothing on ${first}'s schedule`}</div>
+          : days.map((d) => (
+            <div key={d.date} className="soc-day">
+              <div className="soc-day-label">{dayName(d.date)}</div>
+              {d.events.map((t) => {
+                const mark = pic ? pic.mark.get(t.id) : null;
+                return <ScheduleLine key={t.id} t={t}
+                  tag={mark === 'both' ? 'You too' : mark === 'flight' ? (pic.note.get(t.id) || 'you play another flight') : null}
+                  tagKind={mark === 'both' ? 'both' : mark === 'flight' ? 'flight' : ''} />;
+              })}
+            </div>
+          ))}
+      </section>
+    );
+
+    const actions = (
+      <div className="social-actions">
+        {myGroups && myGroups.length > 0 && (
+          addToGroupBuddyId === buddy.id ? (
+            <div className="social-actions-list">
+              <div className="social-sched-hd">Add to a group</div>
+              {myGroups.map(g => {
+                const status = inviteStatus[buddy.id]?.[g.id];
+                return (
+                  <button
+                    key={g.id}
+                    className="social-action-btn is-split"
+                    disabled={!!status}
+                    onClick={(e) => { e.stopPropagation(); handleInviteToGroup(buddy.id, g.id, buddy.username); }}
+                    style={{cursor: status ? 'default' : 'pointer', opacity: status ? 0.6 : 1}}
+                  >
+                    <span>{g.name}</span>
+                    <span className="social-action-status" style={{color: status === 'sent' ? 'var(--pos)' : status === 'member' ? 'var(--text-muted)' : status === 'error' ? 'var(--neg)' : 'var(--accent)'}}>
+                      {status === 'sent' ? 'Invited' : status === 'member' ? 'Already in group' : status === 'error' ? 'Failed' : 'Invite'}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                className="social-text-btn"
+                onClick={(e) => { e.stopPropagation(); setAddToGroupBuddyId(null); }}
+              ><span>Cancel</span></button>
+            </div>
+          ) : (
+            <button
+              className="social-action-btn"
+              onClick={(e) => { e.stopPropagation(); setAddToGroupBuddyId(buddy.id); }}
+            ><span>+ Add to a group</span></button>
+          )
+        )}
+        {confirmRemoveId === buddy.id ? (
+          <div className="social-confirm">
+            <span className="social-confirm-text">Remove {name}?</span>
+            <button
+              className="social-confirm-btn"
+              onClick={(e) => { e.stopPropagation(); setConfirmRemoveId(null); }}
+            ><span>Cancel</span></button>
+            <button
+              className="social-confirm-btn is-danger"
+              onClick={(e) => { e.stopPropagation(); onRemoveBuddy(buddy.id); setConfirmRemoveId(null); setExpandedId(null); }}
+            ><span>Remove</span></button>
+          </div>
+        ) : confirmBlockId === buddy.id ? (
+          <div className="social-confirm">
+            <span className="social-confirm-text">{`Block ${name}? They are not told.`}</span>
+            <button className="social-confirm-btn" onClick={(e) => { e.stopPropagation(); setConfirmBlockId(null); }}><span>Cancel</span></button>
+            <button className="social-confirm-btn is-danger" onClick={(e) => { e.stopPropagation(); blockBuddy(buddy); }}><span>Block</span></button>
+          </div>
+        ) : (
+          <div className="social-quiet-row">
+            <button
+              className="social-remove-quiet snap-g"
+              onClick={(e) => { e.stopPropagation(); setConfirmRemoveId(buddy.id); }}
+            ><span>Remove connection…</span></button>
+            <button className="social-remove-quiet snap-g" onClick={(e) => { e.stopPropagation(); setConfirmBlockId(buddy.id); }}><span>Block…</span></button>
+          </div>
+        )}
+      </div>
+    );
+
+    if (!onDesk) {
+      return (
+        <div className="soc-detail is-inline">
+          {live}
+          {!!(lu && lu.isBusted) && <div className="social-sched-msg">{`Busted${lu.eventName ? ' from ' + lu.eventName : ''}`}</div>}
+          {common}
+          {ahead}
+          {actions}
+        </div>
+      );
+    }
+    const playingWhere = isLive ? [getVenueInfo(lu.venue).abbr, 'playing now'].filter(Boolean).join(' · ')
+      : lu && lu.isBusted ? 'Busted today' : `@${buddy.username}`;
+    return (
+      <div className={'soc-detail is-pane' + (twoCol ? ' is-two' : '')}>
+        <div className="soc-head">
+          <div className="soc-head-avatar">
+            <Avatar src={buddy.avatar} username={buddy.username} size={AVATAR_5R} style={buddy.avatar ? undefined : SEATED_INITIAL_5R} />
+          </div>
+          <div className="soc-head-text">
+            <h2 className="dk-pane-title soc-head-name">{name}</h2>
+            <div className={'soc-head-sub' + (isLive ? ' is-live' : '')}>{playingWhere}</div>
+          </div>
+        </div>
+        <div className="soc-col soc-col-a">
+          {live}
+          {common}
+          {actions}
+        </div>
+        <div className="soc-col soc-col-b">
+          {ahead}
         </div>
       </div>
     );
   }
 
+  const groupCard = (g) => {
+    const on = onDesk && activeGroupId === g.id;
+    return (
+      <button
+        key={g.id}
+        type="button"
+        className={'social-group-card' + (on ? ' is-selected' : '')}
+        aria-current={on ? 'true' : undefined}
+        onClick={() => openGroup(g.id)}
+      >
+        <div className="social-buddy-row">
+          <div className="social-avatar-cell">
+            <div className="social-group-avatar">{g.name.charAt(0).toUpperCase()}</div>
+          </div>
+          <div className="social-buddy-info">
+            <div className="social-buddy-name">{g.name}</div>
+            <div className="social-group-meta">
+              {g.last_message
+                ? `${g.last_message_by}: ${g.last_message.length > 40 ? g.last_message.slice(0, 40) + '…' : g.last_message} · ${timeAgo(g.last_message_at)}`
+                : `${g.member_count} member${g.member_count !== 1 ? 's' : ''}${g.owner_name ? ` · Owner: ${g.owner_name}` : ''}`}
+            </div>
+          </div>
+          <span className="soc-chev" aria-hidden="true"><Icon.chevRight /></span>
+        </div>
+      </button>
+    );
+  };
+
+  // The second pane: the friend or group selected, else a word on what goes there.
+  const selectedBuddy = onDesk && expandedId != null ? (shareBuddies || []).find((b) => b.id === expandedId) : null;
+  const side = onDesk && sidePane ? createPortal(
+    groupView ? <div className="soc-pane-group">{groupView}</div>
+      : selectedBuddy ? <div className="social-view soc-pane">{friendDetail(selectedBuddy)}</div>
+      : (
+        <div className="social-view soc-pane soc-pane-empty">
+          <h2 className="dk-pane-title">{hasBuddies ? 'Pick a friend' : 'No friends yet'}</h2>
+          <p className="soc-pane-note">{hasBuddies
+            ? 'Their schedule, what they are playing and what you play together show here.'
+            : 'Find players by name, or add them at the table with your code. Their schedules and live updates show here.'}</p>
+        </div>
+      ),
+    sidePane,
+  ) : null;
 
   return (
-    <div className="social-view">
-      {/* Groups section */}
-      <div className="dashboard-section-header">
-        <div className="dashboard-section-title">Groups</div>
-        {hasBuddies && (
-          <button
-            className="dashboard-section-badge social-new-btn"
-            onClick={() => setShowCreateGroup(true)}
-          ><span>+ New</span></button>
-        )}
-      </div>
+    <div className={'social-view' + (onDesk ? ' is-split' : '')}>
+      {searchBar}
+      {requests}
 
-      {hasGroups ? myGroups.map(g => (
-        <button
-          key={g.id}
-          className="social-group-card"
-          onClick={() => {
-            setActiveGroupId(g.id);
-            fetchGroupFeed(g.id);
-          }}
-        >
-          <div className="social-buddy-row">
-            <div className="social-avatar-cell">
-              <div className="social-group-avatar">{g.name.charAt(0).toUpperCase()}</div>
-            </div>
-            <div className="social-buddy-info">
-              <div className="social-buddy-name">{g.name}</div>
-              <div className="social-group-meta">
-                {g.member_count} member{g.member_count !== 1 ? 's' : ''}{g.owner_name ? ` · Owner: ${g.owner_name}` : ''}
-                {g.last_message && (
-                  <span>{` · ${g.last_message_by}: `}&quot;{g.last_message.length > 25 ? g.last_message.slice(0, 25) + '…' : g.last_message}&quot; {timeAgo(g.last_message_at)}</span>
-                )}
-              </div>
-            </div>
-            <span className="social-chev social-chev--go" aria-hidden="true">&rsaquo;</span>
-          </div>
-        </button>
-      )) : (
+      {playing.length > 0 && (
+        <>
+          {section('Playing now', count(playing.length), 'social-section-gap')}
+          {breaks.timeline && <BreaksTimeline data={breaks} className="social-breaks" />}
+          {playing.map(friendCard)}
+        </>
+      )}
+
+      {section(playing.length ? 'Friends' : 'Connections',
+        hasBuddies && others.length ? count(others.length) : null, 'social-section-gap')}
+      {!hasBuddies ? (
         <div className="social-empty">
-          {hasBuddies ? 'No groups yet. Create one to share schedules and chat with friends.' : 'Add connections first to create groups.'}
+          No connections yet. Find friends above, or add them at the table with your code.
+        </div>
+      ) : others.length ? others.map(friendCard) : !q ? (
+        <div className="social-empty">Everyone you know is playing.</div>
+      ) : null}
+
+      {section('Groups', hasBuddies ? (
+        <button type="button" className="dashboard-section-badge social-new-btn" onClick={() => setShowCreateGroup(true)}><span>+ New</span></button>
+      ) : null, 'social-section-gap')}
+      {hasGroups ? myGroups.map(groupCard) : (
+        <div className="social-empty">
+          {hasBuddies ? 'No groups yet. A group shares its schedule, a live feed and a chat.' : 'Add connections first to make a group.'}
         </div>
       )}
 
-      {requests && <div className="social-section-gap" />}
-      {requests}
-      {/* Connections section */}
-      <div className="dashboard-section-header social-section-gap">
-        <div className="dashboard-section-title">Connections</div>
-        {onShowCode
-          ? <button type="button" className="dashboard-section-badge social-new-btn social-code-btn snap-g" onClick={onShowCode}><span>Add at the table</span></button>
-          : (hasBuddies && <span className="dashboard-section-badge dashboard-section-badge--wide">{shareBuddies.length} friend{shareBuddies.length !== 1 ? 's' : ''}</span>)}
-      </div>
-      {breaks.timeline && <BreaksTimeline data={breaks} className="social-breaks" />}
-      {searchBar}
-      {hasBuddies && (
-        <React.Fragment>
-          {visibleBuddies.map(buddy => {
-            const lu = buddyLiveUpdates?.[buddy.id];
-            const isLive = lu && !lu.isBusted;
-            const isExpanded = expandedId === buddy.id;
-            return (
-              <div
-                key={buddy.id}
-                className={`social-buddy-card${isLive ? ' live' : ''}`}
-              >
-                <div className="social-buddy-row" onClick={() => toggleBuddy(buddy.id)} style={{cursor:'pointer'}}>
-                  <div className="social-avatar-cell">
-                    <Avatar src={buddy.avatar} username={buddy.username} size={AVATAR_5R} style={buddy.avatar ? undefined : SEATED_INITIAL_5R} />
-                  </div>
-                  <div className="social-buddy-info">
-                    <div className="social-buddy-name">{displayName(buddy)}</div>
-                    {isLive ? (
-                      <div className="social-buddy-status live">
-                        <span className="social-live-dot" />
-                        {getVenueInfo(lu.venue).abbr} | {lu.eventName}
-                      </div>
-                    ) : lu?.isBusted ? (
-                      <div className="social-buddy-status busted">Busted</div>
-                    ) : (
-                      <div className="social-buddy-status idle">
-                        {buddySchedules[buddy.id] ? `${buddySchedules[buddy.id].length} event${buddySchedules[buddy.id].length !== 1 ? 's' : ''} scheduled` : 'View schedule'}
-                      </div>
-                    )}
-                  </div>
-                  <span className={'social-chev' + (isExpanded ? ' open' : '')} aria-hidden="true">{isExpanded ? '▲' : '▼'}</span>
-                </div>
-                {isExpanded && isLive && (
-                  <div className="social-buddy-detail">
-                    {breaks.notes.get(buddy.id) && (
-                      <div className="social-detail-row">
-                        <span className="social-detail-label">Next break</span>
-                        <span className="social-detail-value">{breaks.notes.get(buddy.id)}</span>
-                      </div>
-                    )}
-                    <div className="social-detail-row">
-                      <span className="social-detail-label">Stack</span>
-                      <span className="social-detail-value">{lu.stack ? Number(lu.stack).toLocaleString() : '—'}</span>
-                    </div>
-                    {lu.bb && (
-                      <div className="social-detail-row">
-                        <span className="social-detail-label">Blinds</span>
-                        <span className="social-detail-value">
-                          {lu.sb ? Number(lu.sb).toLocaleString() : '?'}/{Number(lu.bb).toLocaleString()}
-                          {(lu.bbAnte || lu.bb_ante) ? '/' + Number(lu.bbAnte || lu.bb_ante).toLocaleString() : ''}
-                        </span>
-                      </div>
-                    )}
-                    {lu.bb && lu.stack && (
-                      <div className="social-detail-row">
-                        <span className="social-detail-label">BB</span>
-                        <span className="social-detail-value">{(Number(lu.stack) / Number(lu.bb)).toFixed(1).replace(/\.0$/, '')}bb</span>
-                      </div>
-                    )}
-                    {(lu.isItm || lu.is_itm) && (
-                      <div className="social-detail-row">
-                        <span className="social-detail-label">Status</span>
-                        <span className="social-detail-value" style={{color:'#22c55e'}}>In the Money</span>
-                      </div>
-                    )}
-                    {(lu.isFinalTable || lu.is_final_table) && (
-                      <div className="social-detail-row">
-                        <span className="social-detail-label">Final Table</span>
-                        <span className="social-detail-value" style={{color:'#f59e0b'}}>
-                          {(lu.placesLeft || lu.places_left) ? (lu.placesLeft || lu.places_left) + ' left' : 'Yes'}
-                        </span>
-                      </div>
-                    )}
-                    <div className="social-detail-row">
-                      <span className="social-detail-label">Venue</span>
-                      <span className="social-detail-value">{lu.venue || '—'}</span>
-                    </div>
-                  </div>
-                )}
-                {isExpanded && (() => {
-                  const sched = buddySchedules[buddy.id];
-                  const todayISO = getToday();
-                  if (loadingSchedule === buddy.id) {
-                    return <div className="social-sched-msg">Loading schedule...</div>;
-                  }
-                  if (!sched || sched.length === 0) {
-                    return <div className="social-sched-msg">No events scheduled</div>;
-                  }
-                  // Decorate-sort-undecorate with parseTournamentTime so the
-                  // sort uses each event's VENUE timezone (matches My
-                  // Schedule + TournamentsView), not the user's local clock.
-                  const upcoming = sched
-                    .filter(t => normaliseDate(t.date) >= todayISO)
-                    .map(t => ({ t, ts: parseTournamentTime(t) }))
-                    .sort((a, b) => a.ts - b.ts)
-                    .map(x => x.t);
-                  if (upcoming.length === 0) {
-                    return <div className="social-sched-msg">No upcoming events</div>;
-                  }
-                  const pic = mySchedule ? plansInCommon(upcoming, mySchedule, todayISO) : null;
-                  // Group by date
-                  const groups = [];
-                  let cur = null;
-                  for (const t of upcoming) {
-                    const d = normaliseDate(t.date);
-                    if (!cur || cur.date !== d) { cur = { date: d, events: [] }; groups.push(cur); }
-                    cur.events.push(t);
-                  }
-                  return (
-                    <div className="social-sched">
-                      <div className="social-sched-hd">
-                        Upcoming Schedule ({upcoming.length} event{upcoming.length !== 1 ? 's' : ''})
-                      </div>
-                      {pic && (
-                        <div className="pic-counts">
-                          <div className="pic-box"><b>{pic.together}</b><span>together</span></div>
-                          <div className="pic-box"><b>{pic.onlyThem}</b><span>{`only ${displayName(buddy).split(' ')[0] || 'them'}`}</span></div>
-                          <button type="button" className={'pic-box pic-box--btn' + (onlyMineFor === buddy.id ? ' is-on' : '')}
-                            onClick={(e) => { e.stopPropagation(); setOnlyMineFor(onlyMineFor === buddy.id ? null : buddy.id); }}>
-                            <b>{pic.onlyMine.length}</b><span>only you</span>
-                          </button>
-                        </div>
-                      )}
-                      {pic && onlyMineFor === buddy.id && (
-                        <div className="pic-mine">
-                          {pic.onlyMine.length === 0 ? <div className="social-sched-msg">They are in every event you are</div>
-                            : pic.onlyMine.map((t) => <div key={t.id} className="pic-mine-row">{`${t.date} · ${t.event_name}`}</div>)}
-                        </div>
-                      )}
-                      <div className="social-sched-grid">
-                      {groups.map(group => {
-                        const dateObj = new Date(group.date + 'T12:00:00');
-                        const dayAbbr = group.date === todayISO ? '' : ['Su','M','Tu','W','Th','F','Sa'][dateObj.getDay()];
-                        const dateLabel = group.date === todayISO ? 'Today' :
-                          ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dateObj.getMonth()] + ' ' + dateObj.getDate();
-                        return (
-                          <React.Fragment key={group.date}>
-                            {group.events.map((t, i) => {
-                              const v = getVenueInfo(t.venue, t.property);
-                              return (
-                                <React.Fragment key={t.id}>
-                                  <span className="social-sched-dow">{i === 0 ? dayAbbr : ''}</span>
-                                  <span className="social-sched-date">{i === 0 ? dateLabel : ''}</span>
-                                  <span className="social-sched-abbr" style={{color: getVenueBrandColor(v.abbr)}}>{v.abbr}</span>
-                                  <span className="social-sched-time">{t.time || 'TBD'}</span>
-                                  <span className="social-sched-name">
-                                    {pic && <span className={'pic-mark pic-mark--' + (pic.mark.get(t.id) || 'theirs')} title={pic.note.get(t.id) || ''} aria-label={pic.mark.get(t.id) === 'both' ? 'You are both in it' : pic.mark.get(t.id) === 'flight' ? 'You play another flight' : 'Only them'} />}
-                                    {t.event_name}
-                                    {pic && pic.note.get(t.id) && <span className="pic-note">{pic.note.get(t.id)}</span>}
-                                  </span>
-                                  <span className="social-sched-buyin">{formatBuyin(t.buyin, t.venue)}</span>
-                                </React.Fragment>
-                              );
-                            })}
-                          </React.Fragment>
-                        );
-                      })}
-                      </div>
-                    </div>
-                  );
-                })()}
-                {isExpanded && (
-                  <div className="social-actions">
-                    {myGroups && myGroups.length > 0 && (
-                      addToGroupBuddyId === buddy.id ? (
-                        <div className="social-actions-list">
-                          <div className="social-sched-hd">Add to Group</div>
-                          {myGroups.map(g => {
-                            const status = inviteStatus[buddy.id]?.[g.id];
-                            return (
-                              <button
-                                key={g.id}
-                                className="social-action-btn is-split"
-                                disabled={!!status}
-                                onClick={(e) => { e.stopPropagation(); handleInviteToGroup(buddy.id, g.id, buddy.username); }}
-                                style={{cursor: status ? 'default' : 'pointer', opacity: status ? 0.6 : 1}}
-                              >
-                                <span>{g.name}</span>
-                                <span className="social-action-status" style={{color: status === 'sent' ? '#22c55e' : status === 'member' ? 'var(--text-muted)' : status === 'error' ? '#ef4444' : 'var(--accent)'}}>
-                                  {status === 'sent' ? 'Invited' : status === 'member' ? 'Already in group' : status === 'error' ? 'Failed' : 'Invite'}
-                                </span>
-                              </button>
-                            );
-                          })}
-                          <button
-                            className="social-text-btn"
-                            onClick={(e) => { e.stopPropagation(); setAddToGroupBuddyId(null); }}
-                          ><span>Cancel</span></button>
-                        </div>
-                      ) : (
-                        <button
-                          className="social-action-btn"
-                          onClick={(e) => { e.stopPropagation(); setAddToGroupBuddyId(buddy.id); }}
-                        ><span>+ Add to Group</span></button>
-                      )
-                    )}
-                    {confirmRemoveId === buddy.id ? (
-                      <div className="social-confirm">
-                        <span className="social-confirm-text">Remove {displayName(buddy)}?</span>
-                        <button
-                          className="social-confirm-btn"
-                          onClick={(e) => { e.stopPropagation(); setConfirmRemoveId(null); }}
-                        ><span>Cancel</span></button>
-                        <button
-                          className="social-confirm-btn is-danger"
-                          onClick={(e) => { e.stopPropagation(); onRemoveBuddy(buddy.id); setConfirmRemoveId(null); setExpandedId(null); }}
-                        ><span>Remove</span></button>
-                      </div>
-                    ) : confirmBlockId === buddy.id ? (
-                      <div className="social-confirm">
-                        <span className="social-confirm-text">{`Block ${displayName(buddy)}? They are not told.`}</span>
-                        <button className="social-confirm-btn" onClick={(e) => { e.stopPropagation(); setConfirmBlockId(null); }}><span>Cancel</span></button>
-                        <button className="social-confirm-btn is-danger" onClick={(e) => { e.stopPropagation(); blockBuddy(buddy); }}><span>Block</span></button>
-                      </div>
-                    ) : (
-                      <div className="social-quiet-row">
-                        <button
-                          className="social-remove-quiet snap-g"
-                          onClick={(e) => { e.stopPropagation(); setConfirmRemoveId(buddy.id); }}
-                        ><span>Remove connection…</span></button>
-                        <button className="social-remove-quiet snap-g" onClick={(e) => { e.stopPropagation(); setConfirmBlockId(buddy.id); }}><span>Block…</span></button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </React.Fragment>
-      )}
-
-      {/* Share section — social media integration placeholder */}
+      {side}
 
       {/* Create Group Modal */}
       {showCreateGroup && createPortal(
