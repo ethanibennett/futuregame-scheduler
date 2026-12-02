@@ -1,0 +1,37 @@
+/* The room's logo as the felt's mark (owner, 2026-12-02; utils/venue-logo.js, lib/venue-logos.js). It takes the
+   wordmark's place and keeps everything the theme gives the wordmark: its colour (the mark is the logo's ink as a mask
+   over currentColor, so it prints tone on tone in every theme, Swiss and Minimal included), its spot, and its size,
+   in the wordmark's own em: never wider than "futurega.me" (5.7em, measured in WebKit at 402 and 1440), never taller
+   than 2em. A logo is mostly fine lines where the wordmark is bold, so it prints a little stronger than the
+   wordmark's 0.2 (Swiss and an export keep their own, which outrank this).
+   The pot sits above the mark at a distance that follows the table's HEIGHT, the mark's em follows its width, so on a
+   short phone a 2em logo reached the pot (375x667, a ten-seat hand: 0.47r over "Pot $1", check:replayer-collisions
+   --room). Its height is also held to the table's height (--mark-room): 5.8cqh in portrait (31px there, 2em = 45px;
+   43px at 402x874), 13cqh on a landscape table (99px at 1440x900, where 2em = 60px decides). */
+.replayer-watermark.is-logo {
+  line-height: 0;
+  letter-spacing: 0;
+  opacity: 0.28;
+}
+.replayer-watermark-logo {
+  --mark-room: 5.8cqh;
+  display: block;
+  width: min(5.7em, calc(min(2em, var(--mark-room)) * var(--logo-ar, 3)));
+  aspect-ratio: var(--logo-ar, 3);
+  background-color: currentColor;
+  -webkit-mask: var(--logo-src) center / contain no-repeat;
+  mask: var(--logo-src) center / contain no-repeat;
+  animation: feltMarkIn var(--dur-slow) var(--ease-standard) both;
+}
+.replayer-landscape .replayer-watermark-logo { --mark-room: 13cqh; }
+/* A hand that names its room keeps the mark's place empty until the server answers (is-waiting); the wordmark then
+   fades in where the room has no logo (is-late), never in one frame. */
+.replayer-watermark.is-waiting { visibility: hidden; }
+.replayer-watermark.is-late { animation: feltMarkIn var(--dur-slow) var(--ease-standard) both; }
+@keyframes feltMarkIn { from { opacity: 0; } }
+/* An export lifts the wordmark off the cloth with a shadow (styles.css, data-capturing); a mask takes no text-shadow,
+   so the logo's shadow is a filter on its box, outside the mask. */
+.replayer-table[data-capturing="1"] .replayer-watermark.is-logo {
+  text-shadow: none;
+  filter: drop-shadow(0 calc(var(--subrow) * 0.125) calc(var(--subrow) * 0.375) rgba(0, 0, 0, 0.55));
+}

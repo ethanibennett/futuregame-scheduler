@@ -278,6 +278,10 @@ export function encodeHand(hand) {
   if (names.some(function(nm, i) { return nm && nm !== defaultPlayerName(i, hIdx); })) parts.push('n' + b64urlOut(JSON.stringify(names)));
   var titleOut = String(hand.title || '').trim().slice(0, 120);
   if (titleOut) parts.push('t' + b64urlOut(titleOut));
+  /* The room the hand was played in (its event's, Tags and event > Played in), so the link's felt prints the room's
+     logo as the sharer's does (owner, 2026-12-02; utils/venue-logo.js): 'r' + the room's name the same way. */
+  var roomOut = hand.event && typeof hand.event === 'object' ? String(hand.event.property || hand.event.room || '').trim().slice(0, 80) : '';
+  if (roomOut) parts.push('r' + b64urlOut(roomOut));
 
   return parts.join('.');
 }
@@ -567,13 +571,15 @@ export function decodeHand(str) {
      shorthands, in which case the viewer keeps their own felt. */
   // Trailing parts are read by their leading marker, not their index, so felt
   // ('f') and the cash marker ('$') can arrive in either order.
-  var feltColor = null, feltBright = false, gameMode = 'mtt', currency = 'USD', visuals = null, namesIn = null, titleIn = '';
+  var feltColor = null, feltBright = false, gameMode = 'mtt', currency = 'USD', visuals = null, namesIn = null, titleIn = '', roomIn = '';
   for (var tpi = 5; tpi < parts.length; tpi++) {
     var tp = parts[tpi] || '';
     if (tp.charAt(0) === 'n') {
       try { var na = JSON.parse(b64urlIn(tp.slice(1))); if (Array.isArray(na)) namesIn = na; } catch (e) { /* a mangled part keeps the default names */ }
     } else if (tp.charAt(0) === 't') {
       try { titleIn = String(b64urlIn(tp.slice(1))).trim().slice(0, 120); } catch (e) { /* no title */ }
+    } else if (tp.charAt(0) === 'r') {
+      try { roomIn = String(b64urlIn(tp.slice(1))).trim().slice(0, 80); } catch (e) { /* no room */ }
     } else if (tp.charAt(0) === 'f') {
       var fb = tp.slice(1);
       if (fb.charAt(fb.length - 1) === 'b') { feltBright = true; fb = fb.slice(0, -1); }
@@ -596,6 +602,7 @@ export function decodeHand(str) {
   return {
     gameType: gameType,
     ...(titleIn ? { title: titleIn } : {}),
+    ...(roomIn ? { event: { room: roomIn } } : {}),
     ...(chosen === SHORT_DECK_TRIPS_CODE ? { tripsBeatStraight: true } : chosen === 'SK' ? { tripsBeatStraight: false } : {}),
     players: players,
     feltColor: feltColor,

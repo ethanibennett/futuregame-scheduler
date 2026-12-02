@@ -36,6 +36,8 @@ import { encodeHand, VISUAL_SWITCHES } from '../utils/hand-shorthand.js';
 import { ODDS_GAMES } from '../utils/odds.js';
 import { MomentBubble, NoteTrack, NoteSheet, DetailsSheet, SendHandSheet, QuestionCard, ImportHandsSheet, SentToYou, FromYourWatch, noteAt, heroDecisionNext, questionHand } from './HandExtras.jsx';
 import { keepListCopy, listCopy, outbox as readOutbox, addToOutbox, flushOutbox } from '../utils/hand-outbox.js';
+import { handRoom, loadVenueLogo } from '../utils/venue-logo.js';
+import './felt-logo.css';
 import { loadCardImages, ensureExportFonts } from '../utils/export.js';
 import {
   MotionRegistry, SPRINGS_FLAG_KEY, readSpringsFlag, springSetFor, rateFor,
@@ -6888,6 +6890,19 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      inside onDone, which is why it never announced where the file went. */
   const toast = useToast();
   const hand = useMemo(() => dropDeadActions(enteredHand), [enteredHand]);
+  /* The room's logo on the felt, where the hand names its room (utils/venue-logo.js). Until the answer comes the mark's
+     place stays empty, so a hand from a room with a logo never shows the wordmark and then swaps it; a room with none
+     gets the wordmark. */
+  const feltRoom = handRoom(enteredHand);
+  const feltRoomKey = feltRoom ? `${feltRoom.name}|${feltRoom.tid || ''}` : '';
+  const [feltLogo, setFeltLogo] = useState({ key: '', logo: null });
+  useEffect(() => {
+    if (!feltRoomKey) return undefined;
+    let live = true;
+    loadVenueLogo(feltRoom).then((logo) => { if (live) setFeltLogo({ key: feltRoomKey, logo }); });
+    return () => { live = false; };
+  }, [feltRoomKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const feltMark = !feltRoomKey ? 'word' : feltLogo.key !== feltRoomKey ? 'wait' : feltLogo.logo ? 'logo' : 'word';
   const [streetIdx, setStreetIdx] = useState(0);
   const [actionIdx, setActionIdx] = useState(-1);
   const [playing, setPlaying] = useState(false);
@@ -13592,7 +13607,13 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
         {/* Moved off 66%: the tournament block is printed on the cloth there
             now, and that is content where this is decoration. Under the pot,
             where being partly behind the board is what a watermark is for. */}
-        <div className="replayer-watermark">futurega.me</div>
+        {feltMark === 'logo' ? (
+          <div className="replayer-watermark is-logo" role="img" aria-label={feltRoom && feltRoom.name ? feltRoom.name : 'The room'}>
+            <span className="replayer-watermark-logo" style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
+          </div>
+        ) : (
+          <div className={'replayer-watermark' + (feltMark === 'wait' ? ' is-waiting' : feltRoomKey ? ' is-late' : '')}>futurega.me</div>
+        )}
 
         {/* Player seats */}
         {hand.players.map((p, pi) => {

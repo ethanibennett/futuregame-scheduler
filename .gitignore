@@ -161,3 +161,6 @@ vite-app/src/card-faces.generated.js
 
 # Play-money tables service: journal and outbox (hold live decks)
 tables-data/
+
+# The felt marks made from rooms' logos (lib/venue-logos.js), cached beside the database.
+venue-logos/

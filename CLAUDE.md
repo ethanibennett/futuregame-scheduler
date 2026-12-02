@@ -1525,6 +1525,20 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   1,000, 5,000, 25,000, 100,000, 500,000, 1,000,000, and **the pot's pile adds up to the pot** (`potStacksFor`: every
   denomination as often as it goes, five stacks at most; owner, 2026-11-16: "Pot still not showing the right amount of
   chips", when 71 drew as two 25s). A wager's own column stays five chips.
+- **The room's logo on the felt** (owner, 2026-12-02: "we should grab them for the replayer felt"; the trademark risk
+  weighed and taken: "I'm okay with the risk for now, we don't need to put it in the App Store screenshots"): a hand
+  that names its room prints that room's logo where the futurega.me wordmark sits, in the wordmark's ink (a CSS mask
+  over currentColor, so every theme; `components/felt-logo.css`), at most 5.7em wide and min(2em, 5.8cqh) tall
+  (13cqh landscape), 0.28 strong. The room comes from the hand's event (Tags and event > Played in, which now stores
+  the row's `property` too) or a link's `r` part (base64url, `hand-shorthand.js`); `utils/venue-logo.js` asks
+  `GET /api/venue-logo?name=&tid=` (public), and the mark's place stays empty until it answers, the wordmark fading in
+  on a 404. Server: `lib/venue-logos.js`. PokerAtlas's venue records carry each room's logo (`image.url`, a PNG or JPEG
+  on a plain field), kept per room as the 6th column of `data/venue-directory.json` (`build-venue-directory.js`; 1,161
+  of 1,183 rooms); the route resolves the name (or the event row's property, or its WSOP stop) there, fetches that key
+  from PokerAtlas's bucket once, makes the mark (the ink's distance from the field as alpha, a hairline cut where two
+  inks meet so a badge's lettering reads, refused as a photograph or a solid block) and keeps it beside the database
+  (`venue-logos/`, `VENUE_LOGO_DIR`; `.none` retried after a week). The App Store shots' hand names no room.
+  `npm run test:venue-logos`; `check:replayer-collisions --room "<name>"` holds the mark against the pot and the pill.
 - **A board card with a rank and no suit** ("Kx", which quick add writes when no suit was said) is drawn face up as its
   rank on slate with a "?" for the suit (`rankOnlyFaceSrc`, utils/card-faces.js), on the felt and in the share image;
   it was a back. With no winner stored, the replay reads the hand on every suit the card could be

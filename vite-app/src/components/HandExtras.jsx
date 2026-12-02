@@ -143,7 +143,7 @@ export function DetailsSheet({ hand, token, allTags = [], onSave, onClose }) {
           )}
           {mine.map((t) => (
             <button key={t.id} type="button" className={'hx-ev' + (event && event.tournamentId === t.id ? ' is-on' : '')}
-              onClick={() => setEvent({ tournamentId: t.id, title: t.event_name, venue: t.venue, room: getVenueInfo(t.venue, t.property).longName || t.property || t.venue, date: normaliseDate(t.date) })}>
+              onClick={() => setEvent({ tournamentId: t.id, title: t.event_name, venue: t.venue, room: getVenueInfo(t.venue, t.property).longName || t.property || t.venue, ...(t.property ? { property: t.property } : {}), date: normaliseDate(t.date) })}>
               <span>{`${t.event_name} · ${normaliseDate(t.date)}`}</span>
             </button>
           ))}

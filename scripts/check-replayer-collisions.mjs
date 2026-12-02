@@ -17,6 +17,7 @@
 //
 //   node scripts/check-replayer-collisions.mjs [--per-game 2] [--games "NLH,O8"] [--ids "NLH#3"]
 //        [--sizes "375x667,402x874,430x932,1440x900,1728x1117"] [--jobs 3] [--shots dir] [--slack 0.5] [--build dir]
+//        [--room "Wynn Las Vegas"]
 //        [--json file] [--insets "59,34"] [--admin]
 //
 // Boots its own scratch server (test/helpers/scratch-server.js, ports 4890-4899) and stops it at the end. Needs the
@@ -47,6 +48,9 @@ const INSETS = opt('--insets', '');
 const ADMIN = args.includes('--admin');
 // --flat: the cards lying flat (Replayer settings > Splay off), where a stud row is wider (owner, 2026-11-28).
 const FLAT = args.includes('--flat');
+// --room "<name>": every hand tagged as played in that room, so the felt prints the room's logo where the wordmark sits
+// (lib/venue-logos.js; the scratch server fetches it from PokerAtlas once).
+const ROOM = opt('--room', '');
 
 // Long names, as real tables have them: the plaque is sized by its name.
 const NAMES = ['Vincent Basilicata', 'Joshua Rhodes', 'Rob Klein', 'Maria Konstantinidis', 'Alexander Petrov',
@@ -75,6 +79,7 @@ for (const list of byGame.values()) {
 const named = (rec) => {
   const h = JSON.parse(JSON.stringify(rec.hand));
   h.players.forEach((p, i) => { p.name = NAMES[i % NAMES.length]; });
+  if (ROOM) h.event = { room: ROOM };
   return h;
 };
 console.log(`${hands.length} hands (${byGame.size} games) x ${SIZES.length} sizes, ${JOBS} at a time`);
@@ -252,6 +257,7 @@ const browser = await webkit.launch();
 const found = [];          // every collision
 const signatures = new Map();
 let stepsMeasured = 0, stopped = 0;
+const logoMissing = [];   // --room: hands whose felt did not print the room's logo
 const jobs = [];
 for (const [w, h] of SIZES) for (const rec of hands) jobs.push({ w, h, rec });
 let next = 0;
@@ -300,6 +306,10 @@ async function worker(wi) {
       await page.locator('.replayer-hand-card.is-row').filter({ hasText: title }).first().click({ timeout: 8000 });
       const fwd = page.locator('button[title^="Forward"]').first();
       await fwd.waitFor({ timeout: 8000 });
+      if (ROOM) {
+        const shown = await page.locator('.replayer-watermark.is-logo').first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+        if (!shown) logoMissing.push(title);
+      }
       for (let step = 0; step < MAX_STEPS; step++) {
         // At rest: every finite animation on the page finished (an endless one, a glow, is not waited for).
         await page.waitForFunction(() => document.getAnimations().every((a) => {
@@ -356,4 +366,5 @@ for (const [sig, { count, first }] of [...signatures].sort((a, b) => b[1].count 
 // which games and seats a kind comes from.
 const JSON_OUT = opt('--json', '');
 if (JSON_OUT) fs.writeFileSync(JSON_OUT, found.map((f) => JSON.stringify(f)).join('\n') + '\n');
-process.exit(found.length || stopped ? 1 : 0);
+if (ROOM) console.log(logoMissing.length ? `the room's logo did not print on ${logoMissing.length}: ${logoMissing.join(', ')}` : `the room's logo printed on every hand (${ROOM})`);
+process.exit(found.length || stopped || logoMissing.length ? 1 : 0);

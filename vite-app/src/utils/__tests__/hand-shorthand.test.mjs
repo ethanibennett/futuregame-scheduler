@@ -193,3 +193,18 @@ test('default names add no part, and a link without one keeps the defaults', () 
   assert.deepEqual(dec.players.map((p) => p.name), ['Opp 1', 'Hero', 'Opp 2']);
   assert.equal(dec.title, undefined);
 });
+// The room rides along too (owner, 2026-12-02: the room's logo on the felt, utils/venue-logo.js): the 'r' part, the
+// event's PokerAtlas name where it has one, else the room as the Schedule named it; back as event.room.
+test('the room a hand was played in comes back from a link, and a hand with none adds no part', () => {
+  const tagged = { ...nlh(['Opp 1', 'Hero', 'Opp 2'], ''), event: { tournamentId: 12, title: 'Event #4', room: 'Wynn', property: 'Wynn Las Vegas', date: '2026-12-01' } };
+  const enc = SH.encodeHand(tagged);
+  const r = enc.split('.').slice(5).filter((p) => p.charAt(0) === 'r');
+  assert.equal(r.length, 1, enc);
+  assert.match(r[0], /^r[A-Za-z0-9_-]+$/, 'fragment-safe, no separator');
+  assert.deepEqual(SH.decodeHand(enc).event, { room: 'Wynn Las Vegas' });
+  const byRoom = SH.decodeHand(SH.encodeHand({ ...tagged, event: { room: 'Borgata Hotel Casino & Spa' } }));
+  assert.deepEqual(byRoom.event, { room: 'Borgata Hotel Casino & Spa' });
+  const none = SH.encodeHand(nlh(['Opp 1', 'Hero', 'Opp 2'], ''));
+  assert.ok(!none.split('.').slice(5).some((p) => p.charAt(0) === 'r'), none);
+  assert.equal(SH.decodeHand(none).event, undefined);
+});

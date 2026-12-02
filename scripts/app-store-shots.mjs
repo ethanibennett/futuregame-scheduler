@@ -61,7 +61,9 @@ const DEV = {
   ipad: { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, isMobile: false, hasTouch: true, insets: { t: 24, b: 20 } },
 };
 
-// The sample hand (screenshot 9): eight-handed, a 3-bet pot all in before the flop, kings against queens.
+// The sample hand (screenshot 9): eight-handed, a 3-bet pot all in before the flop, kings against queens. It names no
+// room (no `event`), so its felt keeps the futurega.me wordmark: a room's logo stays out of the store's screenshots
+// (owner, 2026-12-02; lib/venue-logos.js).
 const HAND = {
   gameType: 'NLH', gameMode: 'mtt', blinds: { sb: 1500, bb: 3000, ante: 3000 },
   players: [

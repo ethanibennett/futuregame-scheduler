@@ -12506,6 +12506,17 @@ app.get('/api/venue-coords', (req, res) => {
   }
 });
 
+// Public: the room's logo as the replayer felt's mark (lib/venue-logos.js), for a hand tagged with its event. A share
+// link's viewer has no token, like the venue routes around it.
+require('./lib/venue-logos').mountRoutes(app, {
+  directory: getVenueDirectory,
+  tournamentRoom: (tid) => {
+    if (!db) return null;
+    const st = db.prepare('SELECT venue, property FROM tournaments WHERE id = ?');
+    try { st.bind([tid]); return st.step() ? st.getAsObject() : null; } finally { st.free(); }
+  },
+});
+
 // Public: the venue map's place line ("Atlantic City, NJ") and the server's own placement, for the
 // popup a venue strip opens (docs/venue-map.md). Called only when the popup opens. The town comes
 // from the source that placed the room (lib/venue-coords.js describePlace); when none named one,
