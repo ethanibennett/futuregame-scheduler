@@ -124,13 +124,13 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
   const [swissBoard, toggleSwissBoard] = useSwissBoard();
   const kindCounts = useMemo(() => {
     const today = getToday();
-    const c = { Satellites: 0, Restarts: 0, 'Side & Daily': 0, Online: 0 };
+    const c = { Satellites: 0, Restarts: 0, 'Side/Daily': 0, Online: 0 };
     for (const t of tournaments || []) {
       if (!t || normaliseDate(t.date) < today) continue;
       if (t.is_satellite) c.Satellites += 1;
       if (t.is_restart) c.Restarts += 1;
       // Rooms' dailies ride on the side events' button (owner, 2026-12-01: "Let's roll dailies into the side events button").
-      if (isSideEvent(t) || isDaily(t)) c['Side & Daily'] += 1;
+      if (isSideEvent(t) || isDaily(t)) c['Side/Daily'] += 1;
       if (isOnlineEvent(t)) c.Online += 1;
     }
     return c;
@@ -278,7 +278,7 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
           {[
             ['Satellites', !filters.hideSatellites, (on) => ({ hideSatellites: !on })],
             ['Restarts', !filters.hideRestarts, (on) => ({ hideRestarts: !on })],
-            ['Side & Daily', !filters.hideSideEvents, (on) => ({ hideSideEvents: !on })],
+            ['Side/Daily', !filters.hideSideEvents, (on) => ({ hideSideEvents: !on })],
             ['Online', filters.showOnline !== false, (on) => ({ showOnline: on })],
           ].map(([label, on, patch]) => {
             const toggle = (
@@ -1280,7 +1280,7 @@ export default function TournamentsView({
         }
         if (filters.hideSatellites && t.is_satellite) return false;
         if (filters.hideRestarts && t.is_restart) return false;
-        // Side & Daily off hides a series' side events and rooms' dailies together.
+        // Side/Daily off hides a series' side events and rooms' dailies together.
         if (filters.hideSideEvents && (isSideEvent(t) || isDaily(t))) return false;
         if (filters.hiddenMonths && filters.hiddenMonths.length > 0) {
           const m = new Date(t.date).getMonth();
