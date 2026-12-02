@@ -36,16 +36,13 @@ test('the sheet says what each section holds', () => {
   assert.equal(sectionValues(DEFAULT_FILTERS, { venueCount: 3 }).series, 'All 3');
 });
 
-// Rooms' dailies (owner, 2026-12-01): All is no chip; Series only and Dailies only are, each removing itself to All,
-// and Clear all puts it back; a daily is a feed row of category 'daily'.
-test('Series | Dailies | All: a chip when not All', async () => {
-  assert.equal(DEFAULT_FILTERS.eventKind, 'all');
-  for (const [kind, label] of [['series', 'Series only'], ['dailies', 'Dailies only']]) {
-    const chips = activeFilterChips({ ...DEFAULT_FILTERS, eventKind: kind });
-    assert.deepEqual(chips.map((c) => c.label), [label]);
-    assert.equal(chips[0].remove({ ...DEFAULT_FILTERS, eventKind: kind }).eventKind, 'all');
-    assert.equal(clearedFilters({ ...DEFAULT_FILTERS, eventKind: kind }).eventKind, 'all');
-  }
+// Rooms' dailies ride on the side events' button (owner, 2026-12-01: "Let's roll dailies into the side events button"):
+// off, its chip names both; a daily is a feed row of category 'daily', never a side event by itself.
+test('Side & Daily off is one chip that names both', async () => {
+  const chips = activeFilterChips({ ...DEFAULT_FILTERS, hideSideEvents: true });
+  assert.deepEqual(chips.map((c) => c.label), ['No side or daily']);
+  assert.equal(chips[0].remove({ ...DEFAULT_FILTERS, hideSideEvents: true }).hideSideEvents, false);
+  assert.equal('eventKind' in DEFAULT_FILTERS, false);
   const { isDaily, isSideEvent } = await import('../utils.js');
   assert.equal(isDaily({ category: 'daily', venue: 'Commerce Casino Dailies' }), true);
   assert.equal(isDaily({ category: 'Daily' }), true);

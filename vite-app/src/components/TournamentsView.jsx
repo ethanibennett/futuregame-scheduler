@@ -5,7 +5,6 @@ import { useSwissBoard } from './SwissParts.jsx';
 import { createPortal, flushSync } from 'react-dom';
 import Icon from './Icon.jsx';
 import NewNearYouCard from './NewNearYouCard.jsx';
-import './dailies.css';
 import DateBreak from './DateBreak.jsx';
 import CalendarEventRow, { CalendarEventRowLite } from './CalendarEventRow.jsx';
 import LocationDropdown from './LocationDropdown.jsx';
@@ -125,14 +124,14 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
   const [swissBoard, toggleSwissBoard] = useSwissBoard();
   const kindCounts = useMemo(() => {
     const today = getToday();
-    const c = { Satellites: 0, Restarts: 0, 'Side Events': 0, Online: 0, Dailies: 0 };
+    const c = { Satellites: 0, Restarts: 0, 'Side & Daily': 0, Online: 0 };
     for (const t of tournaments || []) {
       if (!t || normaliseDate(t.date) < today) continue;
       if (t.is_satellite) c.Satellites += 1;
       if (t.is_restart) c.Restarts += 1;
-      if (isSideEvent(t)) c['Side Events'] += 1;
+      // Rooms' dailies ride on the side events' button (owner, 2026-12-01: "Let's roll dailies into the side events button").
+      if (isSideEvent(t) || isDaily(t)) c['Side & Daily'] += 1;
       if (isOnlineEvent(t)) c.Online += 1;
-      if (isDaily(t)) c.Dailies += 1;
     }
     return c;
   }, [tournaments]);
@@ -267,24 +266,6 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
     </button>
   );
 
-  /* Series, Dailies or All (owner, 2026-12-01: dailies mixed into the list, a switch to hide them): three 11g x 2r
-     toggles, 1g apart, the sheet's 35g, over the kind toggles. Only while the pool holds any daily. */
-  const EVENT_KINDS = [['series', 'Series'], ['dailies', 'Dailies'], ['all', 'All']];
-  const eventKindRow = kindCounts.Dailies > 0 ? (
-    <div className="filter-row fs-event-kind" role="radiogroup" aria-label="Series or dailies">
-      {EVENT_KINDS.map(([k, label]) => {
-        const on = (filters.eventKind || 'all') === k;
-        return (
-          <button key={k} type="button" role="radio" aria-checked={on}
-                  className={`kind-toggle${on ? ' active' : ''}`}
-                  onClick={() => pinListTopAcross(() => setFiltersRaw(f => ({ ...f, eventKind: k })))}>
-            <span className="kind-toggle-label">{label}</span>
-          </button>
-        );
-      })}
-    </div>
-  ) : null;
-
   // The four kind toggles, the sheet's first row (UX picks 18 and 28: search took their place on the list).
   const kindRow = (
       <div className="filter-row fs-kinds" style={{gap:'0',marginBottom:'calc(var(--subrow) * 2)',width:'100%',alignItems:'center',flexWrap:'nowrap'}}>
@@ -297,7 +278,7 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
           {[
             ['Satellites', !filters.hideSatellites, (on) => ({ hideSatellites: !on })],
             ['Restarts', !filters.hideRestarts, (on) => ({ hideRestarts: !on })],
-            ['Side Events', !filters.hideSideEvents, (on) => ({ hideSideEvents: !on })],
+            ['Side & Daily', !filters.hideSideEvents, (on) => ({ hideSideEvents: !on })],
             ['Online', filters.showOnline !== false, (on) => ({ showOnline: on })],
           ].map(([label, on, patch]) => {
             const toggle = (
@@ -400,7 +381,6 @@ function Filters({ filters, setFilters, setFiltersRaw, tournaments, open, setOpe
             {search && <span className="list-search-count" aria-live="polite">{shownCount.toLocaleString()}</span>}
             {search && <button type="button" className="list-search-x" aria-label="Clear search" onClick={() => setSearch('')}><Icon.x /></button>}
           </div>
-          {eventKindRow}
           {kindRow}
           {/* Quick filter pills */}
           {(() => {
@@ -834,7 +814,7 @@ export default function TournamentsView({
   // clears. Location has its own persistence above;   // and never stored; a one-look date range stays session-only.
   useEffect(() => {
     const KEYS = ['showOnline', 'siteRules', 'onlyAvailableOnline', 'hideSatellites', 'hideRestarts',
-      'hideSideEvents', 'selectedGames', 'mixedOnly', 'buyinRanges', 'eventKind'];
+      'hideSideEvents', 'selectedGames', 'mixedOnly', 'buyinRanges'];
     const out = {};
     for (const k of KEYS) {
       const v = filters[k];
@@ -842,7 +822,7 @@ export default function TournamentsView({
     }
     writeLocalFilters(out);
   }, [filters.showOnline, filters.siteRules, filters.onlyAvailableOnline, filters.hideSatellites, filters.hideRestarts,
-    filters.hideSideEvents, filters.selectedGames, filters.mixedOnly, filters.buyinRanges, filters.eventKind]);
+    filters.hideSideEvents, filters.selectedGames, filters.mixedOnly, filters.buyinRanges]);
   /* The account's copy, once we have a token. localStorage has already painted
      so there is no flash; this only corrects it when the choice was made on
      another device.
@@ -1300,9 +1280,8 @@ export default function TournamentsView({
         }
         if (filters.hideSatellites && t.is_satellite) return false;
         if (filters.hideRestarts && t.is_restart) return false;
-        if (filters.hideSideEvents && isSideEvent(t)) return false;
-        if (filters.eventKind === 'series' && isDaily(t)) return false;
-        if (filters.eventKind === 'dailies' && !isDaily(t)) return false;
+        // Side & Daily off hides a series' side events and rooms' dailies together.
+        if (filters.hideSideEvents && (isSideEvent(t) || isDaily(t))) return false;
         if (filters.hiddenMonths && filters.hiddenMonths.length > 0) {
           const m = new Date(t.date).getMonth();
           if (filters.hiddenMonths.includes(m)) return false;

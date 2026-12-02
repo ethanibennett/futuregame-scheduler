@@ -358,8 +358,9 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   emits PokerAtlas's non-series tournaments (its 7d94144) as ordinary mtt-feed rows, one manifest venue per room,
   `"<Room> Dailies"`, with `category: 'daily'`, `property` the room, notes "Daily", from 12 hours ago to 7 days ahead,
   de-duplicated against series rows and each other there. Here `isDaily` (utils.js) reads the category: the card says
-  "Daily" where a flight says "Flight C", the filter sheet has Series | Dailies | All over the kind toggles (only while
-  the pool holds a daily; `eventKind`, kept on the device, a chip when not All), and a Dailies venue is never a new series
+  "Daily" where a flight says "Flight C"; dailies ride on the sheet's side events button, named **Side & Daily** (owner,
+  2026-12-01: "Let's roll dailies into the side events button"; it replaced a Series | Dailies | All switch the same day):
+  off hides both (`hideSideEvents`), its chip "No side or daily"; and a Dailies venue is never a new series
   (`lib/room-follows.js` venuesNow, `NewNearYouCard`). The watcher crawls every PokerAtlas room within range of players'
   places (owner's pick), which it reads from `GET /api/feed/player-places` (`lib/player-places.js`; `SYNC_TOKEN` as a Bearer
   header, never the URL; else 404): the Schedule places of accounts active in 30 days (`user_days`), points rounded to 0.1

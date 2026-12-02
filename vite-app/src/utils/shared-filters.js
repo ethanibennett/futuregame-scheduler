@@ -18,8 +18,6 @@ export const DEFAULT_FILTERS = {
   hiddenVenues: [], bountyOnly: false, mysteryBountyOnly: false, headsUpOnly: false,
   tagTeamOnly: false, employeesOnly: false, hideSatellites: true, hideRestarts: true,
   hideSideEvents: false, hiddenMonths: [], ladiesOnly: false, seniorsOnly: false,
-  // Series events, rooms' dailies, or both (owner, 2026-12-01: dailies mixed in, a switch to hide them; isDaily).
-  eventKind: 'all',
   mixedOnly: false, dateFrom: '', dateTo: '',
   maxDistance: '', userLocation: null, locationRegion: null, locationLabel: null,
   // The places after the first (owner, 2026-11-26), each { userLocation, maxDistance, locationLabel }
