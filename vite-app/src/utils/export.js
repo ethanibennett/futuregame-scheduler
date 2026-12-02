@@ -97,15 +97,33 @@ export async function shareOrDownloadBlob(blob, filename, mimeType, { mode = 'sh
   return 'downloaded';
 }
 
+/* A Download button downloads (2026-12-01, a player on Samsung: "I just want to click download, and download the file
+   with the name I assign"): every Download went to the share sheet first wherever the browser has one, which on
+   Android is the "send to" sheet. In a browser it is the download itself; only inside the app, where a page cannot
+   download a file and the share sheet's Save to Files is the way to keep one, does it stay the sheet. */
+export function downloadMode() {
+  try { return window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 'share' : 'download'; }
+  catch { return 'download'; }
+}
+
+/* The file's name from the title the player gave it ("Keith M Wynn WPT '26" -> "Keith M Wynn WPT '26.pdf"), with
+   only what no file system takes left out; the default title, or none, is "my-schedule". `part` numbers a page. */
+export function exportFileName(title, ext, part = null) {
+  let base = String(title || '').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '');
+  if (!base || /^my schedule$/i.test(base)) base = 'my-schedule';
+  if (base.length > 80) base = base.slice(0, 80).trim();
+  return `${base}${part != null ? ` ${part}` : ''}.${ext}`;
+}
+
 // Share or download a canvas
-export async function shareOrDownloadCanvas(canvas, filename) {
+export async function shareOrDownloadCanvas(canvas, filename, opts = {}) {
   // Fonts first: the caller has already drawn into this canvas, but every
   // other entry point routes through here, and awaiting is what makes the
   // font available for the NEXT draw in the same session.
   await ensureExportFonts();
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) return;
-  await shareOrDownloadBlob(blob, filename, 'image/png');
+  await shareOrDownloadBlob(blob, filename, 'image/png', opts);
 }
 
 // ── PDF Font Loader ──
@@ -511,7 +529,7 @@ export async function generateSchedulePDF(events, title, opts = {}) {
   }
 
   const blob = doc.output('blob');
-  await shareOrDownloadBlob(blob, 'my-schedule.pdf', 'application/pdf');
+  await shareOrDownloadBlob(blob, exportFileName(title, 'pdf'), 'application/pdf', { mode: opts.mode || 'share' });
 }
 
 // ── Draw a single schedule page on canvas (1080x1920 story format) ──

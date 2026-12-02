@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import CalendarFeedCard from './CalendarFeedCard.jsx';
 import Icon from './Icon.jsx';
 import { getVenueInfo, normaliseDate, getToday, parseTournamentTime, VENUE_COORDS, LOCATION_REGIONS, nativeCurrency, formatCurrencyAmount } from '../utils/utils.js';
-import { generateSchedulePDF, generateScheduleImages, shareOrDownloadCanvas } from '../utils/export.js';
+import { generateSchedulePDF, generateScheduleImages, shareOrDownloadCanvas, downloadMode, exportFileName } from '../utils/export.js';
 
 // Contiguous, so grouping by buy-in never leaves an event out (UX pick 15: $3,001-4,999 and
 // $10,001-24,999 used to fall between the ranges and vanish from the export).
@@ -120,7 +120,8 @@ export default function ScheduleExportModal({ events, onClose, token = null }) {
   const handlePDF = async () => {
     if (!filteredEvents.length) return;
     try {
-      await generateSchedulePDF(filteredEvents, docTitle, { light: lightMode, groupByBuyin, buyinRanges: groupByBuyin ? buyinRanges : undefined });
+      // Download PDF downloads, named for the title (downloadMode, exportFileName).
+      await generateSchedulePDF(filteredEvents, docTitle, { light: lightMode, groupByBuyin, buyinRanges: groupByBuyin ? buyinRanges : undefined, mode: downloadMode() });
       onClose();
     } catch (err) {
       console.error('PDF generation failed:', err);
@@ -149,13 +150,13 @@ export default function ScheduleExportModal({ events, onClose, token = null }) {
 
   const handleShareSlide = async () => {
     if (canvases[currentSlide]) {
-      await shareOrDownloadCanvas(canvases[currentSlide], 'my-schedule-' + (currentSlide + 1) + '.png');
+      await shareOrDownloadCanvas(canvases[currentSlide], exportFileName(docTitle, 'png', canvases.length > 1 ? currentSlide + 1 : null));
     }
   };
 
   const handleDownloadAll = async () => {
     for (let i = 0; i < canvases.length; i++) {
-      await shareOrDownloadCanvas(canvases[i], 'my-schedule-' + (i + 1) + '.png');
+      await shareOrDownloadCanvas(canvases[i], exportFileName(docTitle, 'png', canvases.length > 1 ? i + 1 : null), { mode: downloadMode() });
       if (i < canvases.length - 1) await new Promise(r => setTimeout(r, 400));
     }
   };
