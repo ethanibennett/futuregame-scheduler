@@ -10928,27 +10928,69 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     });
   };
   useLayoutEffect(() => { if (tableRef.current) placeRunTags(tableRef.current); });
-  /* The room's (or the event's) logo, under the board and the game pill with the wordmark above the pot (felt-logo.css;
-     owner, 2026-12-02: "put the venue below the board and the futuregame wordmark above it", earlier "You can adjust
-     the size based on the number of players too"). The logo is as large as its height allows (min(2em, 5.8cqh); 13cqh on
-     a landscape table) and no wider than the wordmark, and then no wider than the felt clear at its own height, measured:
+  /* The room's (or the event's) logo, on a phone under the board and the game pill, or in the board's place where there
+     is none (felt-logo.css; owner, 2026-12-02: "put the venue below the board", earlier "You can adjust the size based on
+     the number of players too"); on a landscape table beside the board, below. The logo is as large as its height allows
+     (min(2em, 5.8cqh)) and no wider than the wordmark, and then no wider than the felt clear at its own height, measured:
      the nearest seat plaque or card row on each side within its band, else the felt's edge, r/2 clear (a ten-seat
      table's side seats come in further than a six-seat one's). Worked out once a hand at each size of table, so it
      never changes size between steps; before the pill, which moves off it. */
-  const markFitRef = useRef({ key: '', hand: null, w: 0 });
+  const markFitRef = useRef({ key: '', hand: null, w: 0, fs: 0 });
   const fitMark = (table) => {
     const wm = table.querySelector('.replayer-watermark.has-logo');
     if (!wm || !table.clientWidth || !table.clientHeight) return;
     const logo = wm.querySelector('.replayer-watermark-logo');
     if (!logo) return;
+    const word = table.querySelector('.replayer-watermark.is-beside');
     const ar = Number(logo.style.getPropertyValue('--logo-ar')) || 3;
     const land = !!table.closest('.replayer-landscape');
-    const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${ar.toFixed(3)}`;
-    const apply = ({ w }) => logo.style.setProperty('--logo-w', `${w}px`);
+    const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${word ? 'b' : ''}|${ar.toFixed(3)}`;
+    const apply = ({ w, fs: wfs }) => {
+      logo.style.setProperty('--logo-w', `${w}px`);
+      if (word) { if (wfs) word.style.fontSize = `${wfs}px`; else word.style.removeProperty('font-size'); }
+    };
     if (markFitRef.current.key === key && markFitRef.current.hand === hand) { apply(markFitRef.current); return; }
     logo.style.removeProperty('--logo-w');
+    if (word) word.style.removeProperty('font-size');
     const fs = parseFloat(getComputedStyle(wm).fontSize) || 16;
     const r = subrowPx(table);
+    if (word) {
+      /* A landscape table (owner, 2026-12-02: "desktop let's put them both side by side in the center with the board in
+         between"): the logo starts 2r right of the board and the wordmark ends 2r left of it (felt-logo.css). The logo is
+         no taller than a board card (10.9375cqmin) and no wider than the felt clear to its right; the wordmark keeps its
+         size unless the felt to its left is narrower, then shrinks to fit (0.6 of it at most). A seat counts on the side
+         its middle is on, and only within the mark's own band. */
+      const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
+      const T = table.getBoundingClientRect();
+      const mid = T.left + T.width / 2;
+      const seats = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards')]
+        .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+      const hCap = Math.min(2 * fs, 0.109375 * Math.min(table.clientWidth, table.clientHeight));
+      const want = Math.min(5.7 * fs, hCap * ar);
+      const lr = logo.getBoundingClientRect();
+      const ly = lr.top + lr.height / 2, lh = hCap / 2 + r / 2;
+      let R = felt.right;
+      seats.forEach((b) => {
+        if (b.bottom <= ly - lh || b.top >= ly + lh || b.left + b.width / 2 <= mid) return;
+        R = Math.min(R, b.left);
+      });
+      const wr = word.getBoundingClientRect();
+      const wy = wr.top + wr.height / 2, wh = wr.height / 2 + r / 2;
+      let L = felt.left;
+      seats.forEach((b) => {
+        if (b.bottom <= wy - wh || b.top >= wy + wh || b.left + b.width / 2 >= mid) return;
+        L = Math.max(L, b.right);
+      });
+      const room = wr.right - L - r / 2;
+      const wfs = parseFloat(getComputedStyle(word).fontSize) || fs;
+      markFitRef.current = {
+        key, hand,
+        w: Math.max(Math.min(want, R - lr.left - r / 2), Math.min(2 * fs, want)),
+        fs: wr.width > room ? Math.max(wfs * room / wr.width, 0.6 * wfs) : 0,
+      };
+      apply(markFitRef.current);
+      return;
+    }
     const hCap = Math.min(2 * fs, (table.closest('.replayer-in-pane') ? 0.12 : land ? 0.13 : 0.058) * table.clientHeight);
     const want = Math.min(5.7 * fs, hCap * ar);
     const wr = wm.getBoundingClientRect();
@@ -13660,7 +13702,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
               2026-12-02: "put the venue below the board", then "Let's put the wordmark back in the center under the
               board"). With no board (stud, draw) the logo takes the board's slot and the wordmark sits over the pot
               (felt-logo.css). */}
-          <div className={'replayer-watermark ' + (gameCfg.hasBoard && !gameCfg.isStud ? 'with-logo' : 'is-above')}>futurega.me</div>
+          <div className={'replayer-watermark ' + (isLandscape ? 'is-beside' : gameCfg.hasBoard && !gameCfg.isStud ? 'with-logo' : 'is-above')}>futurega.me</div>
           <div className="replayer-watermark has-logo" role="img" aria-label={feltRoom && (feltRoom.series || feltRoom.name) ? (feltRoom.series || feltRoom.name) : 'The room'}>
             <span className="replayer-watermark-logo" style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
           </div>

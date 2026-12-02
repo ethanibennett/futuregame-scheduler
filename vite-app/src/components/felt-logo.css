@@ -1,40 +1,34 @@
 /* The room's logo (or its special event's: WSOP, the WPT World Championship) and the futurega.me wordmark on the felt
-   (owner, 2026-12-02: "put the venue below the board and the futuregame wordmark above it. In games without flops we
-   can push them closer together vertically"; utils/venue-logo.js, lib/venue-logos.js). Both keep what the theme gives
-   the wordmark (.replayer-watermark: its colour, its strength, its em); the logo is its ink as a mask over
-   currentColor, so it prints tone on tone in every theme, Swiss and Minimal included. A hand with no room keeps the
-   wordmark alone where it always sat.
+   (owner, 2026-12-02; utils/venue-logo.js, lib/venue-logos.js). Both keep what the theme gives the wordmark
+   (.replayer-watermark: its colour, its strength, its em); the logo is its ink as a mask over currentColor, so it prints
+   tone on tone in every theme, Swiss and Minimal included. A hand with no room keeps the wordmark alone where it always
+   sat.
 
-   Where, measured in WebKit over every step of 2- to 10-seat hold'em hands, a stud hand and a 2-7 hand (the felt clear
-   in the middle column, between the seats' pieces, the pot with its chips and its rows, and the game pill):
-   - the wordmark, where there is a board, in its own place under the board, as with no room (with-logo; "Let's put
-     the wordmark back in the center under the board", after a turn above the pot); with no board (is-above), above
-     the pot (that band is 18-36% of the table's height on a phone at 375, 402 and 430 wide, 26-32% on a desktop
-     table), at 0.8 of its size close over the pot ("Let's make the wordmark a little smaller and closer to the pot",
-     below), since the logo takes the centre there;
-   - the logo, where there is a board, under the board and the pill: 56-77% on a phone, the pill's own spot down to
-     the bottom seats (the pill moves down to 69% at most when a side pot's row needs it, and then off the logo), and
-     62-76% on a desktop table, so 67% and 71% (69% in the Hands tab's desktop pane, whose table is short);
-   - the logo with no board (stud, draw), in the board's empty slot under the pot, where the wordmark sat: 47%, 46.5%
-     on a landscape table. The pair is then a fifth of the table apart, not two fifths.
-   HandReplayerView's fitMark sets the logo's width (--logo-w) to the felt clear at its height. Before that runs it is
-   no wider than "futurega.me" (5.7em) and no taller than min(2em, 5.8cqh), 13cqh on a landscape table. */
-/* The wordmark over the pot (owner, 2026-12-02: "Let's make the wordmark a little smaller and closer to the pot").
-   On a phone the pot's figure is centred at 40.625% of the table's height (styles.css; 33% and 29% under two and three
-   boards), half of it 1.5r tall, and its chips rise at most 2.6r above it (measured over every step at 375, 402 and
-   430 wide), so the wordmark's foot is 1r over the tallest chips: its centre 5.1r and half its own height above the
-   pot's. When the pot is lifted off the board on a short table, the wordmark is lifted with it (its margin, set where
-   the pot's is). 0.8 of the wordmark's size: 5.04cqw, 19px at 402 wide where it was 24. */
-.replayer-watermark.is-above { --wm-top: calc(40.625% - var(--subrow) * 5.1 - 0.5em); top: var(--wm-top); font-size: 5.04cqw; }
+   On a phone (portrait), measured in WebKit over every step of 2- to 10-seat hold'em hands, a stud hand and a 2-7 hand
+   (the felt clear in the middle column, between the seats' pieces, the pot with its chips and its rows, and the pill):
+   - the wordmark, where there is a board, in its own place in the centre behind the board (with-logo; "Let's put the
+     wordmark back in the center under the board"); with no board (is-above), close over the pot, since the logo takes
+     the centre there; at 0.7 of its usual size either way ("the futuregame logo is too big"), 4.41cqw, 17px at 402 wide
+     where it was 24;
+   - the logo, where there is a board, under the board and the pill: 56-77% of the table's height, the pill's own spot
+     down to the bottom seats (the pill moves down to 69% at most when a side pot's row needs it, and then off the
+     logo), so 67%;
+   - the logo with no board (stud, draw), in the board's empty slot under the pot, where the wordmark sat: 47%.
+   On a landscape table (the desktop, the Hands tab's pane, a phone on its side) the two sit side by side, level with
+   the board, the board between them ("desktop let's put them both side by side in the center with the board in
+   between"), below.
+   HandReplayerView's fitMark sets the logo's width (--logo-w) to the felt clear at its height, and on a landscape table
+   the wordmark's size where the felt beside it is narrower. Before that runs the logo is no wider than "futurega.me"
+   (5.7em) and no taller than min(2em, 5.8cqh). */
+.replayer-watermark.with-logo { font-size: 4.41cqw; }
+/* Over the pot. The pot's figure is centred at 40.625% of the table's height (styles.css; 33% and 29% under two and three
+   boards), half of it 1.5r tall, and its chips rise at most 2.6r above it (measured over every step at 375, 402 and 430
+   wide), so the wordmark's foot is 1r over the tallest chips: its centre 5.1r and half its own height above the pot's.
+   When the pot is lifted off the board on a short table, the wordmark is lifted with it (its margin, set where the
+   pot's is). */
+.replayer-watermark.is-above { --wm-top: calc(40.625% - var(--subrow) * 5.1 - 0.5em); top: var(--wm-top); font-size: 4.41cqw; }
 .replayer-table:has(.replayer-board-area.is-multi) .replayer-watermark.is-above { --wm-top: calc(33% - var(--subrow) * 5.1 - 0.5em); }
 .replayer-table:has(.replayer-board-area.is-multi-3) .replayer-watermark.is-above { --wm-top: calc(29% - var(--subrow) * 5.1 - 0.5em); }
-/* On a landscape table the pot's chips sit beside its figure, and the wordmark was already 0.3r over it: 0.8 of its
-   size there, its foot where it was (the centre down by the 0.4cqh it gave up). Its size also follows the table's
-   height, which the Hands tab's desktop pane makes short (a 414px table: 2.6r between a ten-seat table's top seats and
-   the pot, measured), so 3.4% of it: 26px on the full window, 14px in that pane. */
-.replayer-landscape .replayer-watermark.is-above { --wm-top: calc(29% + 0.4cqh); top: var(--wm-top); font-size: min(3.4cqw, 3.4cqh); }
-.replayer-landscape .replayer-table:has(.replayer-board-area.is-multi) .replayer-watermark.is-above { --wm-top: calc(26.4% + 0.4cqh); }
-.replayer-landscape .replayer-table:has(.replayer-board-area.is-multi-3) .replayer-watermark.is-above { --wm-top: calc(22.4% + 0.4cqh); }
 .replayer-watermark.has-logo {
   top: 47%;
   line-height: 0;
@@ -43,13 +37,30 @@
      Swiss and an export keep their own, which outrank this. */
   opacity: 0.28;
 }
-.replayer-landscape .replayer-watermark.has-logo { top: 46.5%; }
 .replayer-table[data-community="1"] .replayer-watermark.has-logo { top: 67%; }
-.replayer-landscape .replayer-table[data-community="1"] .replayer-watermark.has-logo { top: 71%; }
-/* The desktop pane's band under the pill is 62-76% of its short table: the logo at 69%, no taller than 12cqh. */
-.replayer-in-pane .replayer-table[data-community="1"] .replayer-watermark.has-logo { top: 69%; }
+/* A landscape table: the wordmark ends 2r left of the board's five cards and the logo starts 2r right of them, level
+   with the board's middle (47%; several boards sit 6.25% lower). --board-half is the board's own half width: five cards
+   10.9375cqmin tall at 180:252 and four gaps of r/2 (styles.css .replayer-board-area), cards 7.6cqmin tall under
+   several boards. With no board (stud, draw) the two meet in the middle, 2r apart. */
+.replayer-landscape .replayer-table .replayer-watermark:is(.is-beside, .has-logo) {
+  --board-half: 0cqmin;
+  --mark-gap: var(--subrow);
+  --mark-top: 47%;
+  top: var(--mark-top);
+}
+.replayer-landscape .replayer-table[data-community="1"] .replayer-watermark:is(.is-beside, .has-logo) {
+  --board-half: calc(10.9375cqmin * 1.78575 + var(--subrow));
+  --mark-gap: calc(var(--subrow) * 2);
+}
+.replayer-landscape .replayer-table[data-community="1"]:has(.replayer-board-area.is-multi) .replayer-watermark:is(.is-beside, .has-logo) {
+  --board-half: calc(7.6cqmin * 1.78575 + var(--subrow));
+  --mark-top: 53.25%;
+}
+.replayer-landscape .replayer-watermark.is-beside { left: calc(50% - var(--board-half) - var(--mark-gap)); transform: translate(-100%, -50%); }
+.replayer-landscape .replayer-watermark.has-logo { left: calc(50% + var(--board-half) + var(--mark-gap)); transform: translate(0, -50%); }
 .replayer-watermark.is-above,
 .replayer-watermark.with-logo,
+.replayer-watermark.is-beside,
 .replayer-watermark.has-logo { animation: feltMarkIn var(--dur-slow) var(--ease-standard) both; }
 .replayer-watermark-logo {
   --mark-room: 5.8cqh;
@@ -60,25 +71,21 @@
   -webkit-mask: var(--logo-src) center / contain no-repeat;
   mask: var(--logo-src) center / contain no-repeat;
 }
-.replayer-landscape .replayer-watermark-logo { --mark-room: 13cqh; }
-.replayer-in-pane .replayer-watermark-logo { --mark-room: 12cqh; }
+/* Beside the board, no taller than its cards. */
+.replayer-landscape .replayer-watermark-logo { --mark-room: 10.9375cqmin; }
 /* A hand that names its room keeps the mark's place empty until the server answers (is-waiting); the two then fade
    in, or the wordmark alone where the room has no logo (is-late), never in one frame. */
 .replayer-watermark.is-waiting { visibility: hidden; }
 .replayer-watermark.is-late { animation: feltMarkIn var(--dur-slow) var(--ease-standard) both; }
 @keyframes feltMarkIn { from { opacity: 0; } }
-/* An export moves the wordmark under the board where there is one (styles.css, data-capturing, 66%): with the logo
-   there the two keep their own places. Its text shadow is the logo's filter: a mask takes none. */
-/* With a board, the wordmark stays in its own place under the board (with-logo; owner, 2026-12-02: "Let's put the
-   wordmark back in the center under the board"), and an export keeps it there: under the board is the logo's place. */
+/* An export moves a lone wordmark under the board where there is one (styles.css, data-capturing, 66%): with the logo
+   the two keep their own places, which the rules below hold against styles.css's !important (each one class more).
+   Its text shadow is the logo's filter: a mask takes none. */
 .replayer-table[data-capturing="1"] .replayer-watermark.with-logo.with-logo { top: 47% !important; }
-.replayer-landscape .replayer-table[data-capturing="1"] .replayer-watermark.with-logo.with-logo { top: 46.5% !important; }
-/* (.is-above twice: one more class than styles.css's own !important rule, which this has to outrank. --wm-top is the
-   place the layout chose above.) */
 .replayer-table[data-capturing="1"] .replayer-watermark.is-above.is-above { top: var(--wm-top) !important; }
 .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 67% !important; }
-.replayer-landscape .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 71% !important; }
-.replayer-in-pane .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 69% !important; }
+.replayer-landscape .replayer-table[data-capturing="1"] .replayer-watermark.is-beside.is-beside,
+.replayer-landscape .replayer-table[data-capturing="1"] .replayer-watermark.has-logo.has-logo { top: var(--mark-top) !important; }
 .replayer-table[data-capturing="1"] .replayer-watermark.has-logo {
   text-shadow: none;
   filter: drop-shadow(0 calc(var(--subrow) * 0.125) calc(var(--subrow) * 0.375) rgba(0, 0, 0, 0.55));

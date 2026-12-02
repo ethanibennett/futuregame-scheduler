@@ -1534,17 +1534,21 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   a hand that names its room prints that room's logo as well as the futurega.me wordmark, both in the wordmark's ink
   (a CSS mask over currentColor, so every theme; `components/felt-logo.css`), the logo 0.28 strong. Since "put the
   venue below the board and the futuregame wordmark above it. In games without flops we can push them closer together
-  vertically", "make the wordmark a little smaller and closer to the pot" and "put the wordmark back in the center
-  under the board": with a board, the wordmark in its own place under the board (47%, 46.5% landscape; `.with-logo`,
-  kept there in an export, where a lone wordmark moves under the board) and the logo under the board and the game
-  pill at 67% (71%; 69% in the desktop pane). With no board (stud, draw) the logo takes the board's slot at 47%
-  (46.5%) and the wordmark sits at 0.8 of its size close over the pot (`.is-above`: on a phone its foot 1r over the
-  pot's tallest chips, 3.4r above the figure, `--wm-top` from the pot's own 40.625%, and lifted with the pot by its
-  margin; landscape, its foot 0.3r over the figure, at most 3.4cqh tall for the desktop pane's short table). The bands
-  were measured clear over every step of 2- to 10-seat hands; a hand with no room keeps the wordmark alone at 47%. HandReplayerView
-  `fitMark` (before placePill) sizes the logo once a hand at each size of table: as large as min(2em, 5.8cqh) tall
-  (13cqh landscape) allows, no wider than the wordmark, then no wider than the felt clear at its height between the
-  seats wholly to either side, r/2 off them.
+  vertically", "make the wordmark a little smaller and closer to the pot", "put the wordmark back in the center
+  under the board" and "the futuregame logo is too big", on a phone (portrait) the wordmark is 0.7 of its size
+  (4.41cqw): with a board, in its own place in the centre behind the board (47%; `.with-logo`, kept there in an
+  export, where a lone wordmark moves under the board), the logo under the board and the game pill at 67%; with no
+  board (stud, draw) the logo takes the board's slot at 47% and the wordmark sits close over the pot (`.is-above`: its
+  foot 1r over the pot's tallest chips, 3.4r above the figure, `--wm-top` from the pot's own 40.625%, and lifted with
+  the pot by its margin). **On a landscape table** (the desktop window, the Hands pane, a phone on its side; owner,
+  2026-12-02: "desktop let's put them both side by side in the center with the board in between") the two sit level
+  with the board's middle (47%, 53.25% under several boards), the wordmark (`.is-beside`) ending 2r left of the board's
+  five cards and the logo starting 2r right of them (`--board-half`, the board's own size formula), or 2r apart in the
+  middle with no board. The bands were measured clear over every step of 2- to 10-seat hands; a hand with no room keeps
+  the wordmark alone at 47%. HandReplayerView `fitMark` (before placePill) sizes the logo once a hand at each size of
+  table: in portrait as large as min(2em, 5.8cqh) tall allows, no wider than the wordmark, then no wider than the felt
+  clear at its height between the seats wholly to either side, r/2 off them; in landscape no taller than a board card,
+  no wider than the felt to its right, and the wordmark shrinks (to 0.6 at most) where the felt to its left is narrower.
   **Special events print their own** (owner: "Also get the WSOP logo and the Wynn WPT world championship logo for
   special events"): `EVENT_MARKS` in lib/venue-logos.js by the series' title (WSOP, WSOPC, WSOP Circuit, Paradise,
   International, Super Circuit: the WSOP logo; "WPT World Championship": its Wynn lockup), from
