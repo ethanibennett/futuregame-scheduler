@@ -22,7 +22,8 @@ export default function NewNearYouCard({ tournaments, shownVenues, token, onOpen
   const series = useMemo(() => {
     const by = new Map();
     for (const t of tournaments || []) {
-      if (!t || t.venue === 'Personal' || !t.created_at) continue;
+      // A room's dailies are not a new series (isDaily).
+      if (!t || t.venue === 'Personal' || !t.created_at || String(t.category || '').toLowerCase() === 'daily') continue;
       const s = by.get(t.venue) || { venue: t.venue, property: t.property || null, first: Infinity, days: [], n: 0 };
       const c = Number(parseServerStamp(t.created_at));
       if (Number.isFinite(c) && c < s.first) s.first = c;

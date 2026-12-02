@@ -41,6 +41,9 @@ export function activeFilterChips(f) {
   if (f.hideSatellites === false) out.push({ key: 'sats', label: 'Satellites', remove: (x) => ({ ...x, hideSatellites: DEFAULT_FILTERS.hideSatellites }) });
   if (f.hideRestarts === false) out.push({ key: 'restarts', label: 'Restarts', remove: (x) => ({ ...x, hideRestarts: DEFAULT_FILTERS.hideRestarts }) });
   if (f.hideSideEvents === true) out.push({ key: 'side', label: 'No side events', remove: (x) => ({ ...x, hideSideEvents: DEFAULT_FILTERS.hideSideEvents }) });
+  if (f.eventKind === 'series' || f.eventKind === 'dailies') {
+    out.push({ key: 'kind', label: f.eventKind === 'series' ? 'Series only' : 'Dailies only', remove: (x) => ({ ...x, eventKind: DEFAULT_FILTERS.eventKind }) });
+  }
   return out;
 }
 

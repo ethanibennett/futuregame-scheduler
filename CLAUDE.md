@@ -353,6 +353,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   Render + in the local pm2 config; both sides self-disable without it). The push also
   carries `feedVenues` so prod prunes series that left the window (see Hazards). The
   nightly 05:00 restart is no longer the ingest trigger, just hygiene.
+- **Rooms' dailies** (owner, 2026-12-01: "we need to add dailies and other non-series events to the schedule since so many
+  low-stakes players use atlas for this"; picks: rooms near players, mixed into the list behind a switch): the MTT watcher
+  emits PokerAtlas's non-series tournaments (its 7d94144) as ordinary mtt-feed rows, one manifest venue per room,
+  `"<Room> Dailies"`, with `category: 'daily'`, `property` the room, notes "Daily", from 12 hours ago to 7 days ahead,
+  de-duplicated against series rows and each other there. Here `isDaily` (utils.js) reads the category: the card says
+  "Daily" where a flight says "Flight C", the filter sheet has Series | Dailies | All over the kind toggles (only while
+  the pool holds a daily; `eventKind`, kept on the device, a chip when not All), and a Dailies venue is never a new series
+  (`lib/room-follows.js` venuesNow, `NewNearYouCard`). Next (owner's pick): the watcher crawls every PokerAtlas room within
+  range of players' places, which this side will expose at a SYNC_TOKEN-gated route.
 - **Every feed name says its game once, as its short name** (owner, 2026-11-29: "Need to work harder on normalizing
   event names more consistently, this is redundant"; `lib/game-names.js` `canonicalEventName`, `npm run
   test:game-names`): "O8 Omaha 8 or Better Championship" is "O8 Championship", "No Limit Hold'em Bounty" "NLH Bounty",

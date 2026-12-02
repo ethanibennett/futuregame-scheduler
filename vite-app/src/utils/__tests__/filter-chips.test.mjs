@@ -35,3 +35,21 @@ test('the sheet says what each section holds', () => {
   assert.equal(v.online, 'All 4 rooms');
   assert.equal(sectionValues(DEFAULT_FILTERS, { venueCount: 3 }).series, 'All 3');
 });
+
+// Rooms' dailies (owner, 2026-12-01): All is no chip; Series only and Dailies only are, each removing itself to All,
+// and Clear all puts it back; a daily is a feed row of category 'daily'.
+test('Series | Dailies | All: a chip when not All', async () => {
+  assert.equal(DEFAULT_FILTERS.eventKind, 'all');
+  for (const [kind, label] of [['series', 'Series only'], ['dailies', 'Dailies only']]) {
+    const chips = activeFilterChips({ ...DEFAULT_FILTERS, eventKind: kind });
+    assert.deepEqual(chips.map((c) => c.label), [label]);
+    assert.equal(chips[0].remove({ ...DEFAULT_FILTERS, eventKind: kind }).eventKind, 'all');
+    assert.equal(clearedFilters({ ...DEFAULT_FILTERS, eventKind: kind }).eventKind, 'all');
+  }
+  const { isDaily, isSideEvent } = await import('../utils.js');
+  assert.equal(isDaily({ category: 'daily', venue: 'Commerce Casino Dailies' }), true);
+  assert.equal(isDaily({ category: 'Daily' }), true);
+  assert.equal(isDaily({ category: 'side' }), false);
+  assert.equal(isDaily({ category: null }), false);
+  assert.equal(isSideEvent({ category: 'daily', event_name: 'NLH' }), false);
+});

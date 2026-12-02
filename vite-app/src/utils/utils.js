@@ -958,6 +958,13 @@ export function shortEventNumber(v) {
    The title is the evidence the feed does give us, so it counts too. category
    stays the primary test, since a row that declares itself is better than a
    row we infer. */
+/* A room's daily (owner, 2026-12-01: "we need to add dailies and other non-series events to the schedule"): a
+   PokerAtlas tournament in no series, which the MTT watcher emits as category 'daily' under the venue
+   "<Room> Dailies", the room as its property. */
+export function isDaily(t) {
+  return !!t && String(t.category || '').toLowerCase() === 'daily';
+}
+
 export function isSideEvent(t) {
   if (!t) return false;
   if ((t.category || '').toLowerCase() === 'side') return true;

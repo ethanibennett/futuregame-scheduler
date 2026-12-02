@@ -14,6 +14,7 @@ import {
   formatConditionBadge,
   getIfIBustEvents, getIfIBagEvents, describeGame,
   currencySymbol, VENUE_BRAND_VAR, splitEventStage, formatChips, getVenueCoords, getToday, formatBuyin, getVenueTimezone,
+  isDaily,
 } from '../utils/utils.js';
 import { googleCalendarUrl } from '../utils/google-calendar.js';
 import { registerClock, useClockStore, liveView, clockRegEnd, clockFieldLabel, lateRegOver, fmtClock, isCompleted, clockAskable } from '../utils/live-clocks.js';
@@ -31,8 +32,10 @@ import { poolPerEntry } from '../utils/prize-pool.js';
 // splitEventStage is shared with CalendarEventRow and mirrors the server's
 // normaliser; the regex that used to live here required the token to be
 // dash-separated and last, which 259 of 1,000 stored titles are not.
-function formatEventName(name) {
-  const { base, stage } = splitEventStage(name);
+// A room's daily with no stage of its own says "Daily" where a flight says "Flight C" (owner, 2026-12-01).
+function formatEventName(name, daily = false) {
+  const { base, stage: own } = splitEventStage(name);
+  const stage = own || (daily ? 'Daily' : null);
   if (!stage) return name;
   return (
     <>
@@ -786,7 +789,7 @@ function CalendarEventRow_({ tournament, isInSchedule, onToggle, isPast, overlap
                 </span>
               </div>
               <div className="cal-bar-row2">
-                <span className="cal-event-name">{formatEventName(tournament.event_name)}</span>
+                <span className="cal-event-name">{formatEventName(tournament.event_name, isDaily(tournament))}</span>
                 {(isBounty || isSat || isRestart || bracelet || ringEvent) && (
                   <span className="cal-accolades">
                     {isBounty && !isSat && <span className="cal-bounty-icon"><Icon.crosshairs /></span>}
@@ -1395,7 +1398,7 @@ function CalendarEventRowLite({ tournament, isInSchedule, isPast, isAnchor, cond
                 </span>
               </div>
               <div className="cal-bar-row2">
-                <span className="cal-event-name">{formatEventName(tournament.event_name)}</span>
+                <span className="cal-event-name">{formatEventName(tournament.event_name, isDaily(tournament))}</span>
                 {(isBounty || isSat || isRestart || bracelet || ringEvent) && (
                   <span className="cal-accolades">
                     {isBounty && !isSat && <span className="cal-bounty-icon"><Icon.crosshairs /></span>}
