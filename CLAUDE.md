@@ -360,8 +360,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   de-duplicated against series rows and each other there. Here `isDaily` (utils.js) reads the category: the card says
   "Daily" where a flight says "Flight C", the filter sheet has Series | Dailies | All over the kind toggles (only while
   the pool holds a daily; `eventKind`, kept on the device, a chip when not All), and a Dailies venue is never a new series
-  (`lib/room-follows.js` venuesNow, `NewNearYouCard`). Next (owner's pick): the watcher crawls every PokerAtlas room within
-  range of players' places, which this side will expose at a SYNC_TOKEN-gated route.
+  (`lib/room-follows.js` venuesNow, `NewNearYouCard`). The watcher crawls every PokerAtlas room within range of players'
+  places (owner's pick), which it reads from `GET /api/feed/player-places` (`lib/player-places.js`; `SYNC_TOKEN` as a Bearer
+  header, never the URL; else 404): the Schedule places of accounts active in 30 days (`user_days`), points rounded to 0.1
+  degrees with the widest radius given (5-300 mi, none 100), regions as a point, states or a box, no ids or labels.
+  `npm run test:player-places` (ports 5010-5019).
 - **Every feed name says its game once, as its short name** (owner, 2026-11-29: "Need to work harder on normalizing
   event names more consistently, this is redundant"; `lib/game-names.js` `canonicalEventName`, `npm run
   test:game-names`): "O8 Omaha 8 or Better Championship" is "O8 Championship", "No Limit Hold'em Bounty" "NLH Bounty",
