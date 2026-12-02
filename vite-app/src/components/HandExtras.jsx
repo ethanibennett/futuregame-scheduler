@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { API_URL } from '../utils/api.js';
 import useBackToClose from '../hooks/useBackToClose.js';
-import { normaliseDate, getVenueInfo } from '../utils/utils.js';
+import { normaliseDate } from '../utils/utils.js';
+import { eventOfTournament } from '../utils/room-search.js';
 import Icon from './Icon.jsx';
 
 /* The replay's Features (2026-11-11): a note pinned to a moment (29), a hand's tags (31) and the event it was
@@ -143,7 +144,7 @@ export function DetailsSheet({ hand, token, allTags = [], onSave, onClose }) {
           )}
           {mine.map((t) => (
             <button key={t.id} type="button" className={'hx-ev' + (event && event.tournamentId === t.id ? ' is-on' : '')}
-              onClick={() => setEvent({ tournamentId: t.id, title: t.event_name, venue: t.venue, room: getVenueInfo(t.venue, t.property).longName || t.property || t.venue, ...(t.property ? { property: t.property } : {}), date: normaliseDate(t.date) })}>
+              onClick={() => setEvent(eventOfTournament(t))}>
               <span>{`${t.event_name} · ${normaliseDate(t.date)}`}</span>
             </button>
           ))}

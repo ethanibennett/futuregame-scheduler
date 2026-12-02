@@ -37,6 +37,7 @@ import { ODDS_GAMES } from '../utils/odds.js';
 import { MomentBubble, NoteTrack, NoteSheet, DetailsSheet, SendHandSheet, QuestionCard, ImportHandsSheet, SentToYou, FromYourWatch, noteAt, heroDecisionNext, questionHand } from './HandExtras.jsx';
 import { keepListCopy, listCopy, outbox as readOutbox, addToOutbox, flushOutbox } from '../utils/hand-outbox.js';
 import { handRoom, loadVenueLogo } from '../utils/venue-logo.js';
+import RoomEventField from './RoomEventField.jsx';
 import './felt-logo.css';
 import { loadCardImages, ensureExportFonts } from '../utils/export.js';
 import {
@@ -6366,6 +6367,10 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
               </div>
             )}
           </div>}
+          {/* Where the hand was played (owner, 2026-12-02: "Room/event row in the setup screen"): the room's logo
+              beside the felt's wordmark. A new hand starts on the event the player is in now or played today. */}
+          {onSetup && <RoomEventField hand={currentHand} setHand={setCurrentHand} schedule={schedule}
+            guessEvent={guess && guess.reason !== 'Starting soon' ? guess.event : null} isNew={!currentHandId} />}
           {onEnds && <div className="replayer-row" style={{marginBottom:'var(--space-md)'}}>
             <div className="replayer-field">
               <label htmlFor="entry-title">Title</label>

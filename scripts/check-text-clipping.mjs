@@ -548,6 +548,21 @@ function scan(rootSel) {
     await p.waitForTimeout(700);
     await run('hands wheels, switches on', '.vw');
   } catch (e) { console.log(`  (hands wheels skipped: ${e.message.split('\n')[0]})`); }
+  // Hands: the setup's Room or event row (RoomEventField.jsx): as a new hand opens it, focused empty (the player's
+  // events), and with "hard" typed (rooms; the longest names wrap as chips).
+  if (on('hands-entry-room')) try {
+    await openTab('Hands');
+    await p.locator('button:has-text("Create No Limit")').filter({ visible: true }).first().click({ timeout: 5000 });
+    await p.locator('#entry-room').first().waitFor({ timeout: 5000 });
+    await p.waitForTimeout(800);
+    await run('hands entry, room row', '.replayer-entry-view');
+    await p.locator('#entry-room').fill('');
+    await p.waitForTimeout(700);
+    await run('hands entry, room row, events', '.replayer-entry-view');
+    await p.locator('#entry-room').fill('hard');
+    await p.waitForTimeout(900);
+    await run('hands entry, room row, rooms', '.replayer-entry-view');
+  } catch (e) { console.log(`  (hands entry room skipped: ${e.message.split('\n')[0]})`); }
   // Hands: the New Hand variant picker (VariantPicker.jsx): the palette open (the wheels' Search), then
   // a search ("o8": rows and the mixes that deal it).
   if (on('hands-palette')) try {

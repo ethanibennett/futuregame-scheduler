@@ -1547,6 +1547,13 @@ function finalize(c) {
     await p.waitForTimeout(3500);
     await p.getByRole('button', { name: 'Skip', exact: true }).first().click({ timeout: 1000, force: overlay }).catch(() => {});
   };
+  // A hand's entry left part-way by a view before (hands-entry clicks Next five times) is kept as a draft
+  // ('replayerDraft'): a fresh load offers it back and a new hand then asks whether to throw it away, a dialog the
+  // browser here dismisses, so the views after it measured the list. The entry views start without it.
+  const noDraft = async () => {
+    await p.evaluate(() => { try { localStorage.removeItem('replayerDraft'); } catch { /* storage off */ } });
+    await fresh();
+  };
   const views = [];
   const step = (view, fn, scrolls = 0, opts = {}) => views.push({ view, fn, scrolls, opts });
 
@@ -2436,8 +2443,22 @@ function finalize(c) {
       await also('step ' + i);
     }
   }, 1);
+  // The setup's Room or event row (RoomEventField.jsx): Clear beside the prefilled field, the player's events focused
+  // empty, and rooms with "hard" typed.
+  step('hands-entry-room', async () => {
+    await noDraft();
+    await nav('Hands');
+    await tap('button:has-text("Create No Limit")', 1500);
+    await also('prefilled');
+    await vis('#entry-room').first().fill('');
+    await p.waitForTimeout(700);
+    await also('events');
+    await vis('#entry-room').first().fill('hard');
+    await p.waitForTimeout(900);
+  }, 1);
   // A bet being sized: Raise opens the sizing pills and the amount field.
   step('hands-entry-sizing', async () => {
+    await noDraft();
     await nav('Hands');
     await tap('button:has-text("Create No Limit")', 1500);
     for (let i = 0; i < 4 && !(await exists('.gto-action-btn')); i++) {
@@ -2450,6 +2471,7 @@ function finalize(c) {
     if (!(await exists('.gto-sizing-pill'))) throw new Error('no sizing pills after Raise');
   }, 1);
   step('hands-entry-plo', async () => {
+    await noDraft();
     await nav('Hands');
     await tap('.vw-search', 800);
     await p.locator('.vp-search input').fill('PLO8');
@@ -2458,6 +2480,7 @@ function finalize(c) {
   }, 1);
   // Super (owner, 2026-11-28; utils/super-stud.js): Stud's Super switch on under the wheels, then 3rd street's five.
   step('hands-entry-super', async () => {
+    await noDraft();
     await nav('Hands');
     await p.locator('.vw-game li:has(.vw-name:text-is("Stud"))').first().evaluate((el) => el.click());
     await p.waitForTimeout(700);

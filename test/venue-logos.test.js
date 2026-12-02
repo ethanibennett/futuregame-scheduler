@@ -115,7 +115,8 @@ async function pixels(png) {
   const rows = { 41: { venue: 'Some Series', property: 'Wynn Las Vegas' }, 42: { venue: 'WSOPC Sample 2026', property: null },
     43: { venue: '2026 WPT World Championship', property: 'Wynn Las Vegas' } };
   const app = express();
-  mountRoutes(app, { directory: () => directory, tournamentRoom: (tid) => rows[tid] || null, dir, fetchImpl });
+  mountRoutes(app, { directory: () => directory, tournamentRoom: (tid) => rows[tid] || null, dir, fetchImpl,
+    roomCounts: () => new Map([['wynn las vegas', 12]]) });
   const srv = http.createServer(app).listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
   const get = async (q) => {
@@ -146,6 +147,13 @@ async function pixels(png) {
     eq('the Schedule\'s name for a room is found through the event\'s row', (await get('name=Wynn&tid=41')).status, 200);
     eq('an unknown tournament is a 404', (await get('name=Somewhere&tid=77')).status, 404);
     eq('a tid that is not a number is ignored', (await get('name=Somewhere&tid=41;DROP')).status, 404);
+
+    // The rooms for the hand's Room or event search: every one once, A to Z, with its town and its events in the
+    // schedule, public and kept a day.
+    const lr = await fetch(`http://127.0.0.1:${srv.address().port}/api/venue-rooms`);
+    eq('the room list', [lr.status, /max-age=86400/.test(lr.headers.get('cache-control')), (await lr.json()).rooms],
+      [200, true, [['Burton Eagles Poker Room', 'Burton, MI', 0], ['No Image Room', 'Nowhere, NV', 0], ['Odd Key Room', 'Nowhere, NV', 0],
+        ['Seminole Hard Rock Hollywood', 'Hollywood, FL', 0], ['Wynn Las Vegas', 'Las Vegas, NV', 12]]]);
 
     // A room's own lighter version (data/room-marks, its one-colour logo) over PokerAtlas's badge, never fetched.
     const hrPng = fs.readFileSync(path.join(__dirname, '..', 'data', 'room-marks', '9261.png'));

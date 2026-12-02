@@ -12515,6 +12515,15 @@ require('./lib/venue-logos').mountRoutes(app, {
     const st = db.prepare('SELECT venue, property FROM tournaments WHERE id = ?');
     try { st.bind([tid]); return st.step() ? st.getAsObject() : null; } finally { st.free(); }
   },
+  // How many events each room has in the schedule (by its PokerAtlas name), so the Room or event search offers the
+  // rooms people play first.
+  roomCounts: () => {
+    const out = new Map();
+    if (!db) return out;
+    const st = db.prepare("SELECT property, COUNT(*) AS n FROM tournaments WHERE property IS NOT NULL AND property <> '' GROUP BY property");
+    try { while (st.step()) { const r = st.getAsObject(); out.set(String(r.property).toLowerCase(), Number(r.n) || 0); } } finally { st.free(); }
+    return out;
+  },
 });
 
 // Public: the venue map's place line ("Atlantic City, NJ") and the server's own placement, for the

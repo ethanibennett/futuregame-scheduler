@@ -1546,7 +1546,12 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   instead, from `data/room-marks/<PokerAtlas id>.png` (Seminole Hard Rock Hollywood and Tampa: their one-colour footer
   logos); the WSOP and WPT sites offer no lighter artwork to a script. The disk cache's names carry `MARK_VERSION` and
   the client's URL `v=`, so a change to the rules remakes every mark. The room comes from the hand's event (Tags and event > Played in, which now stores the row's
-  `property` too) or a link's `r` part, the series from the event's `venue` or the link's `s` part (base64url,
+  `property` too), the setup's **Room or event row** (owner, 2026-12-02: "Room/event row in the setup screen";
+  `components/RoomEventField.jsx`, `utils/room-search.js`, under Format; focused empty it offers the player's My
+  Schedule events dated today or before, typing their events then every PokerAtlas room from `GET /api/venue-rooms`
+  ([name, town, events in the schedule]; rooms with events first, most first, so "hard" leads with Seminole Hard Rock
+  Hollywood); a new hand starts on bestGuess's event when it is Playing now or Today, and Clear sets `event: null`, so it
+  is not guessed again) or a link's `r` part, the series from the event's `venue` or the link's `s` part (base64url,
   `hand-shorthand.js`); `utils/venue-logo.js` asks `GET /api/venue-logo?name=&tid=&series=` (public), and the mark's
   place stays empty until it answers, the wordmark fading in alone on a 404. Server: `lib/venue-logos.js`. PokerAtlas's venue records carry each room's logo (`image.url`, a PNG or JPEG
   on a plain field), kept per room as the 6th column of `data/venue-directory.json` (`build-venue-directory.js`; 1,161
