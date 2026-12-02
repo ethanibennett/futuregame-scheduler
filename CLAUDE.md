@@ -1534,7 +1534,10 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   a hand that names its room prints that room's logo as well as the futurega.me wordmark, both in the wordmark's ink
   (a CSS mask over currentColor, so every theme; `components/felt-logo.css`), the logo 0.28 strong. Since "put the
   venue below the board and the futuregame wordmark above it. In games without flops we can push them closer together
-  vertically": the wordmark above the pot at 27% of the table's height (29% landscape), the logo under the board and
+  vertically", and "make the wordmark a little smaller and closer to the pot": the wordmark at 0.8 of its size close
+  over the pot (on a phone its foot 1r over the pot's tallest chips, 3.4r above the figure: `--wm-top` from the pot's
+  own 40.625%, 33% or 29%, and lifted with the pot by its margin; landscape, where the chips sit beside the figure,
+  its foot 0.3r over it, at most 3.4cqh tall for the desktop pane's short table), the logo under the board and
   the game pill at 67% (71%), and with no board (stud, draw) in the board's slot at 47% (46.5%), the bands measured
   clear over every step of 2- to 10-seat hands; a hand with no room keeps the wordmark alone at 47%. HandReplayerView
   `fitMark` (before placePill) sizes the logo once a hand at each size of table: as large as min(2em, 5.8cqh) tall

@@ -10414,6 +10414,9 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
       const short = potEl.getBoundingClientRect().bottom - (board.getBoundingClientRect().top - r / 2);
       if (short > 0) potEl.style.marginTop = (-Math.ceil(short)) + 'px';
     }
+    // The wordmark over the pot (felt-logo.css) goes up with it, so the two keep their distance on a short table.
+    const wmAbove = table.querySelector('.replayer-watermark.is-above');
+    if (wmAbove) wmAbove.style.marginTop = potEl ? potEl.style.marginTop : '';
     /* Stud has no board: the pot above the watermark, the game pill under it, and the rows (a split's shares, the side
        pots) under the pill (owner, 2026-11-22: "in stud, since there's no board, let's put the game/limits under the
        watermark, pot above the watermark, and the result pills under the game/limits"). They hung under the pot, on

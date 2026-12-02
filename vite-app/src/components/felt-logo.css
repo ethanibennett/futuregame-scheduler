@@ -7,8 +7,9 @@
 
    Where, measured in WebKit over every step of 2- to 10-seat hold'em hands, a stud hand and a 2-7 hand (the felt clear
    in the middle column, between the seats' pieces, the pot with its chips and its rows, and the game pill):
-   - the wordmark above the pot: that band is 18-36% of the table's height on a phone (375, 402 and 430 wide) and
-     26-32% on a desktop table, so 27% and 29%;
+   - the wordmark above the pot (that band is 18-36% of the table's height on a phone at 375, 402 and 430 wide, 26-32%
+     on a desktop table), and since "Let's make the wordmark a little smaller and closer to the pot" 0.8 of its size,
+     close over the pot (below);
    - the logo, where there is a board, under the board and the pill: 56-77% on a phone, the pill's own spot down to
      the bottom seats (the pill moves down to 69% at most when a side pot's row needs it, and then off the logo), and
      62-76% on a desktop table, so 67% and 71% (69% in the Hands tab's desktop pane, whose table is short);
@@ -16,11 +17,22 @@
      on a landscape table. The pair is then a fifth of the table apart, not two fifths.
    HandReplayerView's fitMark sets the logo's width (--logo-w) to the felt clear at its height. Before that runs it is
    no wider than "futurega.me" (5.7em) and no taller than min(2em, 5.8cqh), 13cqh on a landscape table. */
-.replayer-watermark.is-above { top: 27%; }
-/* On a landscape table the band above the pot follows the table's height, which the Hands tab's desktop pane makes
-   short (a 414px table: 2.6r between a ten-seat table's top seats and the pot, measured, where the wordmark was 30px
-   tall), so the wordmark there is also no taller than 4.2% of it (17px in that pane, its 30px on the full window). */
-.replayer-landscape .replayer-watermark.is-above { top: 29%; font-size: min(4.2cqw, 4.2cqh); }
+/* The wordmark over the pot (owner, 2026-12-02: "Let's make the wordmark a little smaller and closer to the pot").
+   On a phone the pot's figure is centred at 40.625% of the table's height (styles.css; 33% and 29% under two and three
+   boards), half of it 1.5r tall, and its chips rise at most 2.6r above it (measured over every step at 375, 402 and
+   430 wide), so the wordmark's foot is 1r over the tallest chips: its centre 5.1r and half its own height above the
+   pot's. When the pot is lifted off the board on a short table, the wordmark is lifted with it (its margin, set where
+   the pot's is). 0.8 of the wordmark's size: 5.04cqw, 19px at 402 wide where it was 24. */
+.replayer-watermark.is-above { --wm-top: calc(40.625% - var(--subrow) * 5.1 - 0.5em); top: var(--wm-top); font-size: 5.04cqw; }
+.replayer-table:has(.replayer-board-area.is-multi) .replayer-watermark.is-above { --wm-top: calc(33% - var(--subrow) * 5.1 - 0.5em); }
+.replayer-table:has(.replayer-board-area.is-multi-3) .replayer-watermark.is-above { --wm-top: calc(29% - var(--subrow) * 5.1 - 0.5em); }
+/* On a landscape table the pot's chips sit beside its figure, and the wordmark was already 0.3r over it: 0.8 of its
+   size there, its foot where it was (the centre down by the 0.4cqh it gave up). Its size also follows the table's
+   height, which the Hands tab's desktop pane makes short (a 414px table: 2.6r between a ten-seat table's top seats and
+   the pot, measured), so 3.4% of it: 26px on the full window, 14px in that pane. */
+.replayer-landscape .replayer-watermark.is-above { --wm-top: calc(29% + 0.4cqh); top: var(--wm-top); font-size: min(3.4cqw, 3.4cqh); }
+.replayer-landscape .replayer-table:has(.replayer-board-area.is-multi) .replayer-watermark.is-above { --wm-top: calc(26.4% + 0.4cqh); }
+.replayer-landscape .replayer-table:has(.replayer-board-area.is-multi-3) .replayer-watermark.is-above { --wm-top: calc(22.4% + 0.4cqh); }
 .replayer-watermark.has-logo {
   top: 47%;
   line-height: 0;
@@ -54,9 +66,9 @@
 @keyframes feltMarkIn { from { opacity: 0; } }
 /* An export moves the wordmark under the board where there is one (styles.css, data-capturing, 66%): with the logo
    there the two keep their own places. Its text shadow is the logo's filter: a mask takes none. */
-/* (.is-above twice: one more class than styles.css's own !important rule, which this has to outrank.) */
-.replayer-table[data-capturing="1"] .replayer-watermark.is-above.is-above { top: 27% !important; }
-.replayer-landscape .replayer-table[data-capturing="1"] .replayer-watermark.is-above { top: 29% !important; }
+/* (.is-above twice: one more class than styles.css's own !important rule, which this has to outrank. --wm-top is the
+   place the layout chose above.) */
+.replayer-table[data-capturing="1"] .replayer-watermark.is-above.is-above { top: var(--wm-top) !important; }
 .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 67% !important; }
 .replayer-landscape .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 71% !important; }
 .replayer-in-pane .replayer-table[data-capturing="1"][data-community="1"] .replayer-watermark.has-logo { top: 69% !important; }
