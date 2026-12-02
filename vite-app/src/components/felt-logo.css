@@ -7,9 +7,11 @@
 
    Where, measured in WebKit over every step of 2- to 10-seat hold'em hands, a stud hand and a 2-7 hand (the felt clear
    in the middle column, between the seats' pieces, the pot with its chips and its rows, and the game pill):
-   - the wordmark above the pot (that band is 18-36% of the table's height on a phone at 375, 402 and 430 wide, 26-32%
-     on a desktop table), and since "Let's make the wordmark a little smaller and closer to the pot" 0.8 of its size,
-     close over the pot (below);
+   - the wordmark, where there is a board, in its own place under the board, as with no room (with-logo; "Let's put
+     the wordmark back in the center under the board", after a turn above the pot); with no board (is-above), above
+     the pot (that band is 18-36% of the table's height on a phone at 375, 402 and 430 wide, 26-32% on a desktop
+     table), at 0.8 of its size close over the pot ("Let's make the wordmark a little smaller and closer to the pot",
+     below), since the logo takes the centre there;
    - the logo, where there is a board, under the board and the pill: 56-77% on a phone, the pill's own spot down to
      the bottom seats (the pill moves down to 69% at most when a side pot's row needs it, and then off the logo), and
      62-76% on a desktop table, so 67% and 71% (69% in the Hands tab's desktop pane, whose table is short);
@@ -47,6 +49,7 @@
 /* The desktop pane's band under the pill is 62-76% of its short table: the logo at 69%, no taller than 12cqh. */
 .replayer-in-pane .replayer-table[data-community="1"] .replayer-watermark.has-logo { top: 69%; }
 .replayer-watermark.is-above,
+.replayer-watermark.with-logo,
 .replayer-watermark.has-logo { animation: feltMarkIn var(--dur-slow) var(--ease-standard) both; }
 .replayer-watermark-logo {
   --mark-room: 5.8cqh;
@@ -66,6 +69,10 @@
 @keyframes feltMarkIn { from { opacity: 0; } }
 /* An export moves the wordmark under the board where there is one (styles.css, data-capturing, 66%): with the logo
    there the two keep their own places. Its text shadow is the logo's filter: a mask takes none. */
+/* With a board, the wordmark stays in its own place under the board (with-logo; owner, 2026-12-02: "Let's put the
+   wordmark back in the center under the board"), and an export keeps it there: under the board is the logo's place. */
+.replayer-table[data-capturing="1"] .replayer-watermark.with-logo.with-logo { top: 47% !important; }
+.replayer-landscape .replayer-table[data-capturing="1"] .replayer-watermark.with-logo.with-logo { top: 46.5% !important; }
 /* (.is-above twice: one more class than styles.css's own !important rule, which this has to outrank. --wm-top is the
    place the layout chose above.) */
 .replayer-table[data-capturing="1"] .replayer-watermark.is-above.is-above { top: var(--wm-top) !important; }

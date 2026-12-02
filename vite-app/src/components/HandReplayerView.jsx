@@ -13656,9 +13656,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             now, and that is content where this is decoration. Under the pot,
             where being partly behind the board is what a watermark is for. */}
         {feltMark === 'logo' ? (<>
-          {/* The wordmark above the pot and the board, the room's logo under the board and the game pill (owner,
-              2026-12-02: "put the venue below the board and the futuregame wordmark above it"; felt-logo.css). */}
-          <div className="replayer-watermark is-above">futurega.me</div>
+          {/* The room's logo under the board and the game pill, the wordmark in its own place under the board (owner,
+              2026-12-02: "put the venue below the board", then "Let's put the wordmark back in the center under the
+              board"). With no board (stud, draw) the logo takes the board's slot and the wordmark sits over the pot
+              (felt-logo.css). */}
+          <div className={'replayer-watermark ' + (gameCfg.hasBoard && !gameCfg.isStud ? 'with-logo' : 'is-above')}>futurega.me</div>
           <div className="replayer-watermark has-logo" role="img" aria-label={feltRoom && (feltRoom.series || feltRoom.name) ? (feltRoom.series || feltRoom.name) : 'The room'}>
             <span className="replayer-watermark-logo" style={{ '--logo-src': `url("${feltLogo.logo.src}")`, '--logo-ar': feltLogo.logo.ar }} />
           </div>
