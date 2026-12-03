@@ -836,3 +836,15 @@ test('PLO5, PLO6, PLO6 8/b, NLO8 and Short Deck: recognised, own names, own card
   assert.equal(six.gameType, 'PLO6');
   assert.equal(six.streets[0].cards.hero, 'AhKd2c3s9hTd');
 });
+
+test('where the hand was played, as said, rides in quickAdd.place for the client to find (owner, 2026-12-03)', () => {
+  const draft = (place) => D({
+    gameType: 'NLH', gameMode: 'cash', tableSize: 2, blinds: { sb: 1, bb: 3, ante: 0, stakes: '1/3' }, place,
+    players: [{ position: 'BTN', isHero: true, startingStack: 300 }, { position: 'BB', startingStack: 300 }],
+    streets: [{ name: 'Preflop', actions: [{ player: 0, action: 'raise', toAmount: 10 }, { player: 1, action: 'call' }] }],
+  });
+  assert.equal(normalizeDraft(draft('Bellagio')).hand.quickAdd.place, 'Bellagio');
+  const none = normalizeDraft(draft(null)).hand;
+  assert.equal(none.quickAdd && none.quickAdd.place, undefined);
+  assert.ok(HAND_TOOL.input_schema.properties.place, 'the tool asks for it');
+});

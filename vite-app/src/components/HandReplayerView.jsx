@@ -6415,7 +6415,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
 
   // ── Quick add (admins): describe a hand, answer its gaps, then replay or review it ──
   if (mode === 'quick' && quickAdd) {
-    return <QuickAddView key={quickSeed ? 'watch-' + quickSeed.id : 'quick'} token={token} heroName={heroName} voice={quickVoice} seed={quickSeed}
+    return <QuickAddView key={quickSeed ? 'watch-' + quickSeed.id : 'quick'} token={token} heroName={heroName} voice={quickVoice} seed={quickSeed} schedule={schedule}
       onBack={() => { setQuickSeed(null); setMode('list'); }}
       onOpen={(hand, target, description) => {
         // The description the hand was read from is kept as its notes, so the original words

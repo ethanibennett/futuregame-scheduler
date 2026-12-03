@@ -880,7 +880,18 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   change the hero name in a typed/spoken hand"; `NameField` in QuickAddView.jsx, `quick-add-name.css`): its last row, Your
   name, is an input (tap, it is selected, type, Enter; Escape puts it back; 20 characters; a name another seat has is
   refused). The name is kept on the device (`localStorage.quickAddHeroName`, cleared when it is the account's own) and is
-  the next parse's `heroName` hint, so a hand that never names the hero gives them it.
+  the next parse's `heroName` hint, so a hand that never names the hero gives them it. **A seat that only folded is
+  never left without a stack** (owner, 2026-12-03: "make them the same as the effective stack"; `stackRules` in
+  `utils/quick-add/rules-setup.js`): once every stack in the pot is known, the folders take the effective stack (the
+  hero's against the deepest opponent in the pot, the smaller; with no hero, the second deepest), an `auto` gap applied
+  without asking and said in the chat ("Filled in: Alex and Ben at the effective stack (10,000)"); "Leave them blank" is
+  gone. **Where the hand was played** (owner, same day: "Add 'where was this hand played' if it isn't in the write up,
+  and use the same auto populate"): the parse reads a named room, series or site into `hand.quickAdd.place`
+  (`record_hand`'s `place`), which quick add finds among the player's events and the rooms (`placeEvent` in
+  `utils/room-search.js`, a cash hand's among the rooms only) and writes as the hand's `event`, as the replayer setup's
+  Room or event row does; with none named, "Where was this hand played?" is asked once the replay has what it needs
+  (`PlaceQuestion`: the row's own offers as chips, a search box whose Use takes the first, Skip writing `event: null`),
+  and the summary's Played at row asks again (Keep, No room).
 - **Hands said on the Apple Watch** (owner, 2026-11-19: "Apple Watch: dictation through quick add"; `lib/watch.js`,
   `npm run test:watch`): the Watch app (`ios/App/FuturegameWatch/`, a synced folder like the widget's; embedded in the
   iOS app only) pairs by a six-digit code typed into Settings › Apple Watch (`AppleWatchSection`), never a password:

@@ -5,7 +5,7 @@
 import { gameConfig, streetDef, guessGameType, COMMON_GAMES, positionLabels } from './game.js';
 import { canonicalPosition, seatHand, positionsCanonical, fittingTableSizes, positionMode, pendingTableSize } from './seats.js';
 import { validStack } from './betting.js';
-import { STAGE, makeGap, fmt, niceRound, playerName, listWords, num, dismissOption } from './common.js';
+import { STAGE, makeGap, fmt, niceRound, playerName, listWords, num } from './common.js';
 import { cardsOf } from './cards.js';
 
 const isIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
@@ -531,23 +531,32 @@ export function stackRules(hand, env, out) {
   const known = hand.players.map((p, i) => (validStack(p.startingStack) ? p.startingStack : null));
   const heroStack = isIdx(hero, n) ? known[hero] : null;
   const biggest = Math.max(...known.filter(v => v != null));
-  /* Players who never put a chip in by choice (they only folded) usually have
-     no stated stack, and the replay does not need one. They get one
-     skippable question between them, not one each. */
+  /* Players who never put a chip in by choice (they only folded) usually have no stated stack, and the
+     replay does not need one. They are given the hand's effective stack, without asking (owner, 2026-12-03:
+     "Instead of leaving stacks blank when not entered, let's make them the same as the effective stack"),
+     once every stack in the pot is known: the hero's against the deepest opponent in the pot, the smaller
+     of the two (with no hero, the second deepest in the pot). Until then they wait, so a stack answered
+     later still counts. They had one skippable question between them, "Leave them blank" its last answer. */
   const quiet = missing.filter(i => i !== hero && !acts(i) && hand.players[i].startingStack == null && !(num(hand.players[i].startingStackBB) > 0));
-  if (quiet.length && !env.dismissed.has('stacks:others')) {
-    const setAll = (v) => ({ op: 'setMany', sets: quiet.map(i => ({ path: 'players.' + i + '.startingStack', value: v })) });
-    const opts = [];
-    if (heroStack != null) opts.push({ label: 'Same as ' + playerName(hand, hero) + ' (' + fmt(heroStack) + ')', value: setAll(heroStack) });
-    if (unit > 0) opts.push({ label: depthLabel(100) + ' (' + fmt(deep(100)) + ')', value: setAll(deep(100)) });
-    opts.push(dismissOption('Leave them blank'));
-    out.push(makeGap({
-      id: 'stacks:others', kind: 'missing', field: 'players.*.startingStack',
-      question: quiet.length === 1
-        ? 'How deep was ' + playerName(hand, quiet[0]) + '? (Only folded, so it is optional.)'
-        : 'No stacks for ' + listWords(quiet.map(i => playerName(hand, i))) + ', who only folded. Give them all the same?',
-      options: opts, allowFree: quiet.length === 1, blocking: false,
-    }, [STAGE.stacks, 50]));
+  if (quiet.length && !env.dismissed.has('stacks:others') && missing.every(i => quiet.includes(i))) {
+    const inPot = hand.players.map((_, i) => i).filter(i => !quiet.includes(i) && (i === hero || acts(i)) && known[i] != null);
+    const opp = inPot.filter(i => i !== hero).map(i => known[i]);
+    const deepest = inPot.map(i => known[i]).sort((a, b) => b - a);
+    const effective = heroStack != null
+      ? (opp.length ? Math.min(heroStack, Math.max(...opp)) : heroStack)
+      : (deepest.length > 1 ? deepest[1] : deepest.length ? deepest[0] : biggest);
+    if (Number.isFinite(effective) && effective > 0) {
+      const names = quiet.map(i => playerName(hand, i));
+      out.push(makeGap({
+        id: 'stacks:others', kind: 'missing', field: 'players.*.startingStack',
+        question: quiet.length === 1
+          ? 'How deep was ' + names[0] + '? (Only folded, so it is optional.)'
+          : 'No stacks for ' + listWords(names) + ', who only folded. Give them all the same?',
+        options: [{ label: listWords(names) + ' at the effective stack (' + fmt(effective) + ')',
+          value: { op: 'setMany', sets: quiet.map(i => ({ path: 'players.' + i + '.startingStack', value: effective })) } }],
+        allowFree: quiet.length === 1, blocking: false, auto: true,
+      }, [STAGE.stacks, 50]));
+    }
   }
   for (const i of missing) {
     if (quiet.includes(i)) continue;

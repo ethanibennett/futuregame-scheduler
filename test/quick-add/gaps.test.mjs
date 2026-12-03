@@ -448,15 +448,35 @@ test('a missing stack for a player who acted blocks; same as hero first', () => 
   const g = gap(h, 'stack:2');
   ok(g.blocking); eq(g.options[0].value, { op: 'set', path: 'players.2.startingStack', value: 20000 });
   ok(/effective stack with Cal/.test(g.question), g.question); // hero's stack is known
-  // Seats that only folded share one optional question.
+  // Seats that only folded are given the effective stack without asking (owner, 2026-12-03), never left blank.
   const h2 = nlh6max(); delete h2.players[0].startingStack; delete h2.players[1].startingStack;
   ok(!ids(h2).includes('stack:0'));
   const g2 = gap(h2, 'stacks:others');
-  ok(g2 && !g2.blocking, 'a seat that only folded does not block');
-  ok(/Alex and Ben/.test(g2.question), g2.question);
+  ok(g2 && !g2.blocking && g2.auto, 'a seat that only folded does not block, and is filled in');
+  eq(g2.options.length, 1);
+  ok(/Alex and Ben at the effective stack/.test(g2.options[0].label), g2.options[0].label);
   const filled = answerFirst(h2, g2);
   eq([filled.players[0].startingStack, filled.players[1].startingStack], [20000, 20000]);
-  eq(ids(applyAnswer(h2, g2, g2.options[g2.options.length - 1].value)), [], 'or left blank');
+  eq(ids(filled), []);
+});
+
+test('the effective stack is the hero against the deepest opponent in the pot, the smaller of the two', () => {
+  const h = nlh6max(); delete h.players[0].startingStack;
+  const hero = h.heroIdx;
+  const inPot = h.players.map((_, i) => i).filter(i => i !== hero && i !== 0 && h.streets.some(st => (st.actions || []).some(a => a && a.player === i && a.action !== 'fold')));
+  ok(inPot.length > 0, 'the fixture has an opponent in the pot');
+  // The hero deeper than everyone in the pot: the deepest opponent's stack.
+  h.players[hero].startingStack = 90000;
+  inPot.forEach((i, k) => { h.players[i].startingStack = 30000 + k * 5000; });
+  const deepest = 30000 + (inPot.length - 1) * 5000;
+  eq(answerFirst(h, gap(h, 'stacks:others')).players[0].startingStack, deepest);
+  // The hero shallower: the hero's.
+  h.players[hero].startingStack = 12000;
+  eq(answerFirst(h, gap(h, 'stacks:others')).players[0].startingStack, 12000);
+  // A stack in the pot still to be given: the folders wait for it.
+  const h3 = nlh6max(); delete h3.players[0].startingStack; h3.players[inPot[0]].startingStack = null;
+  ok(!ids(h3).includes('stacks:others'), 'asked after the stack in the pot');
+  ok(ids(h3).includes('stack:' + inPot[0]));
 });
 
 test('a zero stack is impossible', () => {

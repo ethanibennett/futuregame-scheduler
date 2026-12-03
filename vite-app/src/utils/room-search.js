@@ -45,6 +45,18 @@ function score(text, q) {
 }
 
 /*
+ * Where a typed or said hand was played, as quick add's reader heard it ("Bellagio", "the Wynn", "WSOP Main Event";
+ * owner, 2026-12-03), as the hand's event: the first of the row's own offers for it (the player's events, then the
+ * rooms), else the words themselves as a room. A leading "the" or "at" is not part of a name.
+ */
+export function placeEvent(text, { events = [], rooms = [], now = Date.now(), today = null } = {}) {
+  const said = String(text || '').replace(/\s+/g, ' ').trim().replace(/^(?:(?:at|in|the)\s+)+/i, '').replace(/[.,;:!?]+$/, '').trim();
+  if (!said) return null;
+  const [best] = roomOffers({ query: said, events, rooms, now, today, limit: 1 });
+  return best ? best.value : eventOfRoom(said);
+}
+
+/*
  * The offers under the row, at most `limit`: with nothing typed, the player's events dated today or earlier (a flight
  * of today's that has not started yet included), newest first (four); with a query, their events that match it, then
  * rooms whose name starts with it, has a word starting with it, or holds it (two letters at least), then rooms in a

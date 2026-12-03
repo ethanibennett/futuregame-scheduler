@@ -20,3 +20,18 @@
   background-size: 100% var(--bw-1);
 }
 .qa-summary .qa-summary-name::placeholder { color: var(--text-muted); opacity: 1; }
+/* Played at (owner, 2026-12-03): a value like the rest, which asks "Where was this hand played?" again below; "Add
+   where" in the muted ink until there is one, a hairline under its words. Your name's field, the next row, reaches
+   1r up into this one, so this is drawn over it (z-index) and takes taps 1.25r above its words (padding cancelled
+   by margin: nothing moves). */
+.qa-summary .qa-summary-place {
+  position: relative; z-index: 1; min-width: 0; cursor: pointer;
+  padding-top: calc(var(--subrow) * 1.25); margin-top: calc(var(--subrow) * -1.25);
+  outline: none; -webkit-tap-highlight-color: transparent;
+}
+.qa-summary .qa-summary-place[aria-disabled] { cursor: default; }
+.qa-summary .qa-summary-place > .qa-summary-value {
+  text-decoration: underline; text-decoration-color: var(--border);
+  text-decoration-thickness: var(--bw-hair); text-underline-offset: calc(var(--subrow) * 0.3);
+}
+.qa-summary .qa-summary-place:focus-visible > .qa-summary-value { text-decoration-color: var(--brand-line); text-decoration-thickness: var(--bw-1); }

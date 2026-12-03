@@ -62,3 +62,13 @@ test('a pick is the hand\'s event: an event with its room\'s own name, a room al
   assert.equal(eventLabel(null), '');
   assert.equal(eventLabel({ room: 'Wynn Las Vegas', venue: '2026 WPT World Championship' }), 'Wynn Las Vegas', 'a link\'s room, no title');
 });
+
+test('where a typed or said hand was played (quick add): the first offer for the words, else the words as a room', async () => {
+  const { placeEvent } = await import('../room-search.js');
+  assert.equal(placeEvent('the Wynn', { events: schedule, rooms, now }).tournamentId, 1, 'the player\'s event there first');
+  assert.deepEqual(placeEvent('at the Bellagio.', { events: schedule, rooms, now }), eventOfRoom('Bellagio'));
+  assert.deepEqual(placeEvent('Parx', { events: [], rooms, now }), eventOfRoom('Parx Casino'), 'the room\'s own name');
+  assert.deepEqual(placeEvent('Lucky Chances', { events: schedule, rooms, now }), eventOfRoom('Lucky Chances'), 'a room the list does not know, as said');
+  assert.equal(placeEvent('  ', { events: schedule, rooms, now }), null);
+  assert.equal(placeEvent(null, {}), null);
+});

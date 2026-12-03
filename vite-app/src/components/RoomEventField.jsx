@@ -12,7 +12,8 @@ import './room-event.css';
  * game picker's best guess), and Clear empties it: `event: null`, so it is not guessed again.
  */
 let roomsLoad = null;
-function loadRooms() {
+// Also quick add's "Where was this hand played?" (QuickAddView PlaceQuestion), which offers the same.
+export function loadRooms() {
   if (!roomsLoad) {
     roomsLoad = fetch(`${API_URL}/venue-rooms`).then((r) => (r.ok ? r.json() : null))
       .then((d) => (d && Array.isArray(d.rooms) ? d.rooms : []))

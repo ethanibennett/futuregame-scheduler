@@ -4,6 +4,8 @@ import { HAND_CONFIG } from '../utils/utils.js';
 import { findGaps, applyAnswer } from '../utils/quick-add/gaps.js';
 import { gameConfig } from '../utils/quick-add/game.js';
 import { sessionTranscript, joinText, dictationError, MAX_RESTARTS, MAX_LISTEN_MS } from '../utils/quick-add/dictation.js';
+import { roomOffers, placeEvent, eventLabel } from '../utils/room-search.js';
+import { loadRooms } from './RoomEventField.jsx';
 import './quick-add-name.css';
 
 /* Quick Add — describe a hand in words, then answer one question at a time
@@ -142,6 +144,8 @@ function summarize(hand) {
   if (cfg.hasBoard !== false || board) rows.push(['Board', spacedCards(board) || null]);
   const acted = streets.filter(s => (s?.actions || []).length);
   rows.push(['Action', acted.length ? acted.map(s => (s.name || 'Street') + ' ' + s.actions.length).join(' · ') : null]);
+  // Where it was played (owner, 2026-12-03): tapped, the question below asks again (PlaceQuestion).
+  rows.push(['Played at', eventLabel(hand.event) || '', 'place']);
   // The hero's name, typed over in place (NameField). A hand told by someone watching has no hero to name.
   if (!hand.heroless && players[heroIdx]) rows.push(['Your name', players[heroIdx].name || '', 'name']);
   return rows;
@@ -191,6 +195,40 @@ function NameField({ name, others, onCommit, onClash }) {
         if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
         else if (e.key === 'Escape') { cancel.current = true; e.currentTarget.blur(); }
       }} />
+  );
+}
+
+/* "Where was this hand played?" (owner, 2026-12-03: "Add 'where was this hand played' if it isn't in the write up,
+   and use the same auto populate"): asked when the description named no room, after the questions the replay needs,
+   and again from the summary's Played at row. The offers are the replayer setup's Room or event row's
+   (utils/room-search.js): with nothing typed, the player's events of today and before, newest first; typing, their
+   events that match, then every PokerAtlas room. A pick is the hand's `event`, which the felt prints as the room's
+   logo. Typed and sent, the first offer for the words (the first chip), else the words as the room. Skipped, `event: null`, so it is not asked again. */
+const PLACE_Q = 'Where was this hand played?';
+function PlaceQuestion({ hand, schedule, busy, onPick, onSkip, onKeep }) {
+  const [query, setQuery] = useState('');
+  const [rooms, setRooms] = useState([]);
+  useEffect(() => { let live = true; loadRooms().then(r => { if (live) setRooms(r); }); return () => { live = false; }; }, []);
+  // A cash hand is a room's, not one of the player's tournaments.
+  const events = hand && hand.gameMode === 'cash' ? [] : (schedule || []);
+  const offers = useMemo(() => roomOffers({ query, events, rooms, limit: 6 }), [query, events, rooms]);
+  const set = hand && hand.event;
+  const items = offers.map(o => ({ label: o.label.length > 44 ? o.label.slice(0, 43).trimEnd() + '…' : o.label, value: o.value, full: o.label }));
+  if (set) items.push({ label: 'Keep ' + (eventLabel(set).length > 30 ? eventLabel(set).slice(0, 29).trimEnd() + '…' : eventLabel(set)), keep: true }, { label: 'No room', none: true });
+  else items.push({ label: 'Skip', skip: true });
+  const typed = query.replace(/\s+/g, ' ').trim();
+  return (
+    <div className="qa-question" key="place">
+      <Bubble side="app" tone="ask" text={'Optional: ' + PLACE_Q} />
+      <ChipGrid label={PLACE_Q} items={items} busy={busy} primaryFirst={false}
+        onPick={o => (o.keep ? onKeep() : o.skip ? onSkip(false) : o.none ? onSkip(true) : onPick(o.value, o.full))} />
+      <form className="qa-reply" onSubmit={e => { e.preventDefault(); const v = placeEvent(typed, { events, rooms }); if (v) onPick(v, eventLabel(v) || typed); }}>
+        <input type="text" value={query} disabled={busy} aria-label={PLACE_Q}
+          placeholder="Search rooms and your events" autoComplete="off" autoCorrect="off" spellCheck={false}
+          onChange={e => setQuery(e.target.value)} />
+        <button type="submit" className="qa-chip" disabled={!typed || busy}><span>Use</span></button>
+      </form>
+    </div>
   );
 }
 
@@ -397,7 +435,7 @@ function seedDraft(seed) {
   return { phase: 'chat', text, hand: settled.hand, log: [{ side: 'user', text }, ...notes, ...settled.notes], dictated: true };
 }
 
-export default function QuickAddView({ token, heroName, onBack, onOpen, voice = false, seed = null }) {
+export default function QuickAddView({ token, heroName, onBack, onOpen, voice = false, seed = null, schedule = null }) {
   const draft = useMemo(() => (seed ? seedDraft(seed) : loadDraft()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState(() => (draft && draft.phase === 'chat' && draft.hand ? 'chat' : 'describe'));
   const [text, setText] = useState(() => (draft && typeof draft.text === 'string' ? draft.text : ''));
@@ -428,6 +466,27 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
   const ready = phase === 'chat' && hand && blocking.length === 0;
   const current = open[0] || null;
   const summary = useMemo(() => summarize(hand), [hand]);
+  /* Where it was played: a place the description named is found among the player's events and the rooms
+     (placeEvent) as soon as the hand is read; with none named it is asked once the replay has what it needs, and
+     from the summary's Played at row whenever (placeOpen). */
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const saidPlace = hand && hand.event === undefined && hand.quickAdd && typeof hand.quickAdd.place === 'string' ? hand.quickAdd.place : null;
+  useEffect(() => {
+    if (!saidPlace) return undefined;
+    let live = true;
+    loadRooms().then(rooms => {
+      if (!live) return;
+      setHand(h => (h && h.event === undefined && h.quickAdd && h.quickAdd.place === saidPlace
+        ? { ...h, event: placeEvent(saidPlace, { events: h.gameMode === 'cash' ? [] : (schedule || []), rooms }) } : h));
+    });
+    return () => { live = false; };
+  }, [saidPlace]); // eslint-disable-line react-hooks/exhaustive-deps
+  const askPlace = phase === 'chat' && !!hand && (placeOpen || (ready && hand.event === undefined && !saidPlace));
+  const setPlace = (event, label) => {
+    say({ side: 'app', text: PLACE_Q }, { side: 'user', tone: event ? undefined : 'skip', text: label });
+    setHand(h => (h ? { ...h, event } : h));
+    setPlaceOpen(false); setError(null);
+  };
 
   const say = useCallback((...entries) => setLog(l => [...l, ...entries]), []);
 
@@ -526,7 +585,7 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
 
   const startOver = () => {
     setPhase('describe'); setHand(null); setLog([]); setError(null); setReply(''); setBusy(null);
-    setSkipped(new Set());
+    setSkipped(new Set()); setPlaceOpen(false);
   };
 
   /* Keep the live question in view. The target is a whole r (content starts on a whole
@@ -553,7 +612,7 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
     }
     const top = k * r;
     scroller.scrollTo({ top, behavior: 'smooth' });
-  }, [log.length, phase, current?.id, ready, busy, error]);
+  }, [log.length, phase, current?.id, ready, busy, error, askPlace]);
 
   const question = gap => {
     if (!gap) return null;
@@ -647,6 +706,18 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
                 <NameField name={value} others={otherNames} onCommit={renameHero}
                   onClash={n => setError(`Another player in this hand is called ${n}. Pick another name.`)} />
               </div>
+            ) : kind === 'place' ? (
+              <div className="qa-summary-row" key={label}>
+                <span className="qa-summary-label" id="qa-place-label">{label}</span>
+                {/* A value that opens the question, not a 5r control like Your name's: under it, Your name's
+                    field reaches 1r up into this row (quick-add-name.css). */}
+                <div role="button" tabIndex={busy ? -1 : 0} className="qa-summary-place"
+                  aria-labelledby="qa-place-label" aria-expanded={askPlace} aria-disabled={busy ? true : undefined}
+                  onClick={() => { if (!busy) setPlaceOpen(o => !o); }}
+                  onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !busy) { e.preventDefault(); setPlaceOpen(o => !o); } }}>
+                  <span className={'qa-summary-value' + (value ? '' : ' is-unknown')}>{value || 'Add where'}</span>
+                </div>
+              </div>
             ) : (
               <div className="qa-summary-row" key={label}>
                 <span className="qa-summary-label">{label}</span>
@@ -658,7 +729,7 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
           <div className="qa-active" ref={activeRef}>
             {ready && (
               <div className="qa-ready">
-                <p className="qa-ready-text">{open.length
+                <p className="qa-ready-text">{open.length || askPlace
                   ? "That's enough to replay it. The rest is optional."
                   : "That's everything. Ready to replay."}</p>
                 <div className="qa-ready-actions">
@@ -672,7 +743,12 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
               </div>
             )}
             {busy === 'answer' && <Bubble side="app" tone="note" text="Reading your answer…" />}
-            {question(current)}
+            {askPlace
+              ? <PlaceQuestion key={placeOpen ? 'again' : 'first'} hand={hand} schedule={schedule} busy={!!busy}
+                  onPick={(event, label) => setPlace(event, label)}
+                  onSkip={none => setPlace(null, none ? 'No room' : 'Skip')}
+                  onKeep={() => setPlaceOpen(false)} />
+              : question(current)}
             {error && <Status text={error} />}
           </div>
         </div>
