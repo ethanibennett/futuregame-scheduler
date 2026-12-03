@@ -5835,14 +5835,16 @@
        and there is no air above it under the top seat: the boards step down two rows of the table's
        32 and the pill three, measured to clear the pot and the lower row. */
     .replayer-landscape .replayer-board-area.is-multi { top: calc(47% + 6.25%); }
-    .replayer-landscape .replayer-table:has(.replayer-board-area.is-multi) .replayer-table-info { top: calc(59.375% + 9.375%); }
+    /* The pill takes this place for the whole of a hand that ENDS on two or three boards (the table's data-boards),
+       not from the step the second board is dealt: it stays where it is through a hand (owner, 2026-12-03). */
+    .replayer-landscape .replayer-table[data-boards] .replayer-table-info { top: calc(59.375% + 9.375%); }
     /* Portrait: the board stays centred and grows both ways, so the game-and-stakes pill under it
        steps down by half the added height (one row and a gap for two boards; three smaller rows
        less the single row for three). */
-    .replayer-replay:not(.replayer-landscape) .replayer-table:has(.replayer-board-area.is-multi) .replayer-table-info {
+    .replayer-replay:not(.replayer-landscape) .replayer-table[data-boards] .replayer-table-info {
       margin-top: calc((clamp(18px, 10.9375cqmin, 140px) + var(--space-2xs)) / 2);
     }
-    .replayer-replay:not(.replayer-landscape) .replayer-table:has(.replayer-board-area.is-multi-3) .replayer-table-info {
+    .replayer-replay:not(.replayer-landscape) .replayer-table[data-boards="3"] .replayer-table-info {
       margin-top: calc((3 * clamp(14px, 7.6cqmin, 100px) + 2 * var(--space-2xs) - clamp(18px, 10.9375cqmin, 140px)) / 2);
     }
     /* The stacked boards are taller than one: the pot and its split pill move up to clear them. */
@@ -8559,9 +8561,9 @@
 
 
     /* 87: the title and the level, inside the captured element. */
-    /* With no clear spot on the felt for the step, it fades out (the pill's layout effect, 2026-11-16). */
-    .replayer-table-info[data-away] { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
-    /* And while the moment's note lies over it (the quote bubble over the hero's hand, 2026-11-28). */
+    /* The game pill stays where it is through a hand (owner, 2026-12-03) and fades only while the moment's note lies
+       over it (the quote bubble over the hero's hand, 2026-11-28), or a showdown's rows have no room but its place. */
+    .replayer-table-info[data-under-rows] { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
     .replayer-table-info[data-under-note] { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
     /* Under the board, in the clear column between the two side rows of
        seats — the one part of the felt nothing is ever placed on. No plate:
@@ -8583,6 +8585,8 @@
          still inside it, while opening the gap below the board. */
       position: absolute; left: 50%; top: 54.5%;
       transform: translate(-50%, -50%);
+      /* Its fades (under a note, under a showdown's rows) both ways, never in one frame. */
+      transition: opacity var(--dur-base) var(--ease-out);
       z-index: var(--z-felt);
       display: flex; flex-direction: column; align-items: center; gap: calc(var(--subrow) * 0.125);
       width: 46%; text-align: center;

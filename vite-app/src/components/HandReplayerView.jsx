@@ -1381,6 +1381,9 @@ const RING_CLOSES = false;
    the main and side pots' row, a split's shares, the pile), and a pot pill new to the row fades in. A copy carries
    data-ghost, which every placement pass leaves out. */
 const LEAVERS = '[data-name-seat], .replayer-pot-layers.is-placed:not([data-ghost]), .replayer-split-shares.is-placed:not([data-ghost]), .replayer-pot-above:not([data-ghost])';
+/* The game pill's lines (its own boxes, not the 46% column that centres them): in the list of what every placement pass
+   keeps off, since the pill stays where it is through a hand (owner, 2026-12-03). */
+const PILL_LINES = '.replayer-table-info > *';
 const POT_PILLS = '.replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *';
 /* The pot's pile draws the whole pot, as its figure does (owner, 2026-11-15: "This stack of chips should change to reflect the
    number in the pot"): wagers in front of the seats included, so a sweep moves chips into it without changing it. */
@@ -10181,7 +10184,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     if (isDrawGame && !gameCfg.discardOnly && !plaque.querySelector('.replayer-seat-draw-badge')) standIn(plaque, 'replayer-seat-draw-badge', 'D3/D3/PAT');
     const names = [...low.querySelectorAll('.replayer-seat-hand-name:not([data-ghost])')];
     names.forEach(e => { e.style.marginLeft = ''; e.style.marginTop = ''; delete e.dataset.spot; });
-    if (!names.length) standIn(low, 'replayer-seat-hand-name', isHiLo ? 'Hi: Two Pair' + String.fromCharCode(10) + 'Lo: 8 6 4 3 2 low' : 'Two Pair, Ks & 9s');
+    /* The stand-in even where the seat has a readout of its own (2026-12-03): measured with it alone, a showdown's
+       shorter readout ("Flush, A-high" where the stand-in is two lines) let the table grow at the result step, and
+       everything on the felt, the game pill too, moved with it. Both rest at the plaque's foot (absolute, top 100%), so
+       the taller decides; a real readout taller than the stand-in still has its room. */
+    standIn(low, 'replayer-seat-hand-name', isHiLo ? 'Hi: Two Pair' + String.fromCharCode(10) + 'Lo: 8 6 4 3 2 low' : 'Two Pair, Ks & 9s');
     // Where each piece rests: its laid-out box under its positioned parent (a reveal's or a pop's transform aside).
     const restBottom = (e) => {
       const op = e.offsetParent;
@@ -10294,7 +10301,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
   const placeNoteBubble = () => {
     const b = noteBubbleRef.current, table = tableRef.current;
     // The game's label fades while the bubble lies over it (the landscape table has little room between the board and
-    // the hero's hand); its own data-away is its placement pass's, so this is an attribute of its own.
+    // the hero's hand), the one time it is not shown where it stands.
     const info = table && table.querySelector('.replayer-table-info');
     if (info && (!b || !b.isConnected)) delete info.dataset.underNote;
     if (!b || !table) return;
@@ -10464,7 +10471,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     const edge = host.getBoundingClientRect();
     const others = [...table.querySelectorAll('.replayer-seat[data-seat]')].filter(x => x !== seat)
       .flatMap(x => [...x.querySelectorAll('.replayer-seat-info, .replayer-seat-cards .card-row > *, .replayer-action-badge-outer, .replayer-seat-draw-badge')])
-      .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost])')])
+      .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), ' + PILL_LINES)])
       .map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
     const touches = () => {
       const b = btn.getBoundingClientRect();
@@ -10474,15 +10481,141 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     btn.dataset.flip = '1';
     if (touches()) delete btn.dataset.flip;
   };
+  /* The room's (or the event's) logo, on a phone under the board and the game pill, or in the board's place where there
+     is none (felt-logo.css; owner, 2026-12-02: "put the venue below the board", earlier "You can adjust the size based on
+     the number of players too"); on a landscape table beside the board, below. The logo is as large as its height allows
+     (min(2em, 5.8cqh)) and no wider than the wordmark, and then no wider than the felt clear at its own height, measured:
+     the nearest seat plaque or card row on each side within its band, else the felt's edge, r/2 clear (a ten-seat
+     table's side seats come in further than a six-seat one's). Worked out once a hand at each size of table, so it
+     never changes size between steps; before the pill, which keeps off it. */
+  const markFitRef = useRef({ key: '', hand: null, w: 0, fs: 0 });
+  const fitMark = (table) => {
+    const wm = table.querySelector('.replayer-watermark.has-logo');
+    if (!wm || !table.clientWidth || !table.clientHeight) return;
+    const logo = wm.querySelector('.replayer-watermark-logo');
+    if (!logo) return;
+    const word = table.querySelector('.replayer-watermark.is-beside');
+    const ar = Number(logo.style.getPropertyValue('--logo-ar')) || 3;
+    const land = !!table.closest('.replayer-landscape');
+    const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${word ? 'b' : ''}|${ar.toFixed(3)}`;
+    const apply = ({ w, fs: wfs }) => {
+      logo.style.setProperty('--logo-w', `${w}px`);
+      if (word) { if (wfs) word.style.fontSize = `${wfs}px`; else word.style.removeProperty('font-size'); }
+    };
+    if (markFitRef.current.key === key && markFitRef.current.hand === hand) { apply(markFitRef.current); return; }
+    logo.style.removeProperty('--logo-w');
+    if (word) word.style.removeProperty('font-size');
+    const fs = parseFloat(getComputedStyle(wm).fontSize) || 16;
+    const r = subrowPx(table);
+    if (word) {
+      /* A landscape table (owner, 2026-12-02: "desktop let's put them both side by side in the center with the board in
+         between"): the logo starts 2r right of the board and the wordmark ends 2r left of it (felt-logo.css). The logo is
+         no taller than a board card (10.9375cqmin) and no wider than the felt clear to its right; the wordmark keeps its
+         size unless the felt to its left is narrower, then shrinks to fit (0.6 of it at most). A seat counts on the side
+         its middle is on, and only within the mark's own band. */
+      const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
+      const T = table.getBoundingClientRect();
+      const mid = T.left + T.width / 2;
+      const seats = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards')]
+        .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+      const hCap = Math.min(2 * fs, 0.109375 * Math.min(table.clientWidth, table.clientHeight));
+      const want = Math.min(5.7 * fs, hCap * ar);
+      const lr = logo.getBoundingClientRect();
+      const ly = lr.top + lr.height / 2, lh = hCap / 2 + r / 2;
+      let R = felt.right;
+      seats.forEach((b) => {
+        if (b.bottom <= ly - lh || b.top >= ly + lh || b.left + b.width / 2 <= mid) return;
+        R = Math.min(R, b.left);
+      });
+      const wr = word.getBoundingClientRect();
+      const wy = wr.top + wr.height / 2, wh = wr.height / 2 + r / 2;
+      let L = felt.left;
+      seats.forEach((b) => {
+        if (b.bottom <= wy - wh || b.top >= wy + wh || b.left + b.width / 2 >= mid) return;
+        L = Math.max(L, b.right);
+      });
+      const room = wr.right - L - r / 2;
+      const wfs = parseFloat(getComputedStyle(word).fontSize) || fs;
+      markFitRef.current = {
+        key, hand,
+        w: Math.max(Math.min(want, R - lr.left - r / 2), Math.min(2 * fs, want)),
+        fs: wr.width > room ? Math.max(wfs * room / wr.width, 0.6 * wfs) : 0,
+      };
+      apply(markFitRef.current);
+      return;
+    }
+    const hCap = Math.min(2 * fs, (table.closest('.replayer-in-pane') ? 0.12 : land ? 0.13 : 0.058) * table.clientHeight);
+    const want = Math.min(5.7 * fs, hCap * ar);
+    const wr = wm.getBoundingClientRect();
+    const cx = wr.left + wr.width / 2, cy = wr.top + wr.height / 2;
+    const half = Math.max(hCap, want / ar) / 2 + r / 2;
+    const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
+    let L = felt.left, R = felt.right;
+    // Only a seat wholly to one side narrows it: one across the middle (the bottom seat's cards under a desktop table's
+    // logo) is above or below it, which no width answers (measured: it cut the WPT lockup to 2em on a 9-seat table).
+    table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards').forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || b.bottom <= cy - half || b.top >= cy + half) return;
+      if (b.right <= cx) L = Math.max(L, b.right); else if (b.left >= cx) R = Math.min(R, b.left);
+    });
+    const avail = 2 * (Math.min(cx - L, R - cx) - r / 2);
+    markFitRef.current = { key, hand, w: Math.max(Math.min(want, avail), 2 * fs) };
+    apply(markFitRef.current);
+  };
+  useLayoutEffect(() => { if (tableRef.current) fitMark(tableRef.current); });
+  /* The game pill stays where it is for the whole hand (owner, 2026-12-03: "This variant pill should stay static
+     throughout a hand replay"): one place a hand at each size of table, its own (the CSS's, which for a hand that ends
+     on two or three boards is under them from the first step: data-boards) unless a seat's plaque or cards, the board,
+     the pot's figure or the wordmark and the room's logo stand there, then the nearest clear spot up or down. Nothing a
+     step places moves it or fades it: the rows under the board, the action labels, the readouts, the wagers, the
+     boards' winner tags and the dealer button keep off it instead (PILL_LINES in each of their lists). From 2026-11-16
+     to then it was placed last of all, moved each step off whatever had landed on it and faded out where nothing was
+     clear, so it slid up and down through a hand. */
+  const pillFitRef = useRef({ key: '', hand: null, mt: null });
+  const placePill = (table) => {
+    if (!table.clientWidth || !table.clientHeight) return;   // the desktop pane's first commits draw it at 0 x 0
+    const info = table.querySelector('.replayer-table-info');
+    if (!info) return;
+    const key = `${table.clientWidth}x${table.clientHeight}`;
+    const apply = (mt) => { info.style.marginTop = mt == null ? '' : `${mt}px`; };
+    if (pillFitRef.current.key === key && pillFitRef.current.hand === hand) { apply(pillFitRef.current.mt); return; }
+    apply(null);
+    /* The pill itself (and the tournament line under it), not the 46% column that centres them: that column reached
+       a side seat's cards on a small table, and the pill moved off cards it was nowhere near, onto the watermark. */
+    const kids = [...info.children].map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
+    if (!kids.length) return;
+    const I = { left: Math.min(...kids.map(b => b.left)), right: Math.max(...kids.map(b => b.right)), top: Math.min(...kids.map(b => b.top)), bottom: Math.max(...kids.map(b => b.bottom)) };
+    const r = subrowPx(table), g = r / 4;
+    const boxes = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards .card-row > *, .replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-watermark')]
+      .map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
+    const clear = (dy) => !boxes.some(b => I.left < b.right + g && I.right > b.left - g && I.top + dy < b.bottom + g && I.bottom + dy > b.top - g);
+    let dy = 0;
+    if (!clear(0)) {
+      const T = table.getBoundingClientRect();
+      search: for (let k = 1; k <= 32; k++) {       // 0.5r steps, down first (the cloth under the board is the free one)
+        for (const d of [k * r / 2, -k * r / 2]) {
+          if (I.top + d < T.top || I.bottom + d > T.bottom) continue;
+          if (clear(d)) { dy = d; break search; }
+        }
+      }
+    }
+    // Added to the CSS's own margin (a hand on two or three boards steps it down by one), never in place of it.
+    const mt = dy ? (parseFloat(getComputedStyle(info).marginTop) || 0) + dy : null;
+    pillFitRef.current = { key, hand, mt };
+    apply(mt);
+  };
+  useLayoutEffect(() => { if (tableRef.current) placePill(tableRef.current); });
   useLayoutEffect(() => { if (tableRef.current) placeButton(tableRef.current); });
-  /* The middle of the felt first, then what belongs to a seat, then the pill (2026-11-16):
-       0. each seat's cards on the screen (keepCardRowsOn, above), and the dealer button off what is not its seat's;
-       1. the pot clear of the board, and the rows under the board (main and side pots, a split's shares);
+  /* The middle of the felt first, then what belongs to a seat (2026-11-16), all round the game pill, placed above for
+     the whole hand (2026-12-03):
+       0. each seat's cards on the screen (keepCardRowsOn, above), the logo's size and the pill's place, and the dealer
+          button off what is not its seat's;
+       1. the pot clear of the board, and the rows under the board (main and side pots, a split's shares), under the
+          pill where they would meet it;
        2. each seat's action label off its cards' ranks, then its showdown readout off everything (the rows included);
-       3. the wagers, off their seat and everything placed so far;
-       4. the game pill, off all of it, wagers included.
+       3. the wagers, off their seat and everything placed so far.
      Placed the other way, a readout moved beside its plaque into the rows' band, the rows wrapped round it, and a wager
-     could find no cloth because the pill had taken it.
+     could find no cloth.
      The rows: 0.75r under the board's cards and 0.5r apart (under the pot where no board is dealt; owner, 2026-11-15:
      "still colliding"; see .replayer-split-pot, .replayer-pot-layers). */
   useLayoutEffect(() => {
@@ -10511,6 +10644,9 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     const studPill = gameCfg.isStud && !(board && board.querySelector('.card-row > *')) ? table.querySelector('.replayer-table-info') : null;
     const potAnchor = table.querySelector('.replayer-pot-display');
     const anchor = board && board.querySelector('.card-row > *') ? board : (studPill || potAnchor);
+    // Faded under the rows only for a step that needs it (below).
+    const pillEl = table.querySelector('.replayer-table-info');
+    if (pillEl) delete pillEl.dataset.underRows;
     if (rows.length && anchor && rows[0].offsetParent) {
       const cb = rows[0].offsetParent;
       const oy = cb.getBoundingClientRect().top + cb.clientTop;
@@ -10521,13 +10657,12 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
          Not the readouts: they are placed after, round the rows. */
       const seatBoxes = [...table.querySelectorAll('.replayer-seat-info, .replayer-action-badge-outer, .replayer-seat-draw-badge, .replayer-dealer-btn, .replayer-seat-cards .card-row > *')]
         .map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
+      const pillLines = pillEl ? [...pillEl.children].map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0) : [];
       const layRows = (from) => {
         let y = from.getBoundingClientRect().bottom + r * 0.75;
-        if (from === studPill) {
-          // The pill's own foot (not its 46% column), where it rests: placePill, after this, may move it for the step.
-          const kids = [...studPill.children].map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
-          const foot = kids.length ? Math.max(...kids.map(b => b.bottom)) : studPill.getBoundingClientRect().bottom;
-          y = foot - (parseFloat(studPill.style.marginTop) || 0) + r * 0.75;
+        if (from === pillEl) {
+          // The pill's own foot (not its 46% column), where it stays for the hand (placePill, above).
+          y = (pillLines.length ? Math.max(...pillLines.map(b => b.bottom)) : pillEl.getBoundingClientRect().bottom) + r * 0.75;
         }
         rows.forEach(el => {
           el.style.maxWidth = ''; el.style.flexWrap = '';
@@ -10549,16 +10684,33 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
           y = el.getBoundingClientRect().bottom + r * 0.5;
         });
       };
-      layRows(anchor);
-      /* A stud table whose band under the game pill is narrower than a pill (seven seats with the cards lying flat, on
-         the desktop: the bottom seats' rows rise to the pill's foot, and a split's shares wrapped to a column that ran
-         onto a card) lays the rows under the pot instead, as a table with no board does; the game pill is placed after,
-         round them. */
+      const onPill = () => pillLines.length > 0 && rows.some(el => [...el.children].some(k => {
+        const b = k.getBoundingClientRect();
+        return b.width > 0 && pillLines.some(p => b.left < p.right + r / 4 && b.right > p.left - r / 4 && b.top < p.bottom + r / 4 && b.bottom > p.top - r / 4);
+      }));
       const meets = () => rows.some(el => [...el.children].some(k => {
         const b = k.getBoundingClientRect();
         return b.width > 0 && seatBoxes.some(s => Math.min(b.right, s.right) - Math.max(b.left, s.left) > 0.5 && Math.min(b.bottom, s.bottom) - Math.max(b.top, s.top) > 0.5);
       }));
-      if (anchor === studPill && potAnchor && meets()) layRows(potAnchor);
+      /* The game pill stays where it is (2026-12-03), so rows that would meet it hang under it instead: under the board
+         in portrait the pill is a row's height or two down, so a hand's side pots or split shares come as board, pill,
+         rows, as stud's always have. Where there is no room for them there either (a split's shares at a showdown of
+         eight to ten seats on a landscape table ran onto the bottom seats' cards), they keep their own place and the
+         pill fades out for the step where it stands (data-under-rows), as it does under a note; it never moves.
+         A stud table whose band under the game pill is narrower than a pill (seven seats with the cards lying flat, on
+         the desktop: the bottom seats' rows rise to the pill's foot, and a split's shares wrapped to a column that ran
+         onto a card) lays the rows under the pot instead, as a table with no board does. */
+      layRows(anchor);
+      let over = false;
+      if (pillEl && anchor !== pillEl && onPill()) {
+        layRows(pillEl);
+        if (meets()) { layRows(anchor); over = true; }
+      }
+      if (anchor === studPill && potAnchor && meets()) {
+        layRows(potAnchor);
+        over = onPill();
+      }
+      if (over && pillEl) pillEl.dataset.underRows = '1';
     }
   });
   /* keepHandNamesOn (owner, 2026-11-13): every showdown readout is centred under its seat; one that would
@@ -10649,7 +10801,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
       const others = [...table.querySelectorAll('.replayer-seat[data-seat]')].filter(x => x !== seat)
         .flatMap(x => [...x.querySelectorAll('.replayer-seat-info, .replayer-seat-cards .card-row > *, .replayer-action-badge-outer, .replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost]), .replayer-dealer-btn')])
         .concat([...seat.querySelectorAll('.replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost]), .replayer-dealer-btn')])
-        .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *')])
+        .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *, ' + PILL_LINES)])
         .map(box).filter(b => b.width > 0 && b.height > 0);
       const ranks = rankBoxesOf(seat);
       /* Above its own cards, where it stands across, before anything beside the plaque (owner, 2026-11-27, of a stud
@@ -10699,7 +10851,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
        where it rests is placed again; the others stay where they are. */
     if (settle) {
       const live = (e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 ? q : null; };
-      const felt = [...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *')].map(live).filter(Boolean);
+      const felt = [...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *, ' + PILL_LINES)].map(live).filter(Boolean);
       names.forEach(el => {
         const seat = el.closest('.replayer-seat');
         if (!seat) return;
@@ -10783,7 +10935,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
       const besides = [...table.querySelectorAll('.replayer-seat[data-seat]')].filter(s => s !== seat)
         .flatMap(s => [...s.querySelectorAll('.replayer-seat-info, ' + SEAT_PIECES)])
         .concat([...seat.querySelectorAll(SEAT_PIECES)].filter(e => !ownCards.includes(e)))
-        .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *')])
+        .concat([...table.querySelectorAll('.replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *, ' + PILL_LINES)])
         .map(rectOf).filter(b => b.width > 0 && b.height > 0).concat(placed, [...pending.values()]);
       const others = besides.concat(ownCards.map(rectOf).filter(b => b.width > 0 && b.height > 0));
       if (!hits(r, others)) { placed.push(r); return; }
@@ -10871,13 +11023,10 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     };
     const PIECES = '.replayer-seat-info, .replayer-action-badge-outer, .replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost]), .replayer-dealer-btn, .replayer-seat-cards .card-row > *';
     const piecesOf = (seatEl) => (seatEl ? [...seatEl.querySelectorAll(PIECES)].map(boxOf).filter(b => b.width > 0 && b.height > 0) : []);
-    // The middle of the felt: the pot (its figure and its chips), the board, the rows under the board. Not the game
-    // pill: it is placed after the wagers, round them.
-    /* In stud the game pill has its own place, under the watermark with the rows under it (2026-11-22): a wager keeps
-       off it too. Left to placePill, the pill moved up off a wager that had landed between it and the rows, onto the
-       watermark (check:replayer-collisions, Stud Hi 5 seats at 1440). */
-    const felt = [...table.querySelectorAll('.replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *'
-      + (gameCfg.isStud ? ', .replayer-table-info > *' : ''))]
+    /* The middle of the felt: the pot (its figure and its chips), the board, the rows under the board, and the game
+       pill, which stays where it is through the hand (2026-12-03; in stud from 2026-11-22, where the pill moved up off
+       a wager that had landed between it and the rows, onto the watermark). */
+    const felt = [...table.querySelectorAll('.replayer-pot-display, .replayer-pot-above:not([data-ghost]), .replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *, ' + PILL_LINES)]
       .map(boxOf).filter(b => b.width > 0 && b.height > 0);
     pills.forEach(el => {
       el.style.left = el.dataset.baseLeft;
@@ -10990,15 +11139,14 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
   useLayoutEffect(() => { if (tableRef.current) placeWagers(tableRef.current); });
   /* Who took each run or board (boardWinnerTags), beside its cards: on the right, else on the left (a later run's row,
      under the shared cards' empty places), else the side that touches least; never on a card (owner, 2026-11-19/20: at
-     402, eight-handed, the second row's tag lay on the side seat's plaque, then on the river). Before the pill, which
-     keeps off them. */
+     402, eight-handed, the second row's tag lay on the side seat's plaque, then on the river), nor on the game pill. */
   const placeRunTags = (table) => {
     const tags = [...table.querySelectorAll('.replayer-board-winner')];
     if (!tags.length || !table.clientWidth) return;
     tags.forEach(t => { delete t.dataset.side; });
     const r = subrowPx(table), g = r / 4;
     const T = table.getBoundingClientRect();
-    const others = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards .card-row > *, .replayer-seat-hand-name:not([data-ghost]), .replayer-action-badge-outer, .replayer-dealer-btn, .replayer-bet-chip')]
+    const others = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards .card-row > *, .replayer-seat-hand-name:not([data-ghost]), .replayer-action-badge-outer, .replayer-dealer-btn, .replayer-bet-chip, ' + PILL_LINES)]
       .map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
     const clear = (b) => b.left >= T.left && b.right <= T.right
       && !others.some(o => b.left < o.right + g && b.right > o.left - g && b.top < o.bottom + g && b.bottom > o.top - g);
@@ -11015,125 +11163,11 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     });
   };
   useLayoutEffect(() => { if (tableRef.current) placeRunTags(tableRef.current); });
-  /* The room's (or the event's) logo, on a phone under the board and the game pill, or in the board's place where there
-     is none (felt-logo.css; owner, 2026-12-02: "put the venue below the board", earlier "You can adjust the size based on
-     the number of players too"); on a landscape table beside the board, below. The logo is as large as its height allows
-     (min(2em, 5.8cqh)) and no wider than the wordmark, and then no wider than the felt clear at its own height, measured:
-     the nearest seat plaque or card row on each side within its band, else the felt's edge, r/2 clear (a ten-seat
-     table's side seats come in further than a six-seat one's). Worked out once a hand at each size of table, so it
-     never changes size between steps; before the pill, which moves off it. */
-  const markFitRef = useRef({ key: '', hand: null, w: 0, fs: 0 });
-  const fitMark = (table) => {
-    const wm = table.querySelector('.replayer-watermark.has-logo');
-    if (!wm || !table.clientWidth || !table.clientHeight) return;
-    const logo = wm.querySelector('.replayer-watermark-logo');
-    if (!logo) return;
-    const word = table.querySelector('.replayer-watermark.is-beside');
-    const ar = Number(logo.style.getPropertyValue('--logo-ar')) || 3;
-    const land = !!table.closest('.replayer-landscape');
-    const key = `${table.clientWidth}x${table.clientHeight}|${land ? 'l' : 'p'}|${word ? 'b' : ''}|${ar.toFixed(3)}`;
-    const apply = ({ w, fs: wfs }) => {
-      logo.style.setProperty('--logo-w', `${w}px`);
-      if (word) { if (wfs) word.style.fontSize = `${wfs}px`; else word.style.removeProperty('font-size'); }
-    };
-    if (markFitRef.current.key === key && markFitRef.current.hand === hand) { apply(markFitRef.current); return; }
-    logo.style.removeProperty('--logo-w');
-    if (word) word.style.removeProperty('font-size');
-    const fs = parseFloat(getComputedStyle(wm).fontSize) || 16;
-    const r = subrowPx(table);
-    if (word) {
-      /* A landscape table (owner, 2026-12-02: "desktop let's put them both side by side in the center with the board in
-         between"): the logo starts 2r right of the board and the wordmark ends 2r left of it (felt-logo.css). The logo is
-         no taller than a board card (10.9375cqmin) and no wider than the felt clear to its right; the wordmark keeps its
-         size unless the felt to its left is narrower, then shrinks to fit (0.6 of it at most). A seat counts on the side
-         its middle is on, and only within the mark's own band. */
-      const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
-      const T = table.getBoundingClientRect();
-      const mid = T.left + T.width / 2;
-      const seats = [...table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards')]
-        .map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
-      const hCap = Math.min(2 * fs, 0.109375 * Math.min(table.clientWidth, table.clientHeight));
-      const want = Math.min(5.7 * fs, hCap * ar);
-      const lr = logo.getBoundingClientRect();
-      const ly = lr.top + lr.height / 2, lh = hCap / 2 + r / 2;
-      let R = felt.right;
-      seats.forEach((b) => {
-        if (b.bottom <= ly - lh || b.top >= ly + lh || b.left + b.width / 2 <= mid) return;
-        R = Math.min(R, b.left);
-      });
-      const wr = word.getBoundingClientRect();
-      const wy = wr.top + wr.height / 2, wh = wr.height / 2 + r / 2;
-      let L = felt.left;
-      seats.forEach((b) => {
-        if (b.bottom <= wy - wh || b.top >= wy + wh || b.left + b.width / 2 >= mid) return;
-        L = Math.max(L, b.right);
-      });
-      const room = wr.right - L - r / 2;
-      const wfs = parseFloat(getComputedStyle(word).fontSize) || fs;
-      markFitRef.current = {
-        key, hand,
-        w: Math.max(Math.min(want, R - lr.left - r / 2), Math.min(2 * fs, want)),
-        fs: wr.width > room ? Math.max(wfs * room / wr.width, 0.6 * wfs) : 0,
-      };
-      apply(markFitRef.current);
-      return;
-    }
-    const hCap = Math.min(2 * fs, (table.closest('.replayer-in-pane') ? 0.12 : land ? 0.13 : 0.058) * table.clientHeight);
-    const want = Math.min(5.7 * fs, hCap * ar);
-    const wr = wm.getBoundingClientRect();
-    const cx = wr.left + wr.width / 2, cy = wr.top + wr.height / 2;
-    const half = Math.max(hCap, want / ar) / 2 + r / 2;
-    const felt = (table.querySelector('.replayer-table-felt') || table).getBoundingClientRect();
-    let L = felt.left, R = felt.right;
-    // Only a seat wholly to one side narrows it: one across the middle (the bottom seat's cards under a desktop table's
-    // logo) is above or below it, which no width answers (measured: it cut the WPT lockup to 2em on a 9-seat table).
-    table.querySelectorAll('.replayer-seat-info, .replayer-seat-cards').forEach((el) => {
-      const b = el.getBoundingClientRect();
-      if (!b.width || b.bottom <= cy - half || b.top >= cy + half) return;
-      if (b.right <= cx) L = Math.max(L, b.right); else if (b.left >= cx) R = Math.min(R, b.left);
-    });
-    const avail = 2 * (Math.min(cx - L, R - cx) - r / 2);
-    markFitRef.current = { key, hand, w: Math.max(Math.min(want, avail), 2 * fs) };
-    apply(markFitRef.current);
-  };
-  useLayoutEffect(() => { if (tableRef.current) fitMark(tableRef.current); });
-  /* The game pill, last: moved to the nearest spot up or down where no seat's piece, the board, the pot or its rows,
-     the watermark or a wager touches it (owner, 2026-11-16: "Watermark/variant collision": moved up to clear a wager,
-     it landed on the wordmark's lower half). With no such spot (a ten-seat phone table at a split showdown), it fades
-     out for the step rather than lie on something: the game and stakes are the one thing on the felt nobody is
-     waiting to read there. */
-  const placePill = (table) => {
-    if (!table.clientWidth || !table.clientHeight) return;   // the desktop pane's first commits draw it at 0 x 0
-    const info = table.querySelector('.replayer-table-info');
-    if (info) { info.style.marginTop = ''; delete info.dataset.away; }
-    const r = subrowPx(table);
-    if (!info || !info.getBoundingClientRect().width) return;
-    const boxes = [...table.querySelectorAll('.replayer-seat-info, .replayer-action-badge-outer, .replayer-seat-draw-badge, .replayer-seat-hand-name:not([data-ghost]), .replayer-dealer-btn, .replayer-seat-cards .card-row > *, .replayer-board-area:not(.replayer-dead-area) .card-row > *, .replayer-pot-display, .replayer-pot-layers.is-placed:not([data-ghost]) > *, .replayer-split-shares.is-placed:not([data-ghost]) > *, .replayer-watermark, .replayer-bet-chip')]
-      .map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
-    /* The pill itself (and the tournament line under it), not the 46% column that centres them: that column reached
-       a side seat's cards on a small table, and the pill moved off cards it was nowhere near, onto the watermark. */
-    const kids = [...info.children].map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
-    const I = kids.length
-      ? { left: Math.min(...kids.map(b => b.left)), right: Math.max(...kids.map(b => b.right)), top: Math.min(...kids.map(b => b.top)), bottom: Math.max(...kids.map(b => b.bottom)) }
-      : info.getBoundingClientRect();
-    const g = r / 4;
-    const clear = (dy) => !boxes.some(b => I.left < b.right + g && I.right > b.left - g && I.top + dy < b.bottom + g && I.bottom + dy > b.top - g);
-    if (clear(0)) return;
-    const T = table.getBoundingClientRect();
-    for (let k = 1; k <= 32; k++) {                 // 0.5r steps, down first (the cloth under the board is the free one)
-      for (const dy of [k * r / 2, -k * r / 2]) {
-        if (I.top + dy < T.top || I.bottom + dy > T.bottom) continue;
-        if (clear(dy)) { info.style.marginTop = dy + 'px'; return; }
-      }
-    }
-    info.dataset.away = '1';
-  };
-  useLayoutEffect(() => { if (tableRef.current) placePill(tableRef.current); });
   /* The settle pass (2026-11-16): each of those is decided in the commit, while the cards deal, flip and tuck, a folded
      plaque eases to its scale and the desktop pane's seats find their places, so a label could be moved for cards
      that were not where they came to rest, and stay moved (on the player's name, at 1440 and 1728). When the motion on
-     the table has finished, the card rows, the button, the labels, the wagers and the pill are placed again, and any
-     readout that now touches something. */
+     the table has finished, the card rows, the button, the labels and the wagers are placed again, and any readout
+     that now touches something; the pill only if the table has changed size (its place is the hand's at each size). */
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (!table) return undefined;
@@ -11145,6 +11179,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
       if (!live || tableRef.current !== table) return;
       placeTableFoot(table);
       placeCardRows(table);
+      placePill(table);
       placeButton(table);
       placeLabels(table);
       placeNames(table, true);
@@ -11160,7 +11195,6 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
         if ((dx || dy) && rec && rec.el === el && rec.geo) { rec.geo.cx += dx; rec.geo.cy += dy; }
       });
       placeRunTags(table);
-      placePill(table);
     };
     /* Each frame until nothing finite that moves anything is running on the page (the desktop pane round the table
        moves it too), then once; never waiting on a motion's `finished`, which a paused one never resolves. Six seconds
@@ -13367,6 +13401,10 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
         data-community={gameCfg.hasBoard && !gameCfg.isStud ? '1' : '0'}
         /* How many seats: a full table on a short phone sizes every seat's cards down together (styles.css). */
         data-seats={hand.players.length}
+        /* How many boards the hand ENDS with (run twice or three times, a double board): the game pill takes its place
+           under them from the first step, not when the second board is dealt (owner, 2026-12-03: "This variant pill
+           should stay static throughout a hand replay"). */
+        data-boards={boardCount(hand) > 1 ? boardCount(hand) : undefined}
         /* Cards lying flat (Card splay off): a stud row lays its face-down cards tucked (styles.css). */
         data-flat={rSettings.cardSplay ? undefined : '1'}
       data-anim-winner={rSettings.animateWinner ? '1' : '0'}

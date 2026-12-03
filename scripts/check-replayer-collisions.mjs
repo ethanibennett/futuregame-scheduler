@@ -173,12 +173,22 @@ const MEASURE = () => {
     // reach up toward them.
     const replay = table.closest('.replayer-replay') || document;
     replay.querySelectorAll('.hx-chips > *, .replayer-quick-btn').forEach((el) => add('felt', 'control', el));
+    /* The game pill as a whole (its lines' own boxes, faded or not), with what placed it: it stays where it is for the
+       whole hand (owner, 2026-12-03: "This variant pill should stay static throughout a hand replay"). */
+    let pill = null;
+    const info = table.querySelector('.replayer-table-info');
+    const lines = info ? [...info.children].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0) : [];
+    if (lines.length) {
+      const x = Math.min(...lines.map((b) => b.left)), y = Math.min(...lines.map((b) => b.top));
+      pill = { x, y, w: Math.max(...lines.map((b) => b.right)) - x, h: Math.max(...lines.map((b) => b.bottom)) - y,
+        shift: parseFloat(info.style.marginTop) || 0, away: info.dataset.away === '1', under: info.dataset.underRows === '1' };
+    }
     const t = table.getBoundingClientRect();
     // What can be seen: the slot clips its foot (overflow hidden, just above the street track) and the screen its sides.
     const slot = table.closest('.replayer-table-slot');
     const S = slot ? slot.getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
     const view = { left: Math.max(0, S.left), top: Math.max(0, S.top), right: Math.min(innerWidth, S.right), bottom: Math.min(innerHeight, S.bottom) };
-    return { r, items, view, table: { w: t.width, h: t.height } };
+    return { r, items, view, pill, table: { w: t.width, h: t.height } };
   };
 };
 
@@ -260,6 +270,8 @@ const found = [];          // every collision
 const signatures = new Map();
 let stepsMeasured = 0, stopped = 0;
 const logoMissing = [];   // --room: hands whose felt did not print the room's logo
+const pillUnder = [];     // steps where it faded where it stood, under a showdown's rows (data-under-rows)
+const pillMoves = [];     // steps where the game pill was not where the hand's first step had it, or faded out
 const jobs = [];
 for (const [w, h] of SIZES) for (const rec of hands) jobs.push({ w, h, rec });
 let next = 0;
@@ -312,6 +324,7 @@ async function worker(wi) {
         const shown = await page.locator('.replayer-watermark.has-logo').first().waitFor({ timeout: 8000 }).then(() => true, () => false);
         if (!shown) logoMissing.push(title);
       }
+      let pillAt = null;
       for (let step = 0; step < MAX_STEPS; step++) {
         // At rest: every finite animation on the page finished (an endless one, a glow, is not waited for).
         await page.waitForFunction(() => document.getAnimations().every((a) => {
@@ -321,6 +334,25 @@ async function worker(wi) {
         await page.waitForTimeout(80);
         const m = await page.evaluate(() => window.__felt && window.__felt());
         stepsMeasured++;
+        /* The game pill never moves or fades within a hand: every step's box is the first step's. What lies where it
+           belongs (its box with no shift, r/4 round it, as the table keeps it) is named, to say why it went. */
+        if (m && m.pill) {
+          const p = m.pill;
+          if (!pillAt) pillAt = { ...p, tw: m.table.w, th: m.table.h };
+          // Faded where it stands while a showdown's rows have no room but its place: counted, not a move.
+          if (p.under) pillUnder.push(job.rec.id + ' ' + key);
+          const dx = p.x - pillAt.x, dy = p.y - pillAt.y;
+          if (Math.abs(dx) > SLACK || Math.abs(dy) > SLACK || p.away) {
+            const pad = m.r / 4, home = { x: p.x, y: p.y - p.shift, w: p.w, h: p.h };
+            const over = m.items.filter((o) => o.kind !== 'game' && o.kind !== 'name' && o.kind !== 'index'
+              && home.x < o.x + o.w + pad && home.x + home.w > o.x - pad && home.y < o.y + o.h + pad && home.y + home.h > o.y - pad)
+              .map((o) => (o.owner === 'felt' ? '' : 'seat ' + o.owner + ' ') + o.kind);
+            pillMoves.push({ id: job.rec.id, game: job.rec.game, n: job.rec.n, size: key, step,
+              how: p.away ? 'faded out' : `moved ${(dy / m.r).toFixed(2)}r${Math.abs(dx) > SLACK ? `, ${(dx / m.r).toFixed(2)}r across` : ''}`,
+              why: [...new Set(over)].join(', ') || 'nothing at its place',
+              table: `${(pillAt.tw || 0).toFixed(1)}x${(pillAt.th || 0).toFixed(1)} -> ${m.table.w.toFixed(1)}x${m.table.h.toFixed(1)}` });
+          }
+        }
         if (m) {
           const hits = collisions(m, SLACK);
           for (const c of hits) {
@@ -369,4 +401,14 @@ for (const [sig, { count, first }] of [...signatures].sort((a, b) => b[1].count 
 const JSON_OUT = opt('--json', '');
 if (JSON_OUT) fs.writeFileSync(JSON_OUT, found.map((f) => JSON.stringify(f)).join('\n') + '\n');
 if (ROOM) console.log(logoMissing.length ? `the room's logo did not print on ${logoMissing.length}: ${logoMissing.join(', ')}` : `the room's logo printed on every hand (${ROOM})`);
-process.exit(found.length || stopped || logoMissing.length ? 1 : 0);
+if (pillMoves.length) {
+  const hands = new Set(pillMoves.map((p) => p.id + ' ' + p.size));
+  console.log(`\nthe game pill left its place on ${pillMoves.length} steps of ${hands.size} hands:`);
+  const why = new Map();
+  pillMoves.forEach((p) => { const k = p.why.replace(/seat \d+ /g, 'seat '); why.set(k, (why.get(k) || 0) + 1); });
+  for (const [k, n] of [...why].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(5)}  ${k}`);
+  for (const p of pillMoves.slice(0, 12)) console.log(`         e.g. ${p.id} (${p.n} seats) @ ${p.size} step ${p.step}: ${p.how}; at its place: ${p.why}`);
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT.replace(/(\.\w+)?$/, '.pill$1'), pillMoves.map((p) => JSON.stringify(p)).join('\n') + '\n');
+} else console.log('the game pill stayed where it was through every hand');
+if (pillUnder.length) console.log(`the game pill faded where it stood, under a showdown's rows, on ${pillUnder.length} steps: ${[...new Set(pillUnder)].join(', ')}`);
+process.exit(found.length || stopped || logoMissing.length || pillMoves.length ? 1 : 0);

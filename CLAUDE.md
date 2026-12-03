@@ -1282,7 +1282,20 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
     a 1 ms or 140 ms transition on margins or left/top let every layout effect below read a piece back where it had
     been and move it again, a readout further off the felt each render (2026-11-16).
     **The placement order** (HandReplayerView's layout effects, after the board's and before the moments effect, which
-    reads the wagers where they rest), the middle of the felt first, then what belongs to a seat, then the pill:
+    reads the wagers where they rest), the middle of the felt first, then what belongs to a seat, all round the game
+    pill, which **stays where it is for the whole hand** (owner, 2026-12-03: "This variant pill should stay static
+    throughout a hand replay"; `placePill`, `pillFitRef`): one place a hand at each size of table, its own (a hand that
+    ends on two or three boards takes the lower one from the first step, the table's `data-boards`) unless a plaque,
+    a seat's cards, the board, the pot's figure or the wordmark and logo stand there, then the nearest clear spot up or
+    down; never moved for a step after that. Every pass below keeps off it (`PILL_LINES` in its list), and the rows
+    under the board hang under the pill where they would meet it (board, pill, rows, as stud's always have); where
+    there is no room there either (a split's shares at an eight- to ten-seat showdown on a landscape table), the rows
+    keep their place and the pill fades out where it stands for that step (`data-under-rows`, as under a note).
+    `check:replayer-collisions` fails a hand whose pill is not where its first step had it, and counts those fades.
+    The phone-on-its-side foot measures the bottom seat's stand-in readout at every step, a real one beside it, so the
+    table does not grow at a showdown whose readout is shorter (it did, moving everything). Until then the pill was
+    placed last, moved each step off whatever had landed on it and faded out (`data-away`) where nothing was clear: on
+    1,140 of 5,644 steps of the guard's walk, side pots' rows and wagers most of them:
     0. on the phone, the table's foot (`placeTableFoot`): the bottom seat's fullest stack (plaque, draw run, hand name,
        the dealer button; invisible stand-ins where the step has none, so it is one answer for the whole hand) must end
        0.5r above the slot's clip, and the table gives up exactly what that needs (inline height, `100cqh -
@@ -1321,14 +1334,12 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
        its first commits, when nothing is placed);
     5. the wagers, from their usual spot, moved off their seat until there is cloth, along the line to the pot and up
        to 12r to either side, then round the spot every 15 degrees out to 16r, else the spot that covers least
-       (left/top percentages, the form the push-out and the ghosts read);
-    6. the game pill, measured as itself (never its 46% column), moved up or down to the nearest clear spot, wagers
-       included; with none it fades out for the step (`data-away`).
+       (left/top percentages, the form the push-out and the ghosts read).
     Each is decided in the commit, while cards deal and tuck and a folded plaque eases to 0.88; **the settle pass**
     (the effect after them) polls each frame, from two frames on, until no finite motion that moves anything runs on
     the page (fades, colours and a readout's own reveal do not count, so a readout takes its place before it shows;
-    six seconds at most; and again when the table changes size), then places the button, the labels, the wagers and
-    the pill again, and any readout that now touches something; a wager it moves is moved in `prevWagersRef` too, the
+    six seconds at most; and again when the table changes size), then places the button, the labels and the wagers
+    again (the pill only if the table changed size), and any readout that now touches something; a wager it moves is moved in `prevWagersRef` too, the
     record the next sweep starts from. A label is the plaque's child,
     so its margins are divided by the plaque's scale. **g on the felt is the table's** (`.replayer-table > *`:
     `--gu: calc(100cqmin / 35)`), measured by `subrowPx`/`guPx` (a probe on the table): never
