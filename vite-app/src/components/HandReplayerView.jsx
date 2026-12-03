@@ -10152,6 +10152,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      ended at the clip with its draw run, its hand name and the dealer button under it, cut off. It gives up height the
      same way, its top kept where it was (the top seat's fan has 3px of air there), and since what hangs under the table
      is sized by the table too, how far the stack's foot moves for each r given up is measured, not assumed. */
+  const headFitRef = useRef({ key: '', hand: null, d: 0 });
   const placeTableFoot = (table) => {
     const slot = table.parentElement;
     // A phone on its side only: a desktop window's landscape table is sized to its ink already (styles.css,
@@ -10199,18 +10200,78 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     const room = S.height - (parseFloat(getComputedStyle(slot).paddingTop) || 0) - (parseFloat(getComputedStyle(slot).paddingBottom) || 0);
     if (land) {
       const HEIGHT = 'min(96cqh, 96cqw / 1.75)';   // styles.css, the landscape table
-      let n = 0, lastN = null, lastOver = 0, rate = 1;
-      for (let pass = 0; pass < 4; pass++) {
-        const over = stackBottom() - clip;
-        if (over <= 0.5) break;
-        if (lastN !== null && n > lastN) rate = Math.min(1.5, Math.max(0.3, (lastOver - over) / ((n - lastN) * rs)));
-        lastN = n; lastOver = over;
-        n += (over + 0.25) / (rate * rs);
+      // n: the r the foot gives up; d: the r the head comes down (its top moved, its foot kept).
+      const apply = (n, d) => {
         table.style.alignSelf = 'flex-start';
-        table.style.marginTop = `calc((100cqh - ${HEIGHT}) / 2)`;
-        table.style.height = `calc(${HEIGHT} - var(--subrow) * ${n.toFixed(3)})`;
-      }
+        table.style.marginTop = `calc((100cqh - ${HEIGHT}) / 2 + var(--subrow) * ${d.toFixed(3)})`;
+        table.style.height = `calc(${HEIGHT} - var(--subrow) * ${(n + d).toFixed(3)})`;
+      };
+      /* Solved by passes: each moves by what is left over, at the rate the last pass measured (r of reach per r
+         given up), so what hangs off the table, sized by the table too, is accounted for. */
+      const solve = (reach, set) => {
+        let v = 0, lastV = null, lastOver = 0, rate = 1;
+        for (let pass = 0; pass < 4; pass++) {
+          const over = reach();
+          if (over <= 0.5) break;
+          if (lastV !== null && v > lastV) rate = Math.min(1.5, Math.max(0.3, (lastOver - over) / ((v - lastV) * rs)));
+          lastV = v; lastOver = over;
+          v += (over + 0.25) / (rate * rs);
+          set(v);
+        }
+        return v;
+      };
+      const n = solve(() => stackBottom() - clip, (v) => apply(v, 0));
       stand.forEach(e => e.remove());
+      /* The head (owner, 2026-12-02, an iPhone SE on its side: "Shrink the table"): at 667 wide the table comes to 69px
+         from the screen's edge, and the replay's own buttons over its top-left corner (Note here, Tags, Notes; the
+         table-settings button on the right) met the seat under them. A seat counts where its plaque or cards are under
+         a button, and reaches up to the top of its cards less an action label (which may sit above them) and r/4; the
+         table's top comes down, its foot kept, until each such seat clears its button. Worked out once a hand at each
+         size of slot and count of buttons, so the table never changes size mid-hand (a card row a button still meets
+         is dropped by placeCardRows, as on an upright phone). Wider phones (812 and up) need none of it. */
+      const host = table.closest('.replayer-replay');
+      const ctrlEls = host ? [...host.querySelectorAll('.hx-chips > *, .replayer-quick-btn')] : [];
+      const ctrls = () => ctrlEls.map(e => e.getBoundingClientRect()).filter(b => b.width > 0 && b.height > 0);
+      const headKey = `${Math.round(S.width)}x${Math.round(S.height)}|${ctrls().length}`;
+      let d = 0;
+      if (headFitRef.current.key === headKey && headFitRef.current.hand === hand) d = headFitRef.current.d;
+      else if (ctrls().length) {
+        const r1 = guPx(table) * 0.71;
+        const anyPlaque = table.querySelector('.replayer-seat-info');
+        let labelH = 0;
+        if (anyPlaque) {
+          const e = document.createElement('div');
+          e.className = 'replayer-action-badge-outer action-call'; e.textContent = 'CALL 600';
+          e.style.visibility = 'hidden'; e.style.animation = 'none';
+          anyPlaque.appendChild(e); labelH = e.getBoundingClientRect().height; e.remove();
+        }
+        const reach = () => {
+          const bs = ctrls(), g = r1 / 4;
+          let worst = 0;
+          table.querySelectorAll('.replayer-seat[data-seat]').forEach(st => {
+            const pl = st.querySelector('.replayer-seat-info');
+            if (!pl) return;
+            const row = st.querySelector('.replayer-seat-cards > .card-row');
+            const kids = row ? [...row.children] : [];
+            const box = atRest([pl, ...(row ? [row] : []), ...kids], () => {
+              const p = pl.getBoundingClientRect();
+              const drop = row ? parseFloat(row.style.top) || 0 : 0;
+              const qs = kids.map(c => c.getBoundingClientRect()).filter(q => q.width > 0);
+              return {
+                L: Math.min(p.left, ...qs.map(q => q.left)), R: Math.max(p.right, ...qs.map(q => q.right)),
+                T: Math.min(p.top, ...qs.map(q => q.top - drop - labelH - g)),
+              };
+            });
+            bs.forEach(b => {
+              if (box.L < b.right + g && box.R > b.left - g && box.T < b.bottom + g) worst = Math.max(worst, b.bottom + g - box.T);
+            });
+          });
+          return worst;
+        };
+        d = solve(reach, (v) => apply(n, v));
+        headFitRef.current = { key: headKey, hand, d };
+      }
+      if (d > 0) apply(n, d);
       return;
     }
     let foot = 4;

@@ -1274,7 +1274,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
        var(--subrow) * N`). A phone on its side too (2026-12-02; not a desktop window, whose landscape height is sized to
        its ink): `min(96cqh, 96cqw / 1.75) - var(--subrow) * N`, its top kept where centring put it (`align-self:
        flex-start` and that margin), N solved from how far the stack's foot moves per r, measured (a 2-7 TD table gives
-       up 13% of its height at 874x402, a ten-seat hold'em one 3%);
+       up 13% of its height at 874x402, a ten-seat hold'em one 3%). There the table's head comes down too, its foot
+       kept, where the replay's own buttons over its corners (Notes, Note here, Tags; the table-settings button) meet a
+       seat (owner, 2026-12-02, an iPhone SE on its side: "Shrink the table", over moving them to the bottom bar, which
+       has room for two at most at 667 wide): a seat counts where its plaque or cards are under a button, reaching up to
+       its cards' top less an action label's height and r/4. Worked out once a hand at each slot size and count of
+       buttons (`headFitRef`), so it never changes mid-hand: at 667x375 a ten-seat table gives up 24% with all three
+       buttons, at 874x402 20% (Tags reaches the top-left seat); none with two buttons at 812 wide and up;
     1. a seat's cards on the screen by the fanned cards' own extent, not the row's box, the WHOLE SEAT moving in so the
        cards stay centred on its plaque (owner, 2026-11-28: "Why aren't this player's cards centered on the box"; a margin
        on `.replayer-seat`: sliding the row alone left a five-card fan up to 0.96g off its plaque), measured where every card
