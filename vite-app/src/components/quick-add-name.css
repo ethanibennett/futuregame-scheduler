@@ -1,0 +1,22 @@
+/* Quick add's "Your name" row (QuickAddView NameField; owner, 2026-12-03). The summary's last row, its value
+   an input that reads as the other values do. The control is 5r, the chips' height: from 1r above its row
+   to the card's foot (the row is 2r, the card's bottom padding 2r), so its margin box is the row's 2r and
+   nothing moves. Its text is centred in it, 0.5r over the row's foot, about where the other values' capitals
+   sit. A hairline 1r under the row's foot (clear of a descender) says it can be typed in, aqua while it is. */
+.qa-summary .qa-summary-name {
+  box-sizing: border-box; display: block; width: 100%; min-width: 0;
+  height: calc(var(--subrow) * 5); min-height: 0;
+  margin: calc(var(--subrow) * -1) 0 calc(var(--subrow) * -2);
+  padding: 0; border: 0; border-radius: 0;
+  font-family: var(--font-condensed); font-size: var(--fs-sm); line-height: normal; color: var(--text);
+  background: linear-gradient(var(--border), var(--border)) 0 calc(var(--subrow) * 4) / 100% var(--bw-hair) no-repeat;
+  box-shadow: none; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+.qa-summary .qa-summary-name:focus,
+.qa-summary .qa-summary-name:focus-visible {
+  outline: none;
+  background-image: linear-gradient(var(--brand-line), var(--brand-line));
+  background-size: 100% var(--bw-1);
+}
+.qa-summary .qa-summary-name::placeholder { color: var(--text-muted); opacity: 1; }

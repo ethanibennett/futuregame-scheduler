@@ -4,6 +4,7 @@ import { HAND_CONFIG } from '../utils/utils.js';
 import { findGaps, applyAnswer } from '../utils/quick-add/gaps.js';
 import { gameConfig } from '../utils/quick-add/game.js';
 import { sessionTranscript, joinText, dictationError, MAX_RESTARTS, MAX_LISTEN_MS } from '../utils/quick-add/dictation.js';
+import './quick-add-name.css';
 
 /* Quick Add — describe a hand in words, then answer one question at a time
    until the replayer has what it needs. Contract: docs/quick-add-contract.md.
@@ -141,7 +142,56 @@ function summarize(hand) {
   if (cfg.hasBoard !== false || board) rows.push(['Board', spacedCards(board) || null]);
   const acted = streets.filter(s => (s?.actions || []).length);
   rows.push(['Action', acted.length ? acted.map(s => (s.name || 'Street') + ' ' + s.actions.length).join(' · ') : null]);
+  // The hero's name, typed over in place (NameField). A hand told by someone watching has no hero to name.
+  if (!hand.heroless && players[heroIdx]) rows.push(['Your name', players[heroIdx].name || '', 'name']);
   return rows;
+}
+
+/* The name the hero goes by (owner, 2026-12-03: "Need to be able to easily change the hero name in a
+   typed/spoken hand"). Changed here, it is this hand's and the next typed or said hand's: it goes to the
+   parse as the narrator's name, so a hand that never names the hero gives them it. Back to the account's
+   own name, nothing is kept. */
+const HERO_NAME_KEY = 'quickAddHeroName';
+function keptHeroName() {
+  try { return (localStorage.getItem(HERO_NAME_KEY) || '').trim(); } catch { return ''; }
+}
+
+/* An input that reads as the summary's value: the name, a hairline under it. Focus selects it so typing
+   replaces it; Enter or leaving the field keeps it, Escape puts it back. 20 characters, the entry's own
+   name field's limit. A name another seat has is refused (a hand's export tells players by name). */
+function NameField({ name, others, onCommit, onClash }) {
+  const [value, setValue] = useState(name);
+  const editing = useRef(false);
+  const cancel = useRef(false);
+  const justFocused = useRef(false);
+  useEffect(() => { if (!editing.current) setValue(name); }, [name]);
+  const commit = () => {
+    editing.current = false; justFocused.current = false;
+    if (cancel.current) { cancel.current = false; setValue(name); return; }
+    const next = value.replace(/\s+/g, ' ').trim();
+    if (!next || next === name) { setValue(name); return; }
+    const taken = others.find(o => String(o || '').trim().toLowerCase() === next.toLowerCase());
+    if (taken) { setValue(name); onClash(String(taken).trim()); return; }
+    setValue(next); onCommit(next);
+  };
+  return (
+    <input id="qa-hero-name" type="text" className="qa-summary-name" value={value} maxLength={20}
+      placeholder="Your name" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="done"
+      /* Selected as it takes focus, after the click: the mouseup that follows would put the caret back, so
+         the first one is held (as the entry's name fields do). */
+      onFocus={e => {
+        editing.current = true; justFocused.current = true;
+        const el = e.target; const was = el.value;
+        setTimeout(() => { try { if (document.activeElement === el && el.value === was) el.setSelectionRange(0, el.value.length); } catch { /* ignore */ } }, 0);
+      }}
+      onMouseUp={e => { if (justFocused.current) { justFocused.current = false; e.preventDefault(); } }}
+      onChange={e => setValue(e.target.value)}
+      onBlur={commit}
+      onKeyDown={e => {
+        if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+        else if (e.key === 'Escape') { cancel.current = true; e.currentTarget.blur(); }
+      }} />
+  );
 }
 
 // Structural defaults only — arrays and objects the replayer walks. Values are never guessed.
@@ -408,7 +458,8 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
     const description = again ? ((log.find(m => m.side === 'user') || {}).text || text).trim() : text.trim();
     if (!description || busy) return;
     setBusy('parse'); setError(null);
-    const hints = { ...(heroName ? { heroName } : {}), ...(again ? { handIndex: again } : {}) };
+    const name = keptHeroName() || heroName;
+    const hints = { ...(name ? { heroName: name } : {}), ...(again ? { handIndex: again } : {}) };
     const { ok, status, data } = await postJson('/quick-add/parse', token, {
       text: description, source: dictated ? 'speech' : 'text', hints: Object.keys(hints).length ? hints : undefined,
     });
@@ -455,6 +506,23 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
     setHand(settled.hand); setReply('');
     afterAnswer(gap, settled.hand);
   };
+
+  const renameHero = name => {
+    setHand(h => {
+      const hi = h && h.heroIdx != null ? h.heroIdx : 0;
+      if (!h || !h.players?.[hi]) return h;
+      const players = h.players.slice();
+      players[hi] = { ...players[hi], name };
+      return { ...h, players };
+    });
+    setError(null);
+    try {
+      if (name === heroName) localStorage.removeItem(HERO_NAME_KEY);
+      else localStorage.setItem(HERO_NAME_KEY, name);
+    } catch { /* storage unavailable: the name is this hand's only */ }
+  };
+  const heroSeat = hand ? (hand.heroIdx != null ? hand.heroIdx : 0) : 0;
+  const otherNames = hand && Array.isArray(hand.players) ? hand.players.filter((_, i) => i !== heroSeat).map(p => p?.name) : [];
 
   const startOver = () => {
     setPhase('describe'); setHand(null); setLog([]); setError(null); setReply(''); setBusy(null);
@@ -573,12 +641,18 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
 
           <div className="qa-summary" aria-label="What's known so far"
             style={{ height: `calc(var(--subrow) * ${3 + 2 * summary.length})` }}>
-            {summary.map(([label, value]) => (
+            {summary.map(([label, value, kind]) => (kind === 'name' ? (
+              <div className="qa-summary-row" key={label}>
+                <label className="qa-summary-label" htmlFor="qa-hero-name">{label}</label>
+                <NameField name={value} others={otherNames} onCommit={renameHero}
+                  onClash={n => setError(`Another player in this hand is called ${n}. Pick another name.`)} />
+              </div>
+            ) : (
               <div className="qa-summary-row" key={label}>
                 <span className="qa-summary-label">{label}</span>
                 <span className={'qa-summary-value' + (value ? '' : ' is-unknown')}>{value || '—'}</span>
               </div>
-            ))}
+            )))}
           </div>
 
           <div className="qa-active" ref={activeRef}>

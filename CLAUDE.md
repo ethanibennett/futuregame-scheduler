@@ -876,7 +876,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   the game pill does not say "Run twice". **A cash game's third stake is its straddle** (owner, 2026-11-20: "2/2/5 here
   clearly means a 5 straddle"; `stakesStraddle`): `blinds.straddleAmount` when it is not twice the big blind, in links as
   `!u@5`, priced by `getStraddles` / `betting.js straddles()` (each straddle after it doubles), the export and the
-  PokerStars import alike.
+  PokerStars import alike. **The hero's name is typed over in the summary** (owner, 2026-12-03: "Need to be able to easily
+  change the hero name in a typed/spoken hand"; `NameField` in QuickAddView.jsx, `quick-add-name.css`): its last row, Your
+  name, is an input (tap, it is selected, type, Enter; Escape puts it back; 20 characters; a name another seat has is
+  refused). The name is kept on the device (`localStorage.quickAddHeroName`, cleared when it is the account's own) and is
+  the next parse's `heroName` hint, so a hand that never names the hero gives them it.
 - **Hands said on the Apple Watch** (owner, 2026-11-19: "Apple Watch: dictation through quick add"; `lib/watch.js`,
   `npm run test:watch`): the Watch app (`ios/App/FuturegameWatch/`, a synced folder like the widget's; embedded in the
   iOS app only) pairs by a six-digit code typed into Settings › Apple Watch (`AppleWatchSection`), never a password:
