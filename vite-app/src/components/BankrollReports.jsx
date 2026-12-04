@@ -11,6 +11,7 @@ import { SkeletonBlocks } from './SkeletonBankroll.jsx';
 import './analytics.css';
 import './bankroll-reports.css';
 import WinRateCheck from './WinRateCheck.jsx';
+import AskBankroll from './AskBankroll.jsx';
 
 /**
  * The bankroll dashboard's Reports tab — BETA, app admins (the dashboard is admin-only and
@@ -179,6 +180,27 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
 
   const best = rep.rows.find((r) => r.best), worst = rep.rows.find((r) => r.worst);
   const t = stats.tournament, c = stats.cash;
+  // Ask your bankroll (bankroll catalogue 33): the question's filters applied, and its figure worked out here from the
+  // facts, never by the model. The answer stands while the filters are the ones it set.
+  const [asked, setAsked] = useState(null);
+  const onAnswer = useCallback((a) => {
+    const next = normaliseFilters({ ...a.filters, bankrolls: filters.bankrolls });
+    setFilters(next);
+    if (a.report && REPORTS.some((r) => r.key === a.report)) setReport(a.report);
+    setAsked({ question: a.question, metric: a.metric, note: a.note, key: JSON.stringify(next) });
+  }, [filters.bankrolls]);
+  const answer = (() => {
+    if (!asked || asked.key !== JSON.stringify(filters)) return null;
+    const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    switch (asked.metric) {
+      case 'hourly': case 'bbhr':
+        return c.hourly == null ? 'No cash sessions with hours match.' : `${signed(c.hourly)} an hour over ${c.hours.toFixed(1)} h (${n(c.n, 'session', 'sessions')}).`;
+      case 'roi': return t.roi == null ? 'No tournaments match.' : `ROI ${pct(t.roi)} on ${money(t.cost)} of buy-ins (${n(t.n, 'event', 'events')}).`;
+      case 'played': return `${stats.played} played: ${n(t.n, 'event', 'events')} and ${n(c.n, 'cash session', 'cash sessions')}.`;
+      case 'itm': return t.n ? `${n(t.cashes, 'cash', 'cashes')} in ${n(t.n, 'event', 'events')}.` : 'No tournaments match.';
+      default: return `${signed(stats.net)} net over ${stats.played} played.`;
+    }
+  })();
   // bb/hr tiles beside Cash per hour: one per unit that qualifies (bb, and BB for limit), else one dash tile.
   const bbFigs = bbFigures(c.bbhr);
   const bbTiles = (bbFigs.length ? bbFigs : [null]).map((f) => (
@@ -190,6 +212,12 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
   return (
     <section className="bd-section br-reports" aria-labelledby="br-title">
       <h3 className="an-cell an-sec" id="br-title">Reports</h3>
+      {facts.length > 0 && <AskBankroll facts={facts} today={today} call={bk.call} onAnswer={onAnswer} />}
+      {answer && (
+        <p className="an-p ask-bk-answer" aria-live="polite">
+          <strong>{answer}</strong>{asked.note ? ` ${asked.note}` : ''} The filters below are what it read; change any of them.
+        </p>
+      )}
       <div className="br-bar">
         <button type="button" className="bk-btn bk-w8" aria-haspopup="dialog" onClick={() => setSheet(true)}>
           <span>{active ? `Filters · ${active}` : 'Filters'}</span>

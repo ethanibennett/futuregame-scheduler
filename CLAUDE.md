@@ -683,7 +683,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   bootstrap over sessions or entries, seeded, as Analytics' ROI interval) with "takes in break-even" said plainly, then
   a downswing simulator from the player's own results: 2,000 futures of the next 50 / 100 / 250 / 500 sessions or
   events, the deepest fall in half, 1 in 10 and 1 in 20 of them, and the share ending below the start. Under 10 results
-  it says too few to tell. `win-rate.test.mjs` in `npm test`; guard view `bankroll-win-rate`. The
+  it says too few to tell. `win-rate.test.mjs` in `npm test`; guard view `bankroll-win-rate`.
+  **Ask your bankroll** (same picks, 33; `lib/bankroll-ask.js`, `components/AskBankroll.jsx`): Reports' Ask row takes a
+  question ("hourly at Parx 2/5 on weekends this year", typed or dictated by the keyboard). `POST /api/bankrolls/ask`
+  sends the model the question and the player's own filter lists (rooms, games, stakes, weekdays, years, the reports;
+  never a result or balance), and it answers only through a strict `set_filters` tool, every value held to those lists;
+  Reports applies the filters and report and states the figure from its own `summaryStats` (net, hourly, ROI, played,
+  cashes), which stands until a filter is changed. 30 an hour a player; a 503 without `ANTHROPIC_API_KEY` (model
+  `BANKROLL_ASK_MODEL`, else quick add's). `npm run test:bankroll-ask` (ports 5170-5179; the route on a stand-in model).
+  The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

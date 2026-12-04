@@ -1,0 +1,15 @@
+/* Ask your bankroll (AskBankroll.jsx; bankroll catalogue 33): a 26g x 5r field and the 8g Ask, 1g apart (35g), over
+   Reports' filter bar; the answer under it is Reports' own paragraph. */
+.ask-bk { display: grid; grid-template-columns: calc(var(--gu) * 26) calc(var(--gu) * 8); column-gap: var(--gu); margin-bottom: var(--subrow); }
+.ask-bk-input {
+  -webkit-appearance: none; appearance: none;
+  box-sizing: border-box; width: 100%; height: calc(var(--subrow) * 5); margin: 0;
+  padding: 0 var(--gu); border: 0; border-radius: var(--radius-sm);
+  background: var(--surface); box-shadow: inset 0 0 0 var(--bw-hair) var(--border);
+  color: var(--text); font-family: var(--font-condensed); font-size: var(--fs-sm);
+}
+.ask-bk-input::placeholder { color: var(--text-muted); }
+.ask-bk-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.ask-bk .bk-btn { height: calc(var(--subrow) * 5); }
+.ask-bk-err { grid-column: 1 / -1; }
+.ask-bk-answer { margin-bottom: var(--subrow); }

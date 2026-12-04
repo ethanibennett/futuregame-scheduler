@@ -42,7 +42,7 @@ App Store review build.
 | 30 | Mental game notes | Shipped 2026-12-04 (focus, tilt and sleep on a session's page and a result's card; Reports by each. Custom scales not built) |
 | 31 | The Apple Watch at the table | To do (Mac build) |
 | 32 | Home-screen widgets | To do (Mac build) |
-| 33 | Ask your bankroll | To do |
+| 33 | Ask your bankroll | Shipped 2026-12-04 (Reports' Ask: the model picks filters from the player's own lists, the app states the figure. Not yet tried against the live model: no key on this box) |
 | 34 | The weekly review | Shipped 2026-12-04 (a Monday push to everyone who played last week: result, hours, best and worst, goals; opens the Overview) |
 | 35 | Benchmarks | To do |
 | 36 | Bulk edit on the desktop | To do |
