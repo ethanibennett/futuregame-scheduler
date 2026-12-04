@@ -30,7 +30,7 @@ App Store review build.
 | 18 | Packages shared to your groups | To do |
 | 19 | Logging with no signal | Shipped 2026-12-04 (starting a session still needs signal) |
 | 20 | Exchange rates by date | Shipped 2026-12-04 |
-| 21 | Recently deleted | To do |
+| 21 | Recently deleted | Shipped 2026-12-04 (Bankroll > Import) |
 | 22 | Edit history | To do |
 | 23 | Every screen agrees to the cent | To do |
 | 24 | Time zones and midnight | To do |

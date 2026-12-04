@@ -2184,6 +2184,12 @@ function App() {
   tokenRef.current = token;
   const waitingWrites = useWaitingWrites();
   useEffect(() => { startWriteQueue(() => tokenRef.current); }, []);
+  // A record put back from Recently deleted (components/RecentlyDeleted.jsx): everything it touches is read again.
+  useEffect(() => {
+    const again = () => { if (!tokenRef.current) return; fetchTracking(); refreshLiveSession(tokenRef.current); if (bk && bk.refresh) bk.refresh(); };
+    window.addEventListener('fg:records-changed', again);
+    return () => window.removeEventListener('fg:records-changed', again);
+  }, [bk.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onFlushed(({ sent, refused }) => {
     const t = tokenRef.current;
     if (!t) return;

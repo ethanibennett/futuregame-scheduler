@@ -6893,6 +6893,11 @@ const requireBankroll = requireRegistered;
 // it covers: results, live updates, cash sessions, expenses and income.
 app.use(['/api/tracking', '/api/live-update', '/api/cash-sessions', '/api/bankrolls/transactions'],
   require('./lib/client-ref').middleware({ getDb: () => db, saveDatabase, authenticateToken }));
+// Recently deleted (docs/catalogues/bankroll-standard 21; lib/trash.js): results, cash sessions, expenses and moves are
+// kept 30 days after a delete and can be put back; a restored result's or session's backer shares follow it again.
+const trash = require('./lib/trash');
+trash.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireRegistered,
+  onRestored: (table, ids) => { if (table === 'tracking_entries' || table === 'cash_sessions') followShares(table, ids); } });
 // Who may file a result under a bankroll: whoever may hold one (lib/bankrolls.js resolveEntryBankroll).
 const isBankrollReq = (req) => !!req.user && !req.user.isGuest;
 bankrolls.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES });
@@ -7035,6 +7040,11 @@ app.put('/api/tracking/:entryId', authenticateToken, requireRegistered, async (r
 app.delete('/api/tracking/:entryId', authenticateToken, requireRegistered, async (req, res) => {
   try {
     const { entryId } = req.params;
+    // Kept 30 days in Recently deleted (lib/trash.js), named by its event.
+    const ev = db.exec('SELECT t.event_name, t.date FROM tracking_entries te JOIN tournaments t ON t.id = te.tournament_id WHERE te.id = ? AND te.user_id = ?', [entryId, req.user.id]);
+    const evRow = ev.length && ev[0].values.length ? ev[0].values[0] : null;
+    trash.keep(db, req.user.id, 'result', evRow ? `${evRow[0] || 'Result'} · ${evRow[1] || ''}`.replace(/ · $/, '') : 'Result',
+      [{ table: 'tracking_entries', where: 'id = ? AND user_id = ?', params: [entryId, req.user.id] }]);
     db.run('DELETE FROM tracking_entries WHERE id = ? AND user_id = ?', [entryId, req.user.id]);
     // Only when a row of the caller's went: its notified shares are voided (nobody is told).
     if (db.getRowsModified() > 0) followShares('tracking_entries', [entryId]);
@@ -7101,6 +7111,9 @@ app.delete('/api/tracking', authenticateToken, requireRegistered, async (req, re
       goneStmt.bind([req.user.id, ...bk.params]);
       while (goneStmt.step()) gone.push(goneStmt.getAsObject().id);
       goneStmt.free();
+      // The whole reset is one item in Recently deleted (lib/trash.js): put back together, or not at all.
+      trash.keep(db, req.user.id, 'results', `${count} result${count === 1 ? '' : 's'} (${all ? 'every bankroll' : scope === bankrolls.MAIN ? 'Main' : 'one bankroll'})`,
+        [{ table: 'tracking_entries', where: `user_id = ? AND id IN (${visibleRows})`, params: [req.user.id, req.user.id, ...bk.params] }]);
       db.run(`DELETE FROM tracking_entries WHERE user_id = ? AND id IN (${visibleRows})`, [req.user.id, req.user.id, ...bk.params]);
       followShares('tracking_entries', gone);
       await saveDatabase();

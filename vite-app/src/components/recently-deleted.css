@@ -1,0 +1,22 @@
+/* Recently deleted (RecentlyDeleted.jsx; docs/catalogues/bankroll-standard 21). One row an item: what it was over its
+   kind and the days left, then Put back (8g) and Delete (6g), or Delete for good (10g) and Keep (6g), 1g apart, 5r
+   tall like every bankroll button; a hairline between rows. */
+.rd-list { list-style: none; margin: calc(var(--subrow) * 2) 0 0; padding: 0; }
+.rd-row {
+  display: flex; align-items: center; gap: var(--gu);
+  min-height: calc(var(--subrow) * 7); padding-block: var(--subrow);
+  box-shadow: inset 0 calc(var(--bw-hair) * -1) 0 var(--border);
+}
+.rd-what { flex: 1 1 auto; min-width: 0; display: grid; }
+.rd-label {
+  font-family: var(--font-condensed); font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--text);
+  line-height: calc(var(--subrow) * 3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  /* Room for descenders inside the clip, given back below (the clipping guard's rule). */
+  padding-bottom: calc(var(--subrow) * 0.5); margin-bottom: calc(var(--subrow) * -0.5);
+}
+.rd-meta { font-family: var(--font-condensed); font-size: var(--fs-xs); color: var(--text-muted); line-height: calc(var(--subrow) * 2); }
+.rd-actions { flex: 0 0 auto; display: flex; gap: var(--gu); }
+.rd-actions .rd-btn { width: calc(var(--gu) * 6); }
+.rd-actions .rd-btn.bk-btn--brand { width: var(--col); }
+.rd-actions .rd-btn.bk-btn--danger { width: calc(var(--gu) * 10); }
+.rd-empty { color: var(--text-muted); }

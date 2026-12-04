@@ -570,7 +570,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   entry into its bankroll at the entry's day and shows the books at today's rate (what the balance is worth now).
   The app gets the player's own days from `GET /api/exchange-rates/history` (`loadRates`); a preparer's tax link carries
   them as `fx`. The CSV import keeps a row's own currency (the Personal event's `currency`) instead of converting at the
-  import's day. Tests: `npm run test:fx-history`, `fx.test.mjs` in `npm test`. The
+  import's day. Tests: `npm run test:fx-history`, `fx.test.mjs` in `npm test`.
+  **Recently deleted** (same picks, 21; `lib/trash.js`, `components/RecentlyDeleted.jsx` in Bankroll > Import): a
+  deleted result, a reset's results (one item), a cash session with its stack updates, an expense or income, a
+  deposit, withdrawal or both sides of a transfer are copied into `trash` just before the DELETE (`trash.keep` in each
+  route) and kept 30 days; Put back re-inserts every row with its own id (refused whole if an id is taken) and
+  follows a result's or session's backer shares again; the app re-reads on `fg:records-changed`. Any new delete of a
+  money record should call `trash.keep` first. `npm run test:trash` (ports 5030-5039). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
