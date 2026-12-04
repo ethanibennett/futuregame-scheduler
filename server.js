@@ -187,9 +187,10 @@ if (process.env.SMTP_HOST) {
 }
 
 /** One email (Features 42: an address change). Logged instead where SMTP is not set up. */
-async function sendMail(toEmail, subject, html, devLine) {
+// attachments: nodemailer's [{ filename, content }] (the monthly bankroll copy, lib/monthly-export.js).
+async function sendMail(toEmail, subject, html, devLine, attachments) {
   if (mailTransporter) {
-    await mailTransporter.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to: toEmail, subject, html });
+    await mailTransporter.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to: toEmail, subject, html, ...(attachments ? { attachments } : {}) });
   } else {
     console.log(`[DEV] mail to ${toEmail}: ${subject}${devLine ? ' ' + devLine : ''}`);
   }
@@ -6900,6 +6901,9 @@ const trash = require('./lib/trash');
 // expense, field by field, readable on its page.
 const editHistory = require('./lib/edit-history');
 editHistory.mountRoutes(app, { getDb: () => db, authenticateToken, requireRegistered });
+// The monthly bankroll copy by email, for a player who turns it on (docs/catalogues/bankroll-standard 25).
+const monthlyExport = require('./lib/monthly-export');
+monthlyExport.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireRegistered });
 trash.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireRegistered,
   onRestored: (table, ids) => { if (table === 'tracking_entries' || table === 'cash_sessions') followShares(table, ids); } });
 // Who may file a result under a bankroll: whoever may hold one (lib/bankrolls.js resolveEntryBankroll).
@@ -15180,6 +15184,20 @@ initDatabase().then(() => {
       const fxOn = process.env.FX_HISTORY ? process.env.FX_HISTORY === '1' : !!process.env.RENDER;
       console.log(`[fx] rate history is ${fxOn ? 'ON' : 'OFF'} (${process.env.FX_HISTORY ? 'FX_HISTORY' : process.env.RENDER ? 'RENDER is set' : 'not production'}); ${fxHistory.daysHeld()} days held`);
       if (fxOn) fxHistory.schedule(() => db, { currencies: SUPPORTED_CURRENCIES, saveDatabase });
+    }
+    // The monthly bankroll copy (lib/monthly-export.js): the 1st of each month, 10:00 ET, to players who turned it on.
+    {
+      const gate = monthlyExport.decision();
+      console.log(`[export] monthly copy is ${gate.on ? 'ON' : 'OFF'} (${gate.why})`);
+      if (gate.on) {
+        try {
+          cron.schedule('0 10 1 * *', () => {
+            monthlyExport.sendDue({ getDb: () => db, saveDatabase, sendMail, zip: require('./lib/zip').zip })
+              .then((n) => { if (n) console.log(`[export] monthly copy sent to ${n} player${n === 1 ? '' : 's'}`); })
+              .catch((e) => console.error('[export] monthly copy:', e.message));
+          }, { timezone: CONSOLE_TZ });
+        } catch (err) { console.error('[export] monthly copy cron:', err.message); }
+      }
     }
     // Weekly backer email digest — Sunday 18:00 ET.
     try {

@@ -81,6 +81,7 @@
     "test:edit-history": "node test/edit-history.test.js",
     "test:session-zone": "node test/session-zone.test.js",
     "test:money-agree": "node test/money-agree.test.js",
+    "test:monthly-export": "node test/monthly-export.test.js",
     "test:onboarding": "node test/onboarding.test.js && cd vite-app && node --test src/utils/__tests__/onboarding.test.mjs src/utils/__tests__/live-only-defaults.test.mjs",
     "test:backer-page": "node test/backer-page.test.js && node test/backer-notes.test.js && cd vite-app && node --test src/utils/__tests__/backer-page.test.mjs src/utils/__tests__/theme.test.mjs src/utils/__tests__/bb-hr.test.mjs",
     "test:standing": "node --test test/standing.test.js test/classify.test.js",

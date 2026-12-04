@@ -20,3 +20,6 @@
 .rd-actions .rd-btn.bk-btn--brand { width: var(--col); }
 .rd-actions .rd-btn.bk-btn--danger { width: calc(var(--gu) * 10); }
 .rd-empty { color: var(--text-muted); }
+/* The monthly copy's switch (MonthlyCopy.jsx; bankroll catalogue 25): the 8g button, then what it does beside it. */
+.mc-row { align-items: center; }
+.mc-note { margin: 0; flex: 1 1 auto; min-width: 0; color: var(--text-muted); }

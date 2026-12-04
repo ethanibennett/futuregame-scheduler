@@ -597,7 +597,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   20 cash sessions and 10 expenses in USD, EUR and GBP with each day's rates seeded, and holds the Overview's ledger,
   Reports, Analytics and the cash stats to the same figure per item, to the cent, and to the same totals. Its first
   run found Reports, a backer's share (`lib/staking/notify.js`) and the owner API taking a result's currency from its
-  venue alone: a result's currency is `nativeCurrency(venue, t.currency)` everywhere, the event's own first. The
+  venue alone: a result's currency is `nativeCurrency(venue, t.currency)` everywhere, the event's own first.
+  **The monthly copy** (same picks, 25; `lib/monthly-export.js`, `components/MonthlyCopy.jsx` in Bankroll > Import): a
+  player who turns it on (off by default) gets their bankroll records (results with their events, cash sessions,
+  expenses and income, bankrolls, moves, trips) as a zip of CSVs on the 1st of each month, 10:00 ET; never the whole
+  account's file, whose backer page links are sign-ins. `sendMail` takes attachments. On where RENDER is set
+  (`MONTHLY_EXPORT=1|0`; boot logs `[export] monthly copy is ON|OFF`); once a month a player. `npm run
+  test:monthly-export` (ports 5090-5099). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

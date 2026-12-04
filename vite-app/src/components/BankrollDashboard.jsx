@@ -18,6 +18,7 @@ import BankrollLocations from './BankrollLocations.jsx';
 import BankrollBackers from './BankrollBackers.jsx';
 import TabStrip from './BankrollTabStrip.jsx';
 import RecentlyDeleted from './RecentlyDeleted.jsx';
+import MonthlyCopy from './MonthlyCopy.jsx';
 import './analytics.css';
 import './bankroll-dashboard.css';
 
@@ -403,6 +404,7 @@ export default function BankrollDashboard({ bk, onClose = () => {}, initialTab =
                   <button type="button" className="bk-btn bk-btn--brand bk-w8" disabled={!entries.length} onClick={exportCsv}><span>Export CSV</span></button>
                   <button type="button" className="bk-btn bk-w8" onClick={() => setImporting(true)}><span>Import CSV</span></button>
                 </div>
+                {bk.token && <MonthlyCopy token={bk.token} />}
               </section>}
               {/* What was deleted in the last 30 days, to put back (docs/catalogues/bankroll-standard 21). */}
               {tab === 'data' && bk.token && <RecentlyDeleted token={bk.token} onChanged={() => { setVersion((v) => v + 1); bk.refresh(); }} />}

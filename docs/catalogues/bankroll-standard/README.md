@@ -34,7 +34,7 @@ App Store review build.
 | 22 | Edit history | Shipped 2026-12-04 (a result's card, a session's page; expenses recorded, read by the route) |
 | 23 | Every screen agrees to the cent | Shipped 2026-12-04 (`test:money-agree`; it found Reports, backer shares and the owner API reading a result's currency from its venue alone) |
 | 24 | Time zones and midnight | Shipped 2026-12-04 (a session keeps its zone; midnight and clock changes were already right) |
-| 25 | Your data, always yours | To do |
+| 25 | Your data, always yours | Shipped 2026-12-04: the monthly copy (opt-in, bankroll records only: no backer links in email). Left Pocket's and Poker Analytics' CSVs go through the column reader; named presets wait for their published columns |
 | 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |
 | 27 | Is my win rate real? | To do |
 | 28 | A calendar heat map | To do |
