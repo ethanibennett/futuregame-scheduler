@@ -17967,7 +17967,14 @@
       display: flex; align-items: center; gap: var(--gu); height: calc(var(--subrow) * 3); min-width: 0;
       color: var(--warn); font-family: var(--font-condensed); font-size: var(--fs-xs);
     }
-    .cal-overlap-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: calc(var(--gu) * 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-overlap-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: calc(var(--gu) * 0.5); white-space: nowrap; }
+    /* The words truncate with an ellipsis in their own box: a flex container clips its text with none, which cut
+       "Starts while Flight B (11:00 AM) runs" mid-letter beside the plan's pill (2026-12-04, the App Store shots).
+       Painted room for the descenders from padding cancelled by an equal negative margin. */
+    .cal-overlap-words {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis;
+      padding-block: calc(var(--subrow) * 0.5); margin-block: calc(var(--subrow) * -0.5);
+    }
     .cal-overlap-text svg, .overlap-summary svg { width: calc(var(--subrow) * 1.5); height: calc(var(--subrow) * 1.5); flex: 0 0 auto; }
     .cal-overlap-plan {
       flex: 0 0 auto; height: calc(var(--subrow) * 3); box-sizing: border-box; padding: 0 var(--gu); cursor: pointer;

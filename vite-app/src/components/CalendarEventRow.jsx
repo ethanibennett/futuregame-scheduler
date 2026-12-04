@@ -154,7 +154,7 @@ function OverlapLine({ overlap, id, onSetCondition }) {
   const planLabel = stage && stage.length <= 9 ? `Only if I bust ${stage}` : 'Only if I bust it';
   return (
     <div className="cal-overlap">
-      <span className="cal-overlap-text"><Icon.warn /> Starts while {short} ({p.time}) runs</span>
+      <span className="cal-overlap-text"><Icon.warn /><span className="cal-overlap-words">Starts while {short} ({p.time}) runs</span></span>
       {onSetCondition && (
         <button type="button" className="cal-overlap-plan snap-g"
           onClick={(e) => { e.stopPropagation(); onSetCondition(id, [{ type: 'IF_BUST', dependsOnId: p.id }], true); }}>
