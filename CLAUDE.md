@@ -1042,6 +1042,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     the same night lost the top of the band at about 180): with the button row it is `tight` (a band of 18, the cash
     card's "Since" beside its name, a tournament's name on one line and its late reg and note on one line, 6-8 gaps,
     28-point buttons); the budget is in the comment over `LockScreenCard`.
+    **An ended activity goes at once** (owner, 2026-12-04: "Live activity isn't closing when a live cash session is
+    ended"): the plugin's `end` is `.immediate` (`.default` kept it on the lock screen up to four hours, its clock still
+    counting); `syncLiveActivity` ends one after a relaunch too (`running` is unknown until this launch starts or ends
+    one) and runs its calls in order; a lock-screen Pause or Rebuy on a session ended elsewhere (a 409 with no session)
+    ends its card (`IslandActions.endCash`).
     **Its pictures** (owner, 2026-11-30): the build check photographs the activity as iOS draws it, in the simulator
     (`scripts/island-shots.sh`, artifact `island-shots`, not a gate): the Debug app starts a made-up one at launch
     (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact

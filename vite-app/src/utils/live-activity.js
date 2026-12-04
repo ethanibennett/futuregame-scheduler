@@ -30,7 +30,12 @@ import { liveElapsed } from './cash-sessions.js';
 const NATIVE_API = 'https://futurega.me/api';
 
 let lastKey = null;
-let running = false;
+// Whether an activity is up: null until this launch has started or ended one, since an activity outlives the web view
+// (a relaunch, iOS reclaiming the app in the background), and a session ended after that must still end it (2026-12-04).
+let running = null;
+// One call at a time, in the order asked: an end asked while a start was still on its way read `running` before the
+// start set it, and left the new activity up.
+let queue = Promise.resolve();
 
 function plugin() {
   try {
@@ -109,12 +114,17 @@ export function cashPlay(session, stacks, opts = {}) {
  * startedAt (ms), inPlay, stackText, stackLabel, result, note, paused, elapsed, sessionId, rebuyAmount, currency), or
  * null. opts.token: the account's, for the buttons (handed to the native side when the activity starts).
  */
-export async function syncLiveActivity(play, opts = {}) {
+export function syncLiveActivity(play, opts = {}) {
   const p = plugin();
-  if (!p) return;
+  if (!p) return Promise.resolve();
+  queue = queue.then(() => sync(p, play, opts), () => sync(p, play, opts));
+  return queue;
+}
+
+async function sync(p, play, opts) {
   try {
     if (!play) {
-      if (running) { running = false; lastKey = null; await p.end(); }
+      if (running !== false) { running = false; lastKey = null; await p.end(); }
       return;
     }
     const key = [play.id, play.level, play.blinds, play.stack, play.levelEndsAt ? Math.round(play.levelEndsAt / 60000) : 0,

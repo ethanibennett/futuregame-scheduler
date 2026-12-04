@@ -620,15 +620,24 @@ enum IslandActions {
         }
     }
 
+    /// A session that ended elsewhere (2026-12-04): the server answers a tap on it with a 409 that carries no session
+    /// (every other 409 carries one), and its card goes from the lock screen.
+    private static func endCash(_ id: Int) async {
+        await each { a in
+            guard a.attributes.sessionId == id else { return }
+            await a.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
     static func setPaused(sessionId: Int, paused: Bool) async {
-        guard let r = await post("/cash-sessions/\(sessionId)/\(paused ? "pause" : "resume")", [:]),
-              let session = r["session"] as? [String: Any] else { return }
+        guard let r = await post("/cash-sessions/\(sessionId)/\(paused ? "pause" : "resume")", [:]) else { return }
+        guard let session = r["session"] as? [String: Any] else { return await endCash(sessionId) }
         await redrawCash(session)
     }
 
     static func rebuy(sessionId: Int, amount: Int) async {
-        guard amount > 0, let r = await post("/cash-sessions/\(sessionId)/rebuy", ["amount": amount]),
-              let session = r["session"] as? [String: Any] else { return }
+        guard amount > 0, let r = await post("/cash-sessions/\(sessionId)/rebuy", ["amount": amount]) else { return }
+        guard let session = r["session"] as? [String: Any] else { return await endCash(sessionId) }
         await redrawCash(session)
     }
 
@@ -926,8 +935,11 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func end(_ call: CAPPluginCall) {
         #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
         if #available(iOS 16.2, *) {
+            // .immediate (owner, 2026-12-04: "Live activity isn't closing when a live cash session is ended"): .default
+            // keeps an ended activity on the lock screen for up to four hours, its last content standing, the session's
+            // clock still counting.
             Task {
-                for a in Activity<PlayingAttributes>.activities { await a.end(nil, dismissalPolicy: .default) }
+                for a in Activity<PlayingAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
                 call.resolve()
             }
             return
