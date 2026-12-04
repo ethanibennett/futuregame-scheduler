@@ -11997,6 +11997,7 @@ features.init({
   jwtSecret: JWT_SECRET, broadcastToGroup: (gid, ev, payload) => broadcastToGroup(gid, ev, payload),
   taxEntriesFor: (uid) => taxEntriesFor(uid),
   followShares: (table, ids) => followShares(table, ids),
+  fetchExchangeRates: () => fetchExchangeRates(),   // benchmarks (lib/benchmarks.js): every player's figure in dollars
   // The cash watcher's board as the owner reads it (Features 14: the alerts' snapshot), or, given a player's near=,
   // the rooms around that player (lib/cash-locations.js).
   fetchCashCurrent: async (near) => {

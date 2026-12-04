@@ -12,6 +12,7 @@ import './analytics.css';
 import './bankroll-reports.css';
 import WinRateCheck from './WinRateCheck.jsx';
 import AskBankroll from './AskBankroll.jsx';
+import Benchmarks from './Benchmarks.jsx';
 
 /**
  * The bankroll dashboard's Reports tab — BETA, app admins (the dashboard is admin-only and
@@ -286,6 +287,8 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
           )}
           {/* Is my win rate real? (bankroll catalogue 27): the likely range, and a downswing simulator, for these filters. */}
           {shown.length > 0 && <WinRateCheck facts={shown} signed={signed} money={money} />}
+          {/* How you compare (bankroll catalogue 35): opt-in, other players' quartiles only, not filtered. */}
+          {facts.length > 0 && bk.token && <Benchmarks token={bk.token} />}
         </>
       )}
 

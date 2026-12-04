@@ -1,0 +1,10 @@
+/* How you compare (Benchmarks.jsx; bankroll catalogue 35): each level a 4r head (the level 25g | its players 10g), a
+   2r bar on 35g (the middle half a quiet band, the median a tick, the player a brand dot), then a 2r line. */
+.bm-list { list-style: none; margin: 0; padding: 0; }
+.bm-level { margin-top: calc(var(--subrow) * 2); }
+.bm-head { display: grid; grid-template-columns: calc(var(--gu) * 25) calc(var(--gu) * 10); }
+.bm-bar { position: relative; height: calc(var(--subrow) * 2); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.bm-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text-muted) 28%, transparent); border-radius: var(--radius-sm); }
+.bm-mid { position: absolute; top: 0; bottom: 0; width: var(--bw-2); margin-left: calc(var(--bw-2) / -2); background: var(--text-muted); }
+.bm-you { position: absolute; top: 50%; width: var(--gu); height: var(--gu); margin: calc(var(--gu) / -2) 0 0 calc(var(--gu) / -2); border-radius: var(--radius-circle); background: var(--brand); }
+.an-cell.an-note.bm-n { margin-top: var(--subrow); }   /* its baseline on the level name's line (an-td: line 3 of 4) */

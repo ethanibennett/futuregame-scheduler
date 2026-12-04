@@ -44,7 +44,7 @@ App Store review build.
 | 32 | Home-screen widgets | To do (Mac build) |
 | 33 | Ask your bankroll | Shipped 2026-12-04 (Reports' Ask: the model picks filters from the player's own lists, the app states the figure. Not yet tried against the live model: no key on this box) |
 | 34 | The weekly review | Shipped 2026-12-04 (a Monday push to everyone who played last week: result, hours, best and worst, goals; opens the Overview) |
-| 35 | Benchmarks | To do |
+| 35 | Benchmarks | Shipped 2026-12-04 (Reports' How you compare: opt-in both ways, a level shown only where 20 or more count, as quartiles and your place) |
 | 36 | Bulk edit on the desktop | Shipped 2026-12-04 in part: Bankroll > All's Lines, Select (shift for a run), Move to a bankroll, Tag (cash), Delete. Editing a line in place is not built |
 | 37 | The season card | Shipped 2026-12-04 (the calendar's Year: Share <year>; Hide money gives days, events, cashes and hours only) |
 | 38 | Android | To do (needs the owner's Google Play account) |
