@@ -15210,6 +15210,17 @@ initDatabase().then(() => {
           .catch((e) => console.error('[results] morning asks:', e.message));
       }, { timezone: CONSOLE_TZ });
     } catch (err) { console.error('[results] cron:', err.message); }
+    // The weekly review (lib/weekly-review.js; bankroll catalogue 34): Monday 09:00 ET, last week's result, its best
+    // and worst and the player's goals, to every player who played last week. Gated as every player push is.
+    try {
+      cron.schedule('0 9 * * 1', async () => {
+        try {
+          const { rates } = await fetchExchangeRates();
+          const n = await require('./lib/weekly-review').run(db, features.push, { rates });
+          if (n) console.log(`[weekly] sent ${n} review${n === 1 ? '' : 's'}`);
+        } catch (e) { console.error('[weekly] reviews:', e.message); }
+      }, { timezone: CONSOLE_TZ });
+    } catch (err) { console.error('[weekly] cron:', err.message); }
     // The monthly bankroll copy (lib/monthly-export.js): the 1st of each month, 10:00 ET, to players who turned it on.
     {
       const gate = monthlyExport.decision();

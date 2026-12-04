@@ -48,7 +48,7 @@ const OnboardingWizard = lazy(() => import('./components/OnboardingWizard.jsx'))
 import { noteReviewMoment } from './utils/review-prompt.js';
 import { noteInstallMoment, sendAppleAdsToken } from './utils/attribution.js';
 import { send as sendOrKeep, startWriteQueue, onFlushed, useWaitingWrites } from './utils/write-queue.js';
-import { refreshLiveSession } from './hooks/useLiveCashSession.js';
+import { refreshLiveSession, setResultsKind } from './hooks/useLiveCashSession.js';
 import { clockNow } from './utils/live-clocks.js';
 import { captureLanding } from './utils/live-page.js';
 import DesktopRail from './components/DesktopRail.jsx';
@@ -149,7 +149,8 @@ const DEVICE_HINT = (() => {
 const FIND_MATCH = window.location.search.match(/[?&]find=([^&]*)/);
 const FIND_PARAM = FIND_MATCH ? decodeURIComponent(FIND_MATCH[1].replace(/\+/g, ' ')) : null;
 // /?view=calendar — a notification that concerns many events (feed sync) opens the calendar
-// without a search; /?view=cash, a cash game alert, opens Cash. Anything else falls through to the default view.
+// without a search; /?view=cash, a cash game alert, opens Cash; /?view=bankroll, the weekly review, the Bankroll's
+// Overview. Anything else falls through to the default view.
 const VIEW_MATCH = window.location.search.match(/[?&]view=([a-z]+)/);
 const VIEW_PARAM = VIEW_MATCH ? VIEW_MATCH[1] : null;
 // /?log=<event id> — the morning-after push (lib/result-prompts.js; bankroll catalogue 10) opens the result form for
@@ -1966,6 +1967,8 @@ function App() {
     else if (VIEW_PARAM === 'calendar') setCurrentView('calendar');
     // A cash game alert's push (lib/cash-alerts.js, '/?view=cash'): every account's since 2026-11-24.
     else if (VIEW_PARAM === 'cash') setCurrentView('cash');
+    // The weekly review's push (lib/weekly-review.js, '/?view=bankroll'): the Bankroll's Overview.
+    else if (VIEW_PARAM === 'bankroll') { setResultsKind('balance'); setCurrentView('tracking'); }
     else return;
     if (window.history.replaceState) window.history.replaceState(null, '', window.location.pathname);
   }, [token, applyFindLink, setCurrentView]); // eslint-disable-line react-hooks/exhaustive-deps

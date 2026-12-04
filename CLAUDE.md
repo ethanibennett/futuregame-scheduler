@@ -649,7 +649,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   **The season card** (same picks, 37; `seasonCard` in utils/session-card.js, drawn by `drawSessionCard`): the Year
   view's **Share <year>** makes the year one 1080 x 1350 image in the session card's look: the year's games (as the
   calendar counts them, expenses aside), ROI and cash hourly, events, cash sessions, the best day, the running total.
-  With Hide money on: the days played, events, cashes and cash hours, no swing. `session-card.test.mjs`. The
+  With Hide money on: the days played, events, cashes and cash hours, no swing. `session-card.test.mjs`.
+  **The weekly review** (same picks, 34; `lib/weekly-review.js`): Monday 09:00 ET, every player with a tournament result
+  or a cash session dated last week (Monday to Sunday) gets one push, kind `weekly` (on by default, its own row in
+  Settings > Notifications; ref `week:<monday>`): "Last week: +$1,100", then events, cash sessions and hours, the best
+  and the worst, and up to two of their all-bankroll goals to the end of the week ("December profit goal: $1,100 of
+  $2,000."), every figure the ledger's in the Main bankroll's currency. A tap opens the Overview (`/?view=bankroll`).
+  Nobody who played nothing hears anything. `npm run test:weekly-review` (ports 5140-5149). The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
