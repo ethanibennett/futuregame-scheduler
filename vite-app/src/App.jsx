@@ -401,6 +401,8 @@ function App() {
 
   // Hands tab tool: hand replayer or CFR solver trainer
   const [handsTool, setHandsTool] = useState('replayer');
+  // A saved hand asked for from elsewhere (a session's hands, components/LinkedHands.jsx; bankroll catalogue 16).
+  const [openHandId, setOpenHandId] = useState(null);
   // Hands > Study: which tool is open (null is its list), and a request to open the drill on the replayer.
   const [studyTool, setStudyTool] = useState(null);
   const [drillAsk, setDrillAsk] = useState(false);
@@ -2208,6 +2210,12 @@ function App() {
   tokenRef.current = token;
   const waitingWrites = useWaitingWrites();
   useEffect(() => { startWriteQueue(() => tokenRef.current); }, []);
+  // A saved hand opened from a session's page or a result's card: Hands, on the replayer, with that hand.
+  useEffect(() => {
+    const open = (e) => { const id = e && e.detail && Number(e.detail.id); if (!id) return; setHandsTool('replayer'); setOpenHandId(id); setCurrentView('hands'); };
+    window.addEventListener('fg:open-hand', open);
+    return () => window.removeEventListener('fg:open-hand', open);
+  }, [setCurrentView]);
   // A record put back from Recently deleted (components/RecentlyDeleted.jsx): everything it touches is read again.
   useEffect(() => {
     const again = () => { if (!tokenRef.current) return; fetchTracking(); refreshLiveSession(tokenRef.current); if (bk && bk.refresh) bk.refresh(); };
@@ -2774,7 +2782,7 @@ function App() {
                             onPlayHand={() => { setDrillAsk(true); setDrillFromStudy(true); setHandsTool('replayer'); }}
                             pendingSolverSpot={pendingSolverSpot} onConsumeSolverSpot={() => setPendingSolverSpot(null)}
                             pendingDrawSpot={pendingDrawSpot} onConsumeDrawSpot={() => setPendingDrawSpot(null)} /></Suspense>
-                        : <Suspense fallback={<LazyFallback />}><HandReplayerView token={token} heroName={realName || username || 'Hero'} cardSplay={cardSplay} initialHand={sharedHandData} onClearInitialHand={() => setSharedHandData(null)} onSolveSpot={isAdmin ? (spot => { setPendingSolverSpot(spot); setStudyTool('solve'); setHandsTool('study'); }) : undefined} onStudyDraw={isAdmin ? (spot => { setPendingDrawSpot(spot); setStudyTool('draw'); setHandsTool('study'); }) : undefined} quickAdd={isAdmin} drillEnabled={isAdmin} drillAsk={drillAsk} onDrillAsked={() => setDrillAsk(false)} newHandAsk={newHandAsk} onNewHandAsked={() => setNewHandAsk(0)} onDrillBack={drillFromStudy ? (() => { setDrillFromStudy(false); setHandsTool('study'); }) : null} schedule={mySchedule} updates={myActiveUpdates} sidePane={isDesktop ? dkSideHands : null} onSplitChange={setHandsSplit} active={currentView === 'hands'} sharedQuestion={sharedQuestion} onSharedQuestionAnswered={onSharedQuestionAnswered} /></Suspense>}
+                        : <Suspense fallback={<LazyFallback />}><HandReplayerView token={token} heroName={realName || username || 'Hero'} cardSplay={cardSplay} initialHand={sharedHandData} onClearInitialHand={() => setSharedHandData(null)} onSolveSpot={isAdmin ? (spot => { setPendingSolverSpot(spot); setStudyTool('solve'); setHandsTool('study'); }) : undefined} onStudyDraw={isAdmin ? (spot => { setPendingDrawSpot(spot); setStudyTool('draw'); setHandsTool('study'); }) : undefined} quickAdd={isAdmin} drillEnabled={isAdmin} drillAsk={drillAsk} onDrillAsked={() => setDrillAsk(false)} newHandAsk={newHandAsk} onNewHandAsked={() => setNewHandAsk(0)} onDrillBack={drillFromStudy ? (() => { setDrillFromStudy(false); setHandsTool('study'); }) : null} schedule={mySchedule} updates={myActiveUpdates} sidePane={isDesktop ? dkSideHands : null} onSplitChange={setHandsSplit} active={currentView === 'hands'} sharedQuestion={sharedQuestion} onSharedQuestionAnswered={onSharedQuestionAnswered} openHandId={openHandId} onHandOpened={() => setOpenHandId(null)} /></Suspense>}
                     </div>
                   </div>
             )}

@@ -626,7 +626,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   **Cash sessions that fill themselves** (same picks, 15; `suggestStart` in utils/cash-rooms.js): Start live session
   offers, in one tap (Use it), the nearest room on the cash board with a game running (from the player's cash
   location), the player's usual stakes when they run there, else its busiest game, and the buy-in they last brought
-  to those stakes. `suggest-start.test.mjs` in `npm test`. The
+  to those stakes. `suggest-start.test.mjs` in `npm test`.
+  **A session's hands** (same picks, 16; `lib/linked-hands.js`, `components/LinkedHands.jsx`): `GET
+  /api/hands/linked?session=` lists the hands a player saved during a cash session (to an hour after its end, or now
+  while it runs), `?tournament=` the hands tagged with that event (`hand_data.event.tournamentId`); a session's page and
+  a result's open card list them, and a tap fires `fg:open-hand`, which App turns into Hands on the replayer with that
+  hand (`openHandId` on HandReplayerView). `npm run test:linked-hands` (ports 5120-5129). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

@@ -25,7 +25,7 @@ App Store review build.
 | 13 | Your bust curve | Shipped 2026-12-04 (Analytics: "Where your tournaments end", by level or by big blinds, beside the cashes) |
 | 14 | A series is one ledger | Shipped 2026-12-04 (a Travel Day item's cost books itself as travel or lodging; a trip ends "Worth it: up $X after $Y of travel and stay". Backers' shares wait for 8) |
 | 15 | Cash sessions that fill themselves | Shipped 2026-12-04 (Start offers "Nearest running: Parx Casino (1.7 mi) · NLH 2/5 · 3 tables", Use it) |
-| 16 | A session's hands | To do |
+| 16 | A session's hands | Shipped 2026-12-04 (a session's page and a result's card list the hands saved during it / tagged with it; a tap opens one in Hands) |
 | 17 | Friends' sweat for cash games too | To do |
 | 18 | Packages shared to your groups | To do |
 | 19 | Logging with no signal | Shipped 2026-12-04 (starting a session still needs signal) |

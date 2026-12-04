@@ -5685,7 +5685,7 @@ function agoLabel(ms) {
    its place while none is open; onSplitChange says whether the split is showing (entry, quick add and
    the drill still take the main pane alone). */
 export default function HandReplayerView({ token, heroName, cardSplay, initialHand, onClearInitialHand, onSolveSpot, onStudyDraw, linkedReplay, quickAdd, drillEnabled, drillAsk, onDrillAsked = false, newHandAsk = 0, onNewHandAsked = null, schedule = null, updates = null, sidePane = null, onSplitChange = null, onDrillBack = null, active = true,
-  sharedQuestion = null, onSharedQuestionAnswered = null }) {
+  sharedQuestion = null, onSharedQuestionAnswered = null, openHandId = null, onHandOpened = null }) {
   const toast = useToast();
   const [mode, setMode] = useState(initialHand ? 'replay' : 'list');
   // Back from a hand puts the list where it was and marks the hand for a moment (App improvements 166).
@@ -5967,6 +5967,13 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
       if (onClearInitialHand) onClearInitialHand();
     }
   }, [initialHand]);
+
+  // A saved hand asked for from elsewhere (a session's hands, components/LinkedHands.jsx; bankroll catalogue 16).
+  useEffect(() => {
+    if (!openHandId) return;
+    loadHand(openHandId);
+    if (onHandOpened) onHandOpened();
+  }, [openHandId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadHand = async (handId) => {
     try {

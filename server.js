@@ -6903,6 +6903,8 @@ const trash = require('./lib/trash');
 // expense, field by field, readable on its page.
 const editHistory = require('./lib/edit-history');
 editHistory.mountRoutes(app, { getDb: () => db, authenticateToken, requireRegistered });
+// A session's hands (docs/catalogues/bankroll-standard 16): saved during a cash session, or tagged with an event.
+require('./lib/linked-hands').mountRoutes(app, { getDb: () => db, authenticateToken, requireRegistered });
 // The monthly bankroll copy by email, for a player who turns it on (docs/catalogues/bankroll-standard 25).
 const monthlyExport = require('./lib/monthly-export');
 monthlyExport.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireRegistered });

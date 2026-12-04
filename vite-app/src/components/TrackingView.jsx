@@ -10,6 +10,7 @@ import WrapUpViewer from './WrapUpViewer.jsx';
 import { API_URL } from '../utils/api.js';
 import { loadRates } from '../utils/fx.js';
 import EditHistory from './EditHistory.jsx';
+import LinkedHands from './LinkedHands.jsx';
 import { runLine } from '../utils/run-line.js';
 import { tournamentPreviewQuery } from '../utils/standing-ui.js';
 import {
@@ -425,6 +426,8 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
               {runLine(entry) && <p className="tr-seat tr-seat-2 tr-card-notes tr-run-line">{runLine(entry)}</p>}
               {/* Each change to this result (lib/edit-history.js; bankroll catalogue 22), read when the card opens. */}
               {open && <EditHistory kind="result" id={entry.id} token={historyToken} currency={from} />}
+              {/* The hands tagged with this event (lib/linked-hands.js; bankroll catalogue 16). */}
+              {open && <LinkedHands token={historyToken} tournament={entry.tournament_id} />}
               <div className="tracking-actions">
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 5)'}} onClick={stop(onEdit)}>Edit</button>
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 7)',color:'var(--accent2)'}} onClick={stop(onDelete)}>Delete</button>

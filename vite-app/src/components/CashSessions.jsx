@@ -49,6 +49,7 @@ import { useHideBankrollFab } from '../hooks/useBankrollFab.js';
 // The Backers block (the Notify tap), the owner's only: on a session's page and its edit screen.
 import BackerNotify from './BackerNotify.jsx';
 import EditHistory from './EditHistory.jsx';
+import LinkedHands from './LinkedHands.jsx';
 import PostsToBackers from './PostsToBackers.jsx';
 import { cashPreviewQuery } from '../utils/standing-ui.js';
 import MoneyField from './MoneyField.jsx';
@@ -631,6 +632,8 @@ function SessionDetail({ s, stacks, bk, busy, confirm, onConfirm, onDelete, toke
       <p className={'cs-notes' + (s.notes ? '' : ' is-empty')}>{s.notes || 'No notes. Edit to add some.'}</p>
       {/* Each change to this session (lib/edit-history.js; bankroll catalogue 22). */}
       <EditHistory kind="cash-session" id={s.id} token={token} currency={cur} />
+      {/* The hands saved during it (lib/linked-hands.js; bankroll catalogue 16), each opening in Hands. */}
+      <LinkedHands token={token} session={s.id} />
       {token && <BackerNotify token={token} refTable="cash_sessions" refId={s.id} />}
       {confirm && (
         <div className="cs-confirm">

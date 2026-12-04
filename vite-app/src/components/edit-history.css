@@ -15,3 +15,8 @@
 .eh-when { color: var(--text-muted); }
 .eh-field { color: var(--text); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .eh-toggle svg { transition: none; } }
+/* A session's hands (LinkedHands.jsx; bankroll catalogue 16): the same small list, each hand a whole-row button. */
+.lh-head { cursor: default; }
+.lh-hand { display: grid; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.lh-hand:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+@media (hover: hover) and (pointer: fine) { .lh-hand:hover .eh-field { text-decoration: underline; } }
