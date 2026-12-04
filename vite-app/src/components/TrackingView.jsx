@@ -455,6 +455,7 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
 
 import { isDnpMarker } from '../utils/didnt-play.js';
 import MoneyField from './MoneyField.jsx';
+import { openImportNext } from '../utils/import-intent.js';
 
 // ── Didn't play (owner, 2026-10-16) ──────────────────────────
 // Results' Didn't play: the event stays on the schedule, marked not played
@@ -1197,7 +1198,12 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
         <FirstRun
           icon="tracking"
           title="Log your first result"
-          body="Use Log Result above after each event. Cashes and bust-outs both count: your ROI needs a few before it tells you anything."
+          body={bankrollOn
+            ? 'Use Log Result above after each event. Moving from another app? Bring your history in: export it there and import the file here.'
+            : 'Use Log Result above after each event. Cashes and bust-outs both count: your ROI needs a few before it tells you anything.'}
+          /* Switching as the pitch (bankroll catalogue 40): the import, with each app's guide, one tap from the empty list. */
+          actionLabel={bankrollOn ? 'Import from another app' : undefined}
+          onAction={bankrollOn ? () => { openImportNext(); setResultsKind('data'); } : undefined}
         />
       ) : (
         <>

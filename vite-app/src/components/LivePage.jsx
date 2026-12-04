@@ -22,7 +22,8 @@ const FEATURES = [
   ['Every flight side by side', 'Pick the day that fits the rest of your week.'],
   ['The clash, flagged first', 'Know two events overlap before you register for both.'],
   ['Bring the crew', 'See where your friends are playing. Send your week in one link.'],
-  ['Every result, recorded', 'Your season, from the results you log.'],
+  // Free with no cap, and the import named (bankroll catalogue 39, 40): the switcher's two questions.
+  ['Every result, recorded', 'Log every result, free, with no cap. Bring your history from the tracker you use now.'],
 ];
 
 /* The app itself, not a description of it (UX pick 12): its clash alert over two of its Schedule

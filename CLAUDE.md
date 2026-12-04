@@ -673,7 +673,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   **Logging is free, forever, with no cap** (same picks, 39): when `PAYWALL_LIVE` goes on, Free still logs unlimited
   results and cash sessions, sees the basic figures and imports (`lib/billing/features.js`: `results_per_month`
   unlimited, `cash_logging`, `basic_stats`, `import` every plan's); the paid plans add analysis, staking and tax.
-  MONETIZATION-PLAN.md's 5-a-month cap is marked superseded; the store description says "free, with no cap". The
+  MONETIZATION-PLAN.md's 5-a-month cap is marked superseded; the store description says "free, with no cap".
+  **Switching as the pitch** (same picks, 40): the empty results list says "Moving from another app? Bring your history
+  in" and its **Import from another app** opens Bankroll > Import on the CSV importer itself, its per-app guides on top
+  (`utils/import-intent.js`: a flag the lazily loaded BankrollDashboard takes on mount, so the list does not pull it in);
+  futurega.me/live's results line and the store description name the import too. No time claim until one is measured. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

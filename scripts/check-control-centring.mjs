@@ -529,6 +529,18 @@ function scan(cfg) {
 
   const excl = EXCLUDE.join(',');
   const onScreen = (b) => !(b.bottom <= 0 || b.top >= innerHeight || b.right <= 0 || b.left >= innerWidth);
+  // Partly scrolled out of an element that scrolls (the desktop pane, a sheet's body): only its visible part paints,
+  // so its ink would be read from half a label (2026-12-04: a mapping select at the foot of the Import pane, "off
+  // centre" by 2.87px at 1440x900 and centred at 1440x1000). The view's pages scroll it whole into view elsewhere.
+  const scrolledPartly = (el, b) => {
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (!/(auto|scroll)/.test(s.overflowY) || a.scrollHeight <= a.clientHeight + 1) continue;
+      const q = a.getBoundingClientRect();
+      if (b.top < q.top - 0.5 || b.bottom > q.bottom + 0.5) return true;
+    }
+    return false;
+  };
   // What covers a control: at a grid of points reaching close to its edges (a bar over the last
   // few px of a tall strip counts), everything stacked there, top down (elementsFromPoint — a
   // transparent click-catcher over the whole page hides nothing and must not hide what is under
@@ -573,7 +585,7 @@ function scan(cfg) {
     if (el.closest('select') && el.tagName !== 'SELECT') return false;
     const b = el.getBoundingClientRect();
     if (b.width < 1 || b.height < 1 || !onScreen(b)) return false;
-    if (!visible(el) || clippedAway(el, b)) return false;
+    if (!visible(el) || clippedAway(el, b) || scrolledPartly(el, b)) return false;
     // Hidden under something else (a list behind a full-screen replayer, a sheet's backdrop):
     // counted over the points that are on screen. A control running off the window's edge
     // under the replayer (the Hands tool row, scrolled sideways) is as hidden as one inside it,

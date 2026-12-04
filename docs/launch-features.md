@@ -37,6 +37,7 @@ What PokerAtlas does not offer comes first (plan, section 3): the clash, the pla
 | 11 | Built by a player | "A working pro built the app he wanted." | True today. This is Ad 12, launch-day anchor |
 | 12 | Free | "Free." until 1 March, then "Free to start." | Live |
 | 13 | Logging free, with no cap | "Log every result and session, free, with no cap." | Live, and after 1 March too (owner, 2026-12-04; bankroll catalogue 39): Free logs unlimited results and cash sessions, sees the basic figures and imports; the paid plans add analysis, staking and the tax report (`lib/billing/features.js`). Say "no cap" against trackers that cap a free month, never name them in an ad |
+| 14 | Switching | "Bring your history from the tracker you use now." | Live (owner, 2026-12-04; bankroll catalogue 40): Bankroll > Import reads a CSV from any tracker (Poker Bankroll Tracker and Pokerbase's Custom Sheet on sight, any other file's columns read for the player), with a how-to per app ("Moving from another app"); the empty results list offers it. No time claim ("two minutes") until it is timed on a real export |
 
 ## 2. The hand replayer: open to everyone (owner, 2026-11-05)
 

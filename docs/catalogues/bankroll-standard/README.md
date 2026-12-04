@@ -49,7 +49,7 @@ App Store review build.
 | 37 | The season card | Shipped 2026-12-04 (the calendar's Year: Share <year>; Hide money gives days, events, cashes and hours only) |
 | 38 | Android | To do (needs the owner's Google Play account) |
 | 39 | Logging is free, forever, with no cap | Shipped 2026-12-04 (the plan matrix: unlimited results and sessions, basic figures and import on Free; the store page says so) |
-| 40 | Switching as the pitch | To do |
+| 40 | Switching as the pitch | Shipped 2026-12-04 (the empty results list opens the importer and its guides; /live and the store page name it; no "two minutes" until timed) |
 
 ## 1-7 and 9, as built (2026-12-04)
 

@@ -21,6 +21,7 @@ import RecentlyDeleted from './RecentlyDeleted.jsx';
 import MonthlyCopy from './MonthlyCopy.jsx';
 import './analytics.css';
 import './bankroll-dashboard.css';
+import { takeImportNext } from '../utils/import-intent.js';
 
 /**
  * The bankroll dashboard — BETA, app admins only (TrackingView mounts the launcher only for
@@ -289,7 +290,8 @@ export default function BankrollDashboard({ bk, onClose = () => {}, initialTab =
   const [prefsAll, setPrefsAll] = useState(null);
   const [risk, setRisk] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [importing, setImporting] = useState(false);
+  // The empty results list's "Import from another app" opens the importer itself (utils/import-intent.js).
+  const [importing, setImporting] = useState(takeImportNext);
   const [version, setVersion] = useState(0);
   const today = getToday();
   // The sheet covers the Results tab's floating + and has its own; that one steps aside on the CSV

@@ -92,6 +92,7 @@ BRING THE CREW
 
 RECORD EVERY RESULT
 • Log every event, finish and cash game session as you play, free, with no cap
+• Moving from another tracker? Import its file: the app reads the columns for you
 • Your season at a glance: events, finishes, your best run
 
 Free to start. Logging stays free, with no cap.
