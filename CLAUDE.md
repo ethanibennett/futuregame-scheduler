@@ -727,6 +727,21 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   group and the phone's username menu for `bankrollOn`; StakingView's `standing` prop (admins) shows the Standing tab.
   `npm run test:staking-players` (ports 5200-5209: two players, neither sees or changes the other's); test:gates and the
   settlement suite hold the new gate.
+  **Home-screen widgets** (same picks, 32; `lib/widget.js`, `ios/App/FuturegameWidgets/BankrollWidget.swift`,
+  `utils/widget-sync.js`): the Bankroll widget, small, medium and the lock screen's rectangle: this month's games
+  (tournament results and cash sessions, as the calendar counts a day) over what was played, the roll (every bankroll in
+  it, the fund never), and a running cash session (the room, game and stakes, its clock counting up by itself or standing
+  while paused, the last stack and where it stands); Hide money shows every figure as "$•••", no sign, no green or red. A
+  tap opens the Bankroll (`futurega.me://bankroll`), or Home while a session runs. The widget asks `GET /api/widget`
+  itself (registered accounts; `?day=` the device's today; the ledger's figures in the Main bankroll's currency, as the
+  weekly review's) as the account: the app hands it the token, Hide money and the theme's colours (`themePalette`, which
+  now also sends brand, pos and neg) in ONE Keychain item both targets share (`WidgetsPlugin` / `WidgetShare` in
+  AppDelegate.swift; both targets' entitlements list `$(AppIdentifierPrefix)app.futurega.me.beta.shared`, named to the
+  code by Info.plist's `FGWidgetKeychainGroup`; automatic signing's profiles allow it as they are). App.jsx hands it over
+  at sign-in, on a theme change and as the app goes to the background (`installWidgetSync`); a guest or sign-out clears
+  it. The widget keeps its last answer for a widget with no signal and asks again every 15 minutes while a session runs,
+  else 30. `scripts/widget-shots.sh` (on the Mac) draws its views with ImageRenderer as one sheet; the Mac's build check
+  archived and signed it (run 47446891227). `npm run test:widget` (ports 5220-5229), `widget-sync.test.mjs` in `npm test`.
   **The Watch at the table** (same picks, 31; `lib/watch.js`, `ios/App/FuturegameWatch/`): any registered account pairs
   a Watch (Settings › Apple Watch, "Your Watch at the table"; the hand routes keep quick add's admins, `handsAdmin`, and
   the Watch hides its hands where they 403). The Watch's list leads with Cash: the running session's clock (counting up,
