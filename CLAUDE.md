@@ -703,7 +703,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   entries); it shows only where 20 or more count, as their middle half, the median and the player's place, never anyone
   else's figure, name or room; smaller levels the player plays are listed as still filling. Every amount in dollars at
   its day's rate; worked out on request, cached 10 minutes. `GET`/`PUT /api/benchmarks` (not under /api/bankrolls,
-  whose `:id` route would take it). `npm run test:benchmarks` (ports 5190-5199; 22 players seeded in the database). The
+  whose `:id` route would take it). `npm run test:benchmarks` (ports 5190-5199; 22 players seeded in the database).
+  **Packages shared to your groups** (same picks, 18; `Packages.jsx`, `SocialView.jsx` `PackageAwareText`): a package's
+  card in Staking has Share to a group (the player's groups), which posts its line and link ("Selling 30% of my WSOP
+  2027 action at 1.2 markup, 1% $36. Ask for a piece: <link>") through the group's own messages route; in the group's
+  feed a message carrying a `/p/<token>` link reads as its words with See the package, where a member asks for a piece;
+  the player accepts there as before, which makes the backer and the series agreement. No money moves. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

@@ -507,6 +507,13 @@ button.hx-inbox-btn { appearance: none; border: 0; width: 100%; font: inherit; c
 .pk-card { margin-top: var(--subrow); padding: 0 var(--gu) var(--subrow); border-radius: var(--radius); background: var(--surface-raised); box-shadow: inset 0 0 0 var(--bw-hair) var(--border); }
 .pk-line { display: flex; justify-content: space-between; align-items: center; min-height: calc(var(--subrow) * 4); font-size: var(--fs-sm); color: var(--text); }
 .pk-line span { color: var(--text-muted); font-size: var(--fs-xs); }
+/* Share to a group (bankroll catalogue 18): a 17g x 4r select under the card's lines; in a group's feed, the message's
+   See the package, a 4r ghost button 1r under its words (snap-g rounds its width to whole g). */
+/* A package card's Copy link and a request's Accept / Decline: whole g (content-sized they were 4.82g, off the grid). */
+.pk-line .tq-mark, .pk-card .tk-acts .tq-mark { width: calc(var(--gu) * 6); padding: 0; }
+.pk-share { display: block; width: calc(var(--gu) * 17); height: calc(var(--subrow) * 4); margin-top: var(--subrow); box-sizing: border-box; padding: 0 var(--gu); -webkit-appearance: none; appearance: none; background: var(--surface2); color: var(--text); border: none; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 var(--bw-1) var(--border); font: inherit; font-size: var(--fs-sm); }
+.pk-share:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.btn.pk-open { display: flex; width: fit-content; height: calc(var(--subrow) * 4); margin-top: var(--subrow); padding: 0 var(--gu); text-decoration: none; }
 
 /* ── Cash game alerts (14) ── */
 .ca-line { display: flex; align-items: center; justify-content: space-between; gap: var(--gu); }

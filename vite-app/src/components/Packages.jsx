@@ -17,6 +17,20 @@ export function PackagesPanel({ token, series, mySchedule }) {
     fetch(`${API_URL}/staking/packages`, { headers: hdr(token) }).then((r) => (r.ok ? r.json() : null)).then((d) => d && setList(d.packages || [])).catch(() => {});
   }, [token]);
   useEffect(() => { load(); }, [load]);
+  // Packages shared to a group (bankroll catalogue 18): the player's own groups, and a message there with the package's
+  // line and link (the group's own messages route, which checks membership); members ask for a piece on the page.
+  const [groups, setGroups] = useState([]);
+  useEffect(() => {
+    fetch(`${API_URL}/groups`, { headers: hdr(token) }).then((r) => (r.ok ? r.json() : [])).then((g) => setGroups(Array.isArray(g) ? g : [])).catch(() => {});
+  }, [token]);
+  const shareTo = async (pkg, groupId) => {
+    if (!groupId) return;
+    const name = ((series || []).find((x) => String(x.id) === String(pkg.seriesId)) || {}).name;
+    const text = `Selling ${pkg.pct}% of my ${name || 'series'} action at ${pkg.markup} markup, 1% ${money(pkg.onePct)}. Ask for a piece: ${pkg.url}`;
+    const r = await fetch(`${API_URL}/groups/${groupId}/messages`, { method: 'POST', headers: hdr(token), body: JSON.stringify({ message: text.slice(0, 500) }) }).catch(() => null);
+    const g = groups.find((x) => String(x.id) === String(groupId));
+    if (toast) (r && r.ok ? toast.success(`Shared to ${g ? g.name : 'the group'}`) : toast.error('Not shared'));
+  };
   const s = (series || []).find((x) => String(x.id) === String(f.seriesId));
   // The saved events inside the series' dates, with their planned bullets.
   const events = useMemo(() => (mySchedule || []).filter((t) => t.venue !== 'Personal' && s && (!s.start_date || (normaliseDate(t.date) || '') >= s.start_date) && (!s.end_date || (normaliseDate(t.date) || '') <= s.end_date))
@@ -81,6 +95,12 @@ export function PackagesPanel({ token, series, mySchedule }) {
           <div className="pk-line"><span>{`${p.sold}% sold`}</span>
             <button type="button" className="tq-mark" onClick={() => navigator.clipboard.writeText(p.url).then(() => toast && toast.success('Link copied'), () => {})}><span>Copy link</span></button>
           </div>
+          {groups.length > 0 && !p.closed && (
+            <select className="pk-share" value="" aria-label="Share this package to a group" onChange={(e) => shareTo(p, e.target.value)}>
+              <option value="">Share to a group</option>
+              {groups.map((g) => <option key={g.id} value={String(g.id)}>{g.name}</option>)}
+            </select>
+          )}
           {p.requests.filter((r) => r.status === 'new').map((r) => (
             <div key={r.id} className="tk-row">
               <span className="tk-main"><b>{`${r.name} · ${r.pct}%`}</b><span>{[r.contact, r.note].filter(Boolean).join(' · ')}</span></span>

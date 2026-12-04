@@ -15,6 +15,21 @@ import ScheduleLine from './ScheduleLines.jsx';
 import './social.css';
 import './features.css';
 
+// A package offered to the group (bankroll catalogue 18): a message carrying a package's link (/p/<token>, as Staking's
+// Share to a group writes it) reads as its words with a button to the package's page, where a member asks for a piece.
+const PACKAGE_LINK = /(https?:\/\/[^\s]+)?\/p\/([A-Za-z0-9_-]{8,64})(?![A-Za-z0-9_-])/;
+function PackageAwareText({ text }) {
+  const m = PACKAGE_LINK.exec(String(text || ''));
+  if (!m) return <div className="group-feed-item-text">{text}</div>;
+  const words = String(text).replace(m[0], '').replace(/\s*:\s*$/, '').trim();
+  return (
+    <div className="group-feed-item-text">
+      {words}
+      <a className="btn btn-ghost ctl pk-open snap-g" href={'/p/' + m[2]} target="_blank" rel="noopener noreferrer"><span>See the package</span></a>
+    </div>
+  );
+}
+
 // Avatars on the r grid (a px size floored each card to 7.18r): 5r, centred in
 // a 4g cell (a circle can't be whole g and whole r), the initial a trimmed
 // block with its baseline on the avatar's +3r — the dashboard's recipe.
@@ -385,13 +400,13 @@ function GroupDetailView({
                     <span className="group-feed-item-time">{timeAgo(item.created_at)}</span>
                   </div>
                   {item.type === 'message' ? (
-                    <div className="group-feed-item-text">{item.content}</div>
+                    <PackageAwareText text={item.content} />
                   ) : item.type === 'live-update' && item.liveData ? (
                     <div className="group-feed-item-text">
                       &#x2660; {item.liveData.eventName || 'Tournament'} &mdash; {formatLiveUpdate(item.liveData)}
                     </div>
                   ) : (
-                    <div className="group-feed-item-text">{item.content}</div>
+                    <PackageAwareText text={item.content} />
                   )}
                 </div>
               </div>
