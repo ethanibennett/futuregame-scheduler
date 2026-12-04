@@ -13,5 +13,7 @@
 		<string>UniversLTStd-BoldCn.ttf</string>
 		<string>UniversLTStd-Cn.ttf</string>
 	</array>
+	<key>FGWidgetKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)app.futurega.me.beta.shared</string>
 </dict>
 </plist>

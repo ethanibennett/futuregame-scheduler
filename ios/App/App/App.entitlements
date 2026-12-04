@@ -12,5 +12,9 @@
 	<array>
 		<string>applinks:futurega.me</string>
 	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)app.futurega.me.beta.shared</string>
+	</array>
 </dict>
 </plist>

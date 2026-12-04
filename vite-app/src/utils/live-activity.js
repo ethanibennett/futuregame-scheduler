@@ -63,10 +63,12 @@ export function cssColorHex(css) {
   } catch { return undefined; }
 }
 
-/** The chosen theme's colours the widget draws with: the card, its stat boxes, the text and the muted text. */
-function themePalette() {
+/** The chosen theme's colours the widgets draw with: the card, its stat boxes, the text and the muted text, and for the
+ * Bankroll widget (utils/widget-sync.js) the brand, green and red. A native side ignores a name it does not know. */
+export function themePalette() {
   const out = {};
-  for (const [key, token] of [['surface', '--surface'], ['panel', '--surface2'], ['text', '--text'], ['muted', '--text-muted']]) {
+  for (const [key, token] of [['surface', '--surface'], ['panel', '--surface2'], ['text', '--text'], ['muted', '--text-muted'],
+    ['brand', '--brand'], ['pos', '--pos'], ['neg', '--neg']]) {
     const hex = cssColorHex(`var(${token})`);
     if (hex) out[key] = hex;
   }

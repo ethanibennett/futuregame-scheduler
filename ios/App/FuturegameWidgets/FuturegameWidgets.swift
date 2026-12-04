@@ -487,6 +487,7 @@ private struct LockScreenCard: View {
 struct FuturegameWidgetsBundle: WidgetBundle {
     var body: some Widget {
         PlayingActivityWidget()
+        BankrollWidget()   // the home-screen and lock-screen widget (BankrollWidget.swift)
     }
 }
 

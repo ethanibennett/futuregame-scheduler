@@ -119,5 +119,7 @@
 	<string>futurega.me saves table scanner exports and schedule images to your photo library</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>futurega.me saves table scanner exports and schedule images to your photo library</string>
+	<key>FGWidgetKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)app.futurega.me.beta.shared</string>
 </dict>
 </plist>
