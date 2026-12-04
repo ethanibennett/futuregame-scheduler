@@ -15,6 +15,9 @@ export const KINDS = {
       { key: 'to', label: 'To', placeholder: 'LAS' },
       { key: 'departs', label: 'Departs', type: 'time' },
       { key: 'arrives', label: 'Arrives', type: 'time' },
+      // What it cost (docs/catalogues/bankroll-standard 14): booked as a travel or lodging expense on the day.
+      { key: 'cost', label: 'Cost', placeholder: '320', inputMode: 'decimal' },
+      { key: 'currency', label: 'Currency', placeholder: 'USD' },
     ],
   },
   stay: {
@@ -25,6 +28,9 @@ export const KINDS = {
       { key: 'checkIn', label: 'Check in', type: 'datetime-local' },
       { key: 'checkOut', label: 'Check out', type: 'datetime-local' },
       { key: 'conf', label: 'Confirmation', placeholder: '81234567' },
+      // What it cost (docs/catalogues/bankroll-standard 14): booked as a travel or lodging expense on the day.
+      { key: 'cost', label: 'Cost', placeholder: '320', inputMode: 'decimal' },
+      { key: 'currency', label: 'Currency', placeholder: 'USD' },
     ],
   },
   car: {
@@ -36,6 +42,9 @@ export const KINDS = {
       { key: 'pickUpAt', label: 'Pick-up place', placeholder: 'LAS airport' },
       { key: 'dropOff', label: 'Drop off', type: 'datetime-local' },
       { key: 'dropOffAt', label: 'Drop-off place', placeholder: 'LAS airport' },
+      // What it cost (docs/catalogues/bankroll-standard 14): booked as a travel or lodging expense on the day.
+      { key: 'cost', label: 'Cost', placeholder: '320', inputMode: 'decimal' },
+      { key: 'currency', label: 'Currency', placeholder: 'USD' },
     ],
   },
 };

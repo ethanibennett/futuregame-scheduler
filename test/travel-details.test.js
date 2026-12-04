@@ -89,19 +89,29 @@ const CAR = { kind: 'car', company: 'Hertz', pickUp: '2026-12-08T14:00', pickUpA
       assert.ok(bad.body.error);
       assert.strictEqual((await call('GET', `/api/personal-event/${id}/travel`, null, a)).body.items.length, 4);
     });
+    await t.test('costs become expenses on the day: a flight is Travel, a stay Lodging; a save writes them again (bankroll catalogue 14)', async () => {
+      const txOf = async () => ((await call('GET', '/api/bankrolls/transactions', null, a)).body.transactions || [])
+        .filter((x) => x.tournament_id === id).map((x) => [x.category, x.amount, x.currency, x.occurred_on]).sort();
+      await call('PUT', `/api/personal-event/${id}/travel`, { items: [{ ...FLIGHT, cost: '$320.50' }, { ...STAY, cost: '640', currency: 'eur' }, CAR] }, a);
+      const got1 = await txOf();
+      assert.deepStrictEqual(got1, [['lodging', 640, 'EUR', '2026-12-08'], ['travel', 320.5, 'USD', '2026-12-08']], JSON.stringify(got1));
+      await call('PUT', `/api/personal-event/${id}/travel`, { items: [{ ...FLIGHT, cost: '300' }] }, a);
+      assert.deepStrictEqual(await txOf(), [['travel', 300, 'USD', '2026-12-08']]);
+    });
     await t.test('an empty list clears them', async () => {
       const put = await call('PUT', `/api/personal-event/${id}/travel`, { items: [] }, a);
       assert.deepStrictEqual(put.body.items, []);
       assert.deepStrictEqual((await call('GET', `/api/personal-event/${id}/travel`, null, a)).body.items, []);
     });
     await t.test('they go with the day', async () => {
-      await call('PUT', `/api/personal-event/${id}/travel`, { items: [STAY] }, a);
+      await call('PUT', `/api/personal-event/${id}/travel`, { items: [{ ...STAY, cost: '500' }] }, a);
       const del = await call('DELETE', `/api/personal-event/${id}`, null, a);
       assert.strictEqual(del.status, 200, del.text);
       assert.strictEqual((await call('GET', `/api/personal-event/${id}/travel`, null, a)).status, 404);
       await srv.stop();
       const db = scratch.open();
       assert.strictEqual(one(db, 'SELECT COUNT(*) FROM travel_details WHERE tournament_id = ?', [id]), 0);
+      assert.strictEqual(one(db, "SELECT COUNT(*) FROM bankroll_transactions WHERE tournament_id = ? AND origin = 'travel-day'", [id]), 0, 'its costs went with it');
       db.close();
     });
   } finally {

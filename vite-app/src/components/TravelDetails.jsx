@@ -57,7 +57,7 @@ export default function TravelDetails({ tournament, onRemove, onNotes, onItems }
         {KINDS[editing.item.kind].fields.map((f) => (
           <label key={f.key} className={'travel-field' + (f.wide || f.type === 'datetime-local' ? ' is-wide' : '')}>
             <span className="travel-field-label">{f.label}</span>
-            <input className="travel-input focus-inset" type={f.type || 'text'} value={editing.item[f.key] || ''}
+            <input className="travel-input focus-inset" type={f.type || 'text'} inputMode={f.inputMode || undefined} value={editing.item[f.key] || ''}
               placeholder={f.placeholder || ''} maxLength={120} autoComplete="off"
               onChange={(e) => setEditing((s) => ({ ...s, item: { ...s.item, [f.key]: e.target.value } }))}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />

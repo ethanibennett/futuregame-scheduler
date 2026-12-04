@@ -386,6 +386,17 @@ function TripDetail({ api, toast, tripId, bankrolls, rates, onAdd, onOpen, onBac
         <PlRow label="Expenses" value={-p.expenses} cur={cur} />
         <PlRow label="Income" value={p.income} cur={cur} />
         <PlRow total label="Trip net" value={p.net} cur={cur} />
+        {/* Was it worth it (docs/catalogues/bankroll-standard 14): the net said in words, with what the travel and
+            stay cost, which a Travel Day's flights, stays and cars book here by themselves. */}
+        {(p.events > 0 || p.cash.sessions > 0) && (() => {
+          const travel = p.byCategory.expense.filter((c) => c.key === 'travel' || c.key === 'lodging').reduce((a, c) => a + c.amount, 0);
+          const costs = travel > 0 ? ` after ${formatCurrencyAmount(Math.round(travel), cur)} of travel and stay` : '';
+          return (
+            <p className={'bk-line tx-verdict ' + (p.net >= 0 ? 'is-pos' : 'is-neg')} style={{ marginTop: 'var(--subrow)' }}>
+              {p.net >= 0 ? `Worth it: up ${formatCurrencyAmount(Math.round(p.net), cur)}${costs}.` : `Not this time: down ${formatCurrencyAmount(Math.round(-p.net), cur)}${costs}.`}
+            </p>
+          );
+        })()}
       </section>
       {p.byCategory.expense.length > 0 && (
         <section className="bk-section">

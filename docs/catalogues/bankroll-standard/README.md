@@ -23,7 +23,7 @@ App Store review build.
 | 11 | The bust, measured | Shipped 2026-12-04 (every live update keeps the clock's level; a result shows "In at level 6 · out at level 14 (2K/4K) with 22 BB") |
 | 12 | Tournament stats by structure | Shipped 2026-12-04 (Analytics: Registered at, Starting stack, Flight, Bullets, beside buy-in and field) |
 | 13 | Your bust curve | Shipped 2026-12-04 (Analytics: "Where your tournaments end", by level or by big blinds, beside the cashes) |
-| 14 | A series is one ledger | To do |
+| 14 | A series is one ledger | Shipped 2026-12-04 (a Travel Day item's cost books itself as travel or lodging; a trip ends "Worth it: up $X after $Y of travel and stay". Backers' shares wait for 8) |
 | 15 | Cash sessions that fill themselves | To do |
 | 16 | A session's hands | To do |
 | 17 | Friends' sweat for cash games too | To do |

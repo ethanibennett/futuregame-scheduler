@@ -616,7 +616,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   `bust_stack_bb` (the update before it); the result card reads "In at level 6 · out at level 14 (2K/4K) with 22 BB".
   `npm run test:run-facts` (ports 5110-5119). Analytics reads the same run facts (12, 13): splits by Registered at,
   Starting stack (BB), Flight and Bullets (`DIMENSIONS` in lib/analytics.js), and `bustCurve` ("Where your
-  tournaments end", by level or by big blinds left, beside the cashes; AnalyticsView `BustCurve`). The
+  tournaments end", by level or by big blinds left, beside the cashes; AnalyticsView `BustCurve`).
+  **A series is one ledger** (same picks, 14): a Travel Day's flight, stay or car takes a Cost and Currency, and every
+  save books them as expenses on the day (a flight or car Travel, a stay Lodging; `bankroll_transactions.origin =
+  'travel-day'`, `tournament_id` the day; written again from the items each save, gone with the day: `syncExpenses`
+  in lib/travel-details.js), so trips, Reports and the ledger count them. A Personal day's `date` is text ("December 8,
+  2026"): read it with `normaliseDate`. The trip page ends "Worth it: up $X after $Y of travel and stay" (or "Not this
+  time"). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
