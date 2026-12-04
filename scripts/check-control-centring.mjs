@@ -2113,6 +2113,16 @@ function finalize(c) {
   // Reports: the filter bar, the report picker and a table; then its filter sheet (over the
   // dashboard) with a filter on, so selected and disabled chips are both measured.
   step('bankroll-reports', () => dash('Reports'), 3);
+  // Is my win rate real? (bankroll catalogue 27): the section at the foot of Reports, its kind and horizon strips.
+  step('bankroll-win-rate', async () => {
+    await dash('Reports');
+    await p.locator('.wr').first().evaluate((el) => {
+      const pane = el.closest('.dk-pane, .dk-pane-split') || document.scrollingElement;
+      el.scrollIntoView({ block: 'start' });
+      if (pane && pane.scrollBy) pane.scrollBy(0, 0);
+    });
+    await p.waitForTimeout(500);
+  }, 1);
   step('bankroll-report-filters', async () => {
     await dash('Reports');
     await click('.br-bar .bk-btn', 800);

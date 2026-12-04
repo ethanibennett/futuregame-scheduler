@@ -36,7 +36,7 @@ App Store review build.
 | 24 | Time zones and midnight | Shipped 2026-12-04 (a session keeps its zone; midnight and clock changes were already right) |
 | 25 | Your data, always yours | Shipped 2026-12-04: the monthly copy (opt-in, bankroll records only: no backer links in email). Left Pocket's and Poker Analytics' CSVs go through the column reader; named presets wait for their published columns |
 | 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |
-| 27 | Is my win rate real? | To do |
+| 27 | Is my win rate real? | Shipped 2026-12-04 (Reports: the likely range of the hourly and ROI, and a downswing simulator from the player's own results, under the filters) |
 | 28 | A calendar heat map | Shipped 2026-12-04 (the Overview: Month, a played day listing its results, or Year, the twelve months as squares) |
 | 29 | Rakeback, comps and promos | Shipped 2026-12-04 (Comps and Promos beside Rakeback, each naming its room; a rate per hour fills the amount; Reports' hourly with and without) |
 | 30 | Mental game notes | Shipped 2026-12-04 (focus, tilt and sleep on a session's page and a result's card; Reports by each. Custom scales not built) |

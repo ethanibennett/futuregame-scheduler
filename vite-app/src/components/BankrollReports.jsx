@@ -10,6 +10,7 @@ import { LoadFailed } from './EmptyState.jsx';
 import { SkeletonBlocks } from './SkeletonBankroll.jsx';
 import './analytics.css';
 import './bankroll-reports.css';
+import WinRateCheck from './WinRateCheck.jsx';
 
 /**
  * The bankroll dashboard's Reports tab — BETA, app admins (the dashboard is admin-only and
@@ -255,6 +256,8 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
               </p>
             </>
           )}
+          {/* Is my win rate real? (bankroll catalogue 27): the likely range, and a downswing simulator, for these filters. */}
+          {shown.length > 0 && <WinRateCheck facts={shown} signed={signed} money={money} />}
         </>
       )}
 

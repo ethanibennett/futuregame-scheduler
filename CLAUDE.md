@@ -677,7 +677,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   **Switching as the pitch** (same picks, 40): the empty results list says "Moving from another app? Bring your history
   in" and its **Import from another app** opens Bankroll > Import on the CSV importer itself, its per-app guides on top
   (`utils/import-intent.js`: a flag the lazily loaded BankrollDashboard takes on mount, so the list does not pull it in);
-  futurega.me/live's results line and the store description name the import too. No time claim until one is measured. The
+  futurega.me/live's results line and the store description name the import too. No time claim until one is measured.
+  **Is my win rate real?** (same picks, 27; `utils/win-rate.js`, `components/WinRateCheck.jsx`): at the foot of Reports,
+  for the facts its filters leave, the range the true cash hourly and tournament ROI are likely in (95%, a percentile
+  bootstrap over sessions or entries, seeded, as Analytics' ROI interval) with "takes in break-even" said plainly, then
+  a downswing simulator from the player's own results: 2,000 futures of the next 50 / 100 / 250 / 500 sessions or
+  events, the deepest fall in half, 1 in 10 and 1 in 20 of them, and the share ending below the start. Under 10 results
+  it says too few to tell. `win-rate.test.mjs` in `npm test`; guard view `bankroll-win-rate`. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

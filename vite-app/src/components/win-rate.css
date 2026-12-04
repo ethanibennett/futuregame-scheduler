@@ -1,0 +1,4 @@
+/* Is my win rate real? (WinRateCheck.jsx; bankroll catalogue 27): the dashboard's segmented strips at 35g x 4r (the
+   kind 18g | 17g, the horizon 9 + 9 + 9 + 8g), 1r apart, then the four figures in the Reports stat grid. */
+.bd-seg.wr-kind, .bd-seg.wr-horizon { height: calc(var(--subrow) * 4); margin-top: var(--subrow); }
+.wr-stats { margin-top: calc(var(--subrow) * 2); }
