@@ -46,7 +46,7 @@ App Store review build.
 | 34 | The weekly review | To do |
 | 35 | Benchmarks | To do |
 | 36 | Bulk edit on the desktop | To do |
-| 37 | The season card | To do |
+| 37 | The season card | Shipped 2026-12-04 (the calendar's Year: Share <year>; Hide money gives days, events, cashes and hours only) |
 | 38 | Android | To do (needs the owner's Google Play account) |
 | 39 | Logging is free, forever, with no cap | To do (the paywall's line, before 1 March) |
 | 40 | Switching as the pitch | To do |

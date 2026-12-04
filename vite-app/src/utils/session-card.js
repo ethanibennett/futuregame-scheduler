@@ -82,3 +82,61 @@ export function ordinal(n) {
   const s = v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
   return n + s;
 }
+
+/**
+ * The season card (docs/catalogues/bankroll-standard 37): a year of tournaments and cash sessions in the session card's
+ * look, to share. `stats` is utils/bankroll-ledger.js overviewStats over the year's ledger rows, `days` the calendar's
+ * played days of that year (utils/bankroll-calendar.js dayNets, cut to the year), f as above with { hidden, today }
+ * and f.pct(ratio). The figure is the year's games (tournaments and cash, as the calendar counts them); its line
+ * the ROI and the cash hourly where there are any; the boxes events, cash sessions and the best day; the swing the
+ * running total through the year.
+ *
+ * With Hide money on: the days played as the figure, then events, cashes and the cash hours; no best day, no swing.
+ */
+export function seasonCard(year, stats, days, f) {
+  const hidden = !!f.hidden;
+  const keys = [...days.keys()].filter((d) => d.startsWith(year + '-')).sort();
+  const played = keys.length;
+  const m = stats.mtt, c = stats.cash;
+  const net = (stats.bySource.tournaments || 0) + (stats.bySource.cash || 0);
+  const span = played ? `${f.day(keys[0])} – ${f.day(keys[played - 1])}` : '';
+  const base = {
+    band: { color: (f.band && f.band.color) || '#3cc8e0', label: `${year} season` },
+    title: `The ${year} season`,
+    sub: [span, played ? `${played} ${played === 1 ? 'day' : 'days'} played` : 'Nothing played'].filter(Boolean).join(' · '),
+    hidden,
+  };
+  const count = (n) => Math.round(n).toLocaleString('en-US');
+  if (hidden) {
+    return {
+      ...base,
+      hero: { text: `${played} ${played === 1 ? 'day' : 'days'}`, label: 'Played', tone: 0 },
+      boxes: [
+        { value: count(m.events), label: m.events === 1 ? 'Event' : 'Events' },
+        { value: count(m.cashes), label: m.cashes === 1 ? 'Cash' : 'Cashes' },
+        { value: c.hours > 0 ? f.hours(c.hours) : '—', label: 'Cash hours' },
+      ],
+      swing: null,
+    };
+  }
+  let best = null, run = 0;
+  const swing = [{ t: Date.UTC(Number(year), 0, 1), v: 0 }];
+  for (const d of keys) {
+    const v = days.get(d).net;
+    if (v > 0 && (!best || v > best.net)) best = { day: d, net: v };
+    run += v;
+    const [y, mo, da] = d.split('-').map(Number);
+    swing.push({ t: Date.UTC(y, mo - 1, da), v: Math.round(run * 100) / 100 });
+  }
+  const line = [m.roi != null ? `ROI ${f.pct(m.roi)}` : null, c.hourly != null ? f.perHour(c.hourly) : null].filter(Boolean).join(' · ');
+  return {
+    ...base,
+    hero: { text: f.signed(net), label: line || 'Net', tone: net > 0 ? 1 : net < 0 ? -1 : 0 },
+    boxes: [
+      { value: count(m.events), label: m.events === 1 ? 'Event' : 'Events' },
+      { value: count(c.sessions), label: c.sessions === 1 ? 'Cash session' : 'Cash sessions' },
+      best ? { value: f.signed(best.net), label: 'Best day' } : { value: count(m.cashes), label: m.cashes === 1 ? 'Cash' : 'Cashes' },
+    ],
+    swing: swing.length > 2 ? swing : null,
+  };
+}

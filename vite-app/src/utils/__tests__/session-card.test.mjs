@@ -48,3 +48,28 @@ test('a tournament result: the net, the finish of the field, cost and cash', () 
 test('ordinals', () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
 });
+
+test('the season card: the year\'s games, ROI and hourly, events, sessions, the best day, the running total', async () => {
+  const { seasonCard } = await import('../session-card.js');
+  const { dayNets } = await import('../bankroll-calendar.js');
+  const { overviewStats } = await import('../bankroll-ledger.js');
+  const rows = [
+    { date: '2026-03-01', source: 'tournaments', amount_display: -300, cost: 300, cash: 0, units: 1 },
+    { date: '2026-03-02', source: 'tournaments', amount_display: 1700, cost: 300, cash: 2000, units: 1 },
+    { date: '2026-05-09', source: 'cash-sessions', amount_display: 450, hours: 5 },
+    { date: '2026-05-10', source: 'transactions', amount_display: -80 }, // an expense: not on the card
+  ];
+  const g = { ...f, pct: (r) => Math.round(r * 100) + '%', band: null };
+  const c = seasonCard(2026, overviewStats(rows), dayNets(rows), g);
+  assert.equal(c.title, 'The 2026 season');
+  assert.equal(c.sub, 'day 2026-03-01 – day 2026-05-09 · 3 days played');
+  assert.equal(c.hero.text, '+$1,850');
+  assert.equal(c.hero.label, 'ROI 233% · +$90/h');
+  assert.deepEqual(c.boxes.map((b) => [b.value, b.label]), [['2', 'Events'], ['1', 'Cash session'], ['+$1,700', 'Best day']]);
+  assert.deepEqual(c.swing.map((p) => p.v), [0, -300, 1400, 1850]);
+  const h = seasonCard(2026, overviewStats(rows), dayNets(rows), { ...g, hidden: true });
+  assert.ok(!money.test(all(h)), all(h));
+  assert.equal(h.hero.text, '3 days');
+  assert.deepEqual(h.boxes.map((b) => b.value), ['2', '1', '5h']);
+  assert.equal(h.swing, null);
+});

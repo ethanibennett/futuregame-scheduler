@@ -645,7 +645,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   a played day is a button that lists its results under the grid. **Year** (the head's Month | Year, kept as
   `localStorage.bankrollCalView`): twelve months of 1g x 1r squares, four to a row, every day on the YEAR's biggest swing
   (`yearGrid`); a month is one button with no text (its name is the heading over it), which opens it as Month. Guards:
-  controls `bankroll-calendar-year`, clipping's Overview pass. `bankroll-calendar.test.mjs` in `npm test`. The
+  controls `bankroll-calendar-year`, clipping's Overview pass. `bankroll-calendar.test.mjs` in `npm test`.
+  **The season card** (same picks, 37; `seasonCard` in utils/session-card.js, drawn by `drawSessionCard`): the Year
+  view's **Share <year>** makes the year one 1080 x 1350 image in the session card's look: the year's games (as the
+  calendar counts them, expenses aside), ROI and cash hourly, events, cash sessions, the best day, the running total.
+  With Hide money on: the days played, events, cashes and cash hours, no swing. `session-card.test.mjs`. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

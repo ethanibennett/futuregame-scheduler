@@ -4,6 +4,10 @@ import {
   dayNets, monthGrid, monthSpan, openingMonth, shiftMonth, cellMoney, monthTitle, shortDay, yearGrid, monthShort,
 } from '../utils/bankroll-calendar.js';
 import { Segmented } from './BankrollOverview.jsx';
+import { within, overviewStats } from '../utils/bankroll-ledger.js';
+import { seasonCard } from '../utils/session-card.js';
+import { moneyHidden } from '../utils/hide-money.js';
+import { cssColorHex } from '../utils/live-activity.js';
 import './bankroll-calendar.css';
 
 /**
@@ -41,6 +45,30 @@ export default function BankrollCalendar({ entries, today, cfg, signed, fmtDate,
   const year = Math.min(yLast, Math.max(yFirst, yearPicked == null ? Number(key.slice(0, 4)) : yearPicked));
   const y = useMemo(() => (view === 'year' ? yearGrid(year, days) : null), [view, year, days]);
   const tone = (v) => (v > 0 ? ' an-pos' : v < 0 ? ' an-neg' : '');
+  // The season card (bankroll catalogue 37): the year on screen as one image, in the session card's look,
+  // Hide money respected (utils/session-card.js seasonCard).
+  const [sharing, setSharing] = useState(false);
+  const shareYear = async () => {
+    setSharing(true);
+    try {
+      const { drawSessionCard, ensureExportFonts, shareOrDownloadCanvas } = await import('../utils/export.js');
+      await ensureExportFonts();
+      const rows = within(entries, { from: `${year}-01-01`, to: `${year}-12-31` });
+      const data = seasonCard(year, overviewStats(rows), days, {
+        hidden: moneyHidden(),
+        band: { color: cssColorHex('var(--brand)') || '#3cc8e0' },
+        signed, money: signed,
+        perHour: (v) => `${signed(v)}/h`,
+        hours: (h) => (h >= 100 ? Math.round(h).toLocaleString('en-US') : String(Math.round(h * 10) / 10)) + 'h',
+        pct: (r) => `${Math.round(r * 100)}%`,
+        day: shortDay,
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1350;
+      drawSessionCard(canvas.getContext('2d'), 1080, 1350, data);
+      await shareOrDownloadCanvas(canvas, `season-${year}.png`);
+    } finally { setSharing(false); }
+  };
 
   const head = (
     <div className="bd-cal-head">
@@ -93,6 +121,13 @@ export default function BankrollCalendar({ entries, today, cfg, signed, fmtDate,
               best ? `best ${monthShort(best.key)} ${signed(best.total)}` : null,
               worst ? `worst ${monthShort(worst.key)} ${signed(worst.total)}` : null].filter(Boolean).join(' · ')}
           </p>
+        )}
+        {y.played > 0 && (
+          <div className="bd-actions">
+            <button type="button" className="bk-btn bd-w17" onClick={shareYear} disabled={sharing} aria-busy={sharing ? 'true' : undefined}>
+              <span>{sharing ? 'Making the card…' : `Share ${year}`}</span>
+            </button>
+          </div>
         )}
       </section>
     );
