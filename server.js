@@ -3958,7 +3958,9 @@ async function initDatabase() {
       ['total_entries', 'INTEGER'], ['is_bagged', 'INTEGER DEFAULT 0'], ['bag_day', 'INTEGER'], ['locked_amount', 'INTEGER'],
       ['is_final_table', 'INTEGER DEFAULT 0'], ['places_left', 'INTEGER'], ['first_place_prize', 'INTEGER'], ['is_reg_closed', 'INTEGER DEFAULT 0'],
       ['bubble', 'INTEGER'], ['is_busted', 'INTEGER DEFAULT 0'], ['is_deal', 'INTEGER DEFAULT 0'], ['deal_place', 'INTEGER'], ['deal_payout', 'INTEGER'],
-      ['play_started_at', 'DATETIME'], ['table_no', 'TEXT'], ['seat_no', 'INTEGER']]) {
+      ['play_started_at', 'DATETIME'], ['table_no', 'TEXT'], ['seat_no', 'INTEGER'],
+      // The room's clock level when the update was made (2026-12-04, docs/catalogues/bankroll-standard 11).
+      ['level', 'INTEGER']]) {
       if (!have.has(c)) db.run(`ALTER TABLE live_updates ADD COLUMN ${c} ${type}`);
     }
   }
@@ -6955,6 +6957,10 @@ app.get('/api/tracking', authenticateToken, (req, res) => {
     const entries = [];
     while (stmt.step()) { entries.push(stmt.getAsObject()); }
     stmt.free();
+    // Each result's run from the player's own live updates (lib/run-facts.js; bankroll catalogue 11-13): the level
+    // they came in at, where they went out, and the stack before it in big blinds.
+    const runs = require('./lib/run-facts').runFacts(db, req.user.id);
+    for (const e of entries) Object.assign(e, runs.get(Number(e.tournament_id)) || {});
     res.json(entries);
   } catch (error) {
     console.error(error);
@@ -7268,8 +7274,8 @@ app.post('/api/live-update', authenticateToken, requireRegistered, async (req, r
     if (!inSchedule) return res.status(400).json({ error: 'Tournament not in your schedule' });
 
     db.run(
-      `INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, bb_ante, is_reg_closed, bubble, is_itm, locked_amount, is_final_table, places_left, first_place_prize, is_deal, deal_place, deal_payout, is_busted, total_entries, is_bagged, bag_day, play_started_at, table_no, seat_no, created_at)
-       VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))`,
+      `INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, bb_ante, is_reg_closed, bubble, is_itm, locked_amount, is_final_table, places_left, first_place_prize, is_deal, deal_place, deal_payout, is_busted, total_entries, is_bagged, bag_day, play_started_at, table_no, seat_no, created_at, level)
+       VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?)`,
       [req.user.id, tournamentId,
        Math.round(Number(stack)) || 0,
        sb ? Math.round(Number(sb)) : null,
@@ -7292,7 +7298,9 @@ app.post('/api/live-update', authenticateToken, requireRegistered, async (req, r
        playStartedAt || null,
        // A bust ends the seat; a bag keeps it as the next day's (Features 12).
        isBusted ? null : tableNo, isBusted ? null : seatNo,
-       madeAt]
+       madeAt,
+       // The room's clock level the app saw (1 to 200), else none.
+       (Number.isInteger(Number(req.body.level)) && Number(req.body.level) >= 1 && Number(req.body.level) <= 200) ? Number(req.body.level) : null]
     );
     await saveDatabase();
 

@@ -49,6 +49,7 @@ import { noteReviewMoment } from './utils/review-prompt.js';
 import { noteInstallMoment, sendAppleAdsToken } from './utils/attribution.js';
 import { send as sendOrKeep, startWriteQueue, onFlushed, useWaitingWrites } from './utils/write-queue.js';
 import { refreshLiveSession } from './hooks/useLiveCashSession.js';
+import { clockNow } from './utils/live-clocks.js';
 import { captureLanding } from './utils/live-page.js';
 import DesktopRail from './components/DesktopRail.jsx';
 import DesktopEventDetail from './components/DesktopEventDetail.jsx';
@@ -944,7 +945,14 @@ function App() {
     try {
       // Sent now, or with no signal kept on this phone and sent when it returns, with the time it was made
       // (utils/write-queue.js; docs/catalogues/bankroll-standard 19).
-      const r = await sendOrKeep({ path: '/live-update', body: { ...data, at: new Date().toISOString() }, token, kind: 'live', label: 'Live update' });
+      // The room's level now, from its clock when one runs (bankroll catalogue 11): the first update's is the level
+      // the player came in at, a bust's the level they went out at. Blinds the update leaves out come from the clock.
+      const c = data && data.tournamentId ? clockNow(data.tournamentId) : null;
+      const withClock = !c ? data : {
+        ...data, level: c.level,
+        ...(data.sb == null && data.bb == null && c.bb ? { sb: c.sb, bb: c.bb, ...(c.ante ? { bbAnte: c.ante } : {}) } : {}),
+      };
+      const r = await sendOrKeep({ path: '/live-update', body: { ...withClock, at: new Date().toISOString() }, token, kind: 'live', label: 'Live update' });
       if (r.queued) {
         // The run's card shows the new figures at once; the server's copy replaces them once it goes.
         setMyActiveUpdates((prev) => (prev || []).map((u) => (Number(u.tournament_id) !== Number(data.tournamentId) ? u : {

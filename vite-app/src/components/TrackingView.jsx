@@ -10,6 +10,7 @@ import WrapUpViewer from './WrapUpViewer.jsx';
 import { API_URL } from '../utils/api.js';
 import { loadRates } from '../utils/fx.js';
 import EditHistory from './EditHistory.jsx';
+import { runLine } from '../utils/run-line.js';
 import { tournamentPreviewQuery } from '../utils/standing-ui.js';
 import {
   getToday, getNow, currencySymbol, nativeCurrency,
@@ -420,6 +421,8 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
                 </p>
               )}
               {entry.notes && <p className="tr-seat tr-seat-2 tr-card-notes">{entry.notes}</p>}
+              {/* Where the run started and ended, from the player's live updates and the room's clock (catalogue 11). */}
+              {runLine(entry) && <p className="tr-seat tr-seat-2 tr-card-notes tr-run-line">{runLine(entry)}</p>}
               {/* Each change to this result (lib/edit-history.js; bankroll catalogue 22), read when the card opens. */}
               {open && <EditHistory kind="result" id={entry.id} token={historyToken} currency={from} />}
               <div className="tracking-actions">

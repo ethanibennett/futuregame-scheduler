@@ -109,6 +109,17 @@ export function registerClock(id, coords) {
 function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const snapshot = () => clocks;
 
+/**
+ * The room's clock for an event as a live update records it (docs/catalogues/bankroll-standard 11, 2026-12-04): the level
+ * and blinds it is on now, or null when no clock for it is running (or it has gone stale). An update then keeps the
+ * level it was made at: the first, the level the player came in at; a bust, the level they went out at.
+ */
+export function clockNow(id, now = Date.now()) {
+  const v = liveView(clocks[id], now);
+  if (!v || v.stale || v.level == null) return null;
+  return { level: Number(v.level), sb: Number(v.sb) || null, bb: Number(v.bb) || null, ante: Number(v.ante) || null };
+}
+
 /** Every clock answer, re-rendering when a poll lands. */
 export function useClockStore() {
   return useSyncExternalStore(subscribe, snapshot, snapshot);

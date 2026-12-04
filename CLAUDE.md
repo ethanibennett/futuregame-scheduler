@@ -608,7 +608,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   (kind `results`, on by default, its own row in Settings > Notifications; at most 4 a day, once per event by ref
   `log:<id>`) for each saved event of yesterday with no result, not Didn't play, not still bagged and not Personal:
   "How did it go?", opening `/?log=<id>`, which App turns into the result form for that event once My Schedule is in
-  (`LOG_PARAM`, `logIdFrom` in `openAppUrl`). `npm run test:result-prompts` (ports 5100-5109). The
+  (`LOG_PARAM`, `logIdFrom` in `openAppUrl`). `npm run test:result-prompts` (ports 5100-5109).
+  **The bust, measured** (same picks, 11; `lib/run-facts.js`, `utils/run-line.js`): every live update the app posts
+  carries the room's clock level when its clock runs (`clockNow` in utils/live-clocks.js; `live_updates.level`), and
+  blinds left out come from the clock. `GET /api/tracking` adds each result's run from the player's own updates:
+  `entry_level`, `entry_bb`, `start_stack` (the first), `bust_level`, `bust_sb`, `bust_bb` (the last bust), `bust_stack`,
+  `bust_stack_bb` (the update before it); the result card reads "In at level 6 · out at level 14 (2K/4K) with 22 BB".
+  `npm run test:run-facts` (ports 5110-5119). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
