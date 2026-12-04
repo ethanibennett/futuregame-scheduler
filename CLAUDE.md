@@ -622,7 +622,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   'travel-day'`, `tournament_id` the day; written again from the items each save, gone with the day: `syncExpenses`
   in lib/travel-details.js), so trips, Reports and the ledger count them. A Personal day's `date` is text ("December 8,
   2026"): read it with `normaliseDate`. The trip page ends "Worth it: up $X after $Y of travel and stay" (or "Not this
-  time"). The
+  time").
+  **Cash sessions that fill themselves** (same picks, 15; `suggestStart` in utils/cash-rooms.js): Start live session
+  offers, in one tap (Use it), the nearest room on the cash board with a game running (from the player's cash
+  location), the player's usual stakes when they run there, else its busiest game, and the buy-in they last brought
+  to those stakes. `suggest-start.test.mjs` in `npm test`. The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

@@ -22,6 +22,7 @@ import { useLineStyle } from '../utils/line-style.js';
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBankrollSide } from '../hooks/useBankrollSide.js';
+import { suggestStart } from '../utils/cash-rooms.js';
 import { API_URL } from '../utils/api.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 import { CURRENCY_CONFIG, formatCurrencyAmount, getVenueInfo, getVenueBrandColor } from '../utils/utils.js';
@@ -222,18 +223,35 @@ function SessionForm({ bk, rooms, sessions, session, onSave, onCancel, busy, tok
 }
 
 // ── Start a session ─────────────────────────────────────────────────────────
-function StartForm({ bk, rooms, sessions, onStart, onCancel, busy }) {
+function StartForm({ bk, rooms, sessions, onStart, onCancel, busy, suggestion = null }) {
   const d = useMemo(() => sessionDefaults(sessions), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [room, setRoom] = useState(d.room);
   const [game, setGame] = useState(d.game);
   const [stakes, setStakes] = useState(d.stakes);
   const [buyIn, setBuyIn] = useState(d.buyIn);
   const [bankroll, setBankroll] = useState(defaultBankrollFor(bk.selected, bk.bankrolls));
+  const [slug, setSlug] = useState(null);
   const submit = () => onStart({
-    room, venueSlug: slugForRoom(room, rooms) || (room === d.room ? d.venueSlug : null), game, stakes, buyIn: Number(buyIn), bankroll, date: localDay(), tz: deviceZone(),
+    room, venueSlug: slug || slugForRoom(room, rooms) || (room === d.room ? d.venueSlug : null), game, stakes, buyIn: Number(buyIn), bankroll, date: localDay(), tz: deviceZone(),
   });
+  // The nearest room running a game, offered in one tap (bankroll catalogue 15): only when it is not what is filled in.
+  const s = suggestion;
+  const offer = s && !(s.room === room && s.stakes === stakes);
+  const take = () => {
+    setRoom(s.room); setSlug(s.slug); setStakes(s.stakes);
+    if (CASH_GAMES.includes(s.game)) setGame(s.game);
+    if (s.buyIn) setBuyIn(String(s.buyIn));
+  };
   return (
     <section className="cs-form" aria-label="Start a session">
+      {offer && (
+        <div className="cs-suggest">
+          <p className="cs-t cs-note cs-suggest-what">
+            {`Nearest running: ${s.room}${s.miles != null ? ` (${s.miles} mi)` : ''} · ${s.game} ${s.stakes} · ${s.tables} table${s.tables === 1 ? '' : 's'}`}
+          </p>
+          <Btn w={8} onClick={take}>Use it</Btn>
+        </div>
+      )}
       <div className="cs-fields">
         <Field label="Buy-in" big><Num value={buyIn} placeholder="0" autoFocus onChange={(e) => setBuyIn(e.target.value)} /></Field>
         <Field label="Stakes" big><input value={stakes} maxLength={20} placeholder="2/5" onChange={(e) => setStakes(e.target.value)} /></Field>
@@ -681,15 +699,26 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   const liveId = live ? live.id : null;
   useEffect(() => { if (loaded) load(); }, [liveId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The cash watcher's rooms, for the room field (admin-only proxy; offline is fine).
+  // The cash watcher's rooms, for the room field, and the board as it stands with the player's cash location, for
+  // what Start offers (bankroll catalogue 15; offline is fine: nothing is offered).
+  const [board, setBoard] = useState({ venues: [], here: null });
   useEffect(() => {
     let on = true;
     fetch(`${API_URL}/cash/current`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (on && d && Array.isArray(d.venues)) setVenues(d.venues.filter((v) => v && v.name).map((v) => ({ slug: v.slug, name: v.name }))); })
+      .then((d) => {
+        if (!on || !d || !Array.isArray(d.venues)) return;
+        setVenues(d.venues.filter((v) => v && v.name).map((v) => ({ slug: v.slug, name: v.name })));
+        setBoard((b) => ({ ...b, venues: d.venues }));
+      })
+      .catch(() => {});
+    fetch(`${API_URL}/cash/location`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((l) => { if (on && l && l.lat != null) setBoard((b) => ({ ...b, here: { lat: l.lat, lon: l.lon } })); })
       .catch(() => {});
     return () => { on = false; };
   }, [token]);
+  const suggestion = useMemo(() => suggestStart(board.venues, board.here, sessions), [board, sessions]);
   const rooms = useMemo(() => roomSuggestions(venues, sessions), [venues, sessions]);
 
   // "Edit in Results" from the bankroll dashboard's Sessions tab: that session's edit screen, in view
@@ -844,7 +873,7 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   } else if (shown === 'add' || shown === 'start' || editId) {
     head = <>{back}<h2 className="cs-t cs-title">{shown === 'start' ? 'Start a session' : editId ? 'Edit session' : 'Add a session'}</h2></>;
     body = shown === 'start'
-      ? <StartForm bk={bk} rooms={rooms} sessions={ended} busy={busy} onStart={start} onCancel={() => go('list')} />
+      ? <StartForm bk={bk} rooms={rooms} sessions={ended} busy={busy} onStart={start} onCancel={() => go('list')} suggestion={suggestion} />
       : editId && !current ? null
         : <>
           {twin && !editId && (

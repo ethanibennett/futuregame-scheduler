@@ -436,3 +436,6 @@
    the text colour (it asks), with Add again and Cancel, 3r clear of the form. */
 .cs-twin { margin-bottom: calc(var(--subrow) * 3); }
 .cs-twin .cs-note { color: var(--text); height: auto; }
+/* What Start offers (bankroll catalogue 15): the nearest room running a game, its stakes and tables, then Use it. */
+.cs-suggest { display: flex; align-items: center; gap: var(--gu); margin-bottom: calc(var(--subrow) * 2); }
+.cs-suggest-what { flex: 1 1 auto; min-width: 0; height: auto; color: var(--text); }

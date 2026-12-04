@@ -17,6 +17,34 @@ const placeOf = (v) => {
   return v && v.lat != null && v.lon != null && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 };
 
+/**
+ * What Start live session offers (docs/catalogues/bankroll-standard 15, 2026-12-04): the nearest room on the cash board
+ * with a game running, and in it the player's usual stakes when they are running there, else its busiest game; the
+ * buy-in the player last brought to those stakes. venues: /api/cash/current's; here: the cash location ({ lat, lon }
+ * or { lat, lng }); sessions: the player's (newest first). -> { room, slug, game, stakes, tables, miles, buyIn } or null.
+ */
+const ZERO = /^0[-/]0\b/;
+const stakesKey = (s) => String(s || '').trim().replace(/\s+/g, '').replace(/-/g, '/').toLowerCase();
+export function suggestStart(venues, here, sessions = []) {
+  const from = here && Number.isFinite(Number(here.lat)) ? { lat: Number(here.lat), lng: Number(here.lng != null ? here.lng : here.lon) } : null;
+  const live = (v) => (v.games || []).filter((g) => (g.tablesRunning || 0) > 0 && !ZERO.test(String(g.stakes || '')));
+  const ordered = orderRooms((venues || []).filter((v) => live(v).length), from, (v) => live(v).reduce((a, g) => a + (g.tablesRunning || 0), 0));
+  const v = ordered[0];
+  if (!v) return null;
+  const done = (sessions || []).filter((s) => s && !s.live && s.ended_at);
+  const usual = done.length ? stakesKey(done[0].stakes) : '';
+  const games = live(v).sort((a, b) => (b.tablesRunning || 0) - (a.tablesRunning || 0));
+  const g = games.find((x) => usual && stakesKey(x.stakes) === usual) || games[0];
+  const stakes = String(g.stakes || '').replace(/-/g, '/');
+  const before = done.find((s) => stakesKey(s.stakes) === stakesKey(stakes));
+  const buyIn = before && Number(before.buy_in) > 0 ? Math.round(Number(before.buy_in) / ((Number(before.rebuys) || 0) + 1)) : null;
+  const p = placeOf(v);
+  return {
+    room: v.name || '', slug: v.slug || null, game: g.gameType || 'NLH', stakes, tables: g.tablesRunning || 0,
+    miles: from && p ? Math.round(milesBetween(from, p) * 10) / 10 : null, buyIn,
+  };
+}
+
 /** The rooms nearest first; rooms with no place after them. `tables(v)` is a room's running tables. */
 export function orderRooms(venues, here, tables = (v) => v._totalTables || 0) {
   const from = here && Number.isFinite(Number(here.lat)) && Number.isFinite(Number(here.lng))
