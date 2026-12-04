@@ -79,11 +79,11 @@ export default function DesktopRail({ current, onChange, isAdmin, showCash = isA
   // Yours, then the admin tools under their own caption (UX pick 106, as the avatar menu, pick 49).
   const secondary = [
     { id: 'social', label: 'Social', icon: Icon.people },
+    // Staking for every registered player (bankroll catalogue 8, 2026-12-04; App.jsx's username menu has it too).
+    ...(bankrollOn ? [{ id: 'staking', label: 'Staking', icon: Icon.handshake }] : []),
     { id: 'settings', label: 'Settings', icon: Icon.gear },
   ];
   const adminTools = isAdmin ? [
-    // Staking had no way in once Cash took its primary slot (App.jsx's username menu has it too).
-    { id: 'staking', label: 'Staking', icon: Icon.handshake },
     { id: 'admin', label: 'Admin', icon: Icon.lock },
     // The admin alerts' "what this batch added" lists (AdminBatchesView); App opens the newest.
     { id: 'batches', label: 'New Events', icon: Icon.bell },

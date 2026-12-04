@@ -94,9 +94,13 @@ async function down(child) {
     await test('solver: no token 401', async () => {
       assert.strictEqual((await request('GET', '/api/solver/games')).status, 401);
     });
-    await test('staking: normal user 403 on read and write, admin allowed', async () => {
-      assert.strictEqual((await request('GET', '/api/staking/series', { headers: normal })).status, 403);
-      assert.strictEqual((await request('POST', '/api/staking/series', { headers: normal, body: { name: 'x' } })).status, 403);
+    // Staking for every player (owner, 2026-12-04; bankroll catalogue 8): a guest is refused, a registered player has
+    // their own staking, and the standing roster stays the admins' (and the console owner's).
+    await test('staking: guest 403; a player reads and writes their own; the standing roster stays the admins\'', async () => {
+      assert.strictEqual((await request('GET', '/api/staking/series', { headers: guest })).status, 403);
+      assert.strictEqual((await request('GET', '/api/staking/series', { headers: normal })).status, 200);
+      assert.notStrictEqual((await request('POST', '/api/staking/series', { headers: normal, body: { name: 'x' } })).status, 403);
+      assert.strictEqual((await request('GET', '/api/staking/standing/backers', { headers: normal })).status, 403);
       assert.notStrictEqual((await request('GET', '/api/staking/series', { headers: admin })).status, 403);
     });
     await test('scan-table: guest refused before any upload is read', async () => {

@@ -548,7 +548,7 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   bankrolls, expenses, income and trips, the tax report and its preparer links, Analytics and the Lines view are any
   registered account's. Server: `requireBankroll` (= `requireRegistered`) in server.js is passed to each bankroll module
   in place of `requireAppAdmin`, and `isBankrollReq` lets a result be filed under the caller's own bankroll; the
-  dashboard import and the money cutover keep their owner checks, and `/api/staking` stays the admins'. App:
+  dashboard import and the money cutover keep their owner checks, and `/api/staking` was the admins' until pick 8 (below). App:
   `bankrollOn` (App.jsx) where `isAdmin` gated the bankroll; Backers (staking) is left out of a player's strip and
   rail (`withoutBackers`), and the backers' notices (`notifyToken`, `previewToken`) stay `isAdmin`.
   **Logging with no signal** (same picks, 19; `utils/write-queue.js`, `lib/client-ref.js`): a result, a live update, a
@@ -708,7 +708,16 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   card in Staking has Share to a group (the player's groups), which posts its line and link ("Selling 30% of my WSOP
   2027 action at 1.2 markup, 1% $36. Ask for a piece: <link>") through the group's own messages route; in the group's
   feed a message carrying a `/p/<token>` link reads as its words with See the package, where a member asks for a piece;
-  the player accepts there as before, which makes the backer and the series agreement. No money moves. The
+  the player accepts there as before, which makes the backer and the series agreement. No money moves.
+  **Staking for every player** (same picks, 8): `/api/staking` is behind `requireRegistered` (a guest refused), and a
+  player has their own series, backers, agreements, settlement sheets, packages and series backers' page links (every
+  route scopes by `user_id`; packages and the page link mounted with requireRegistered in lib/feature-mounts.js). The
+  standing roster (`/api/staking/standing/*`, its payouts and page options, the Backers section of Bankroll) keeps its
+  per-route requireAppAdmin and console-owner check: it is the dashboard's one person's (`console_records`), so the
+  Sunday reminders, Discord DMs, Notify tap and Settled handshake stay the owner's. App: Staking in the rail's second
+  group and the phone's username menu for `bankrollOn`; StakingView's `standing` prop (admins) shows the Standing tab.
+  `npm run test:staking-players` (ports 5200-5209: two players, neither sees or changes the other's); test:gates and the
+  settlement suite hold the new gate. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

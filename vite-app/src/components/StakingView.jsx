@@ -215,7 +215,9 @@ function StakingSettings({ token, tournaments, onBack }) {
 
 // ── Main Staking View ──────────────────────────────────────
 
-export default function StakingView({ token, tournaments, mySchedule, deepLink = null }) {
+// standing: the console owner's standing roster (Standing), the admins' alone; every other registered player has
+// Series, Backers and Summary, their own (bankroll catalogue 8, 2026-12-04).
+export default function StakingView({ token, tournaments, mySchedule, deepLink = null, standing = true }) {
   const [subView, setSubView] = useState(deepLink && deepLink.standing ? 'standing' : 'list'); // list | detail | backers | backerSummary | settings | standing
   // A deep link to #staking/standing (§11.5) opens the Standing section; a later one does too.
   useEffect(() => { if (deepLink && deepLink.standing) setSubView('standing'); }, [deepLink]);
@@ -248,9 +250,9 @@ export default function StakingView({ token, tournaments, mySchedule, deepLink =
     return <StakingSettings token={token} tournaments={tournaments} onBack={() => setSubView('list')} />;
   }
 
-  const strip = <StakingStrip value={subView} onChange={(k) => { if (subView === 'standing') fetchBackers(); setSubView(k); }} />;
+  const strip = <StakingStrip standing={standing} value={subView} onChange={(k) => { if (subView === 'standing') fetchBackers(); setSubView(k); }} />;
 
-  if (subView === 'standing') {
+  if (subView === 'standing' && standing) {
     return <>{strip}<StandingView token={token} backers={backers} /></>;
   }
 
@@ -308,10 +310,10 @@ export default function StakingView({ token, tournaments, mySchedule, deepLink =
    5r tall, the one in view tinted, over every staking page but a series' own detail and the settings. They were four
    outlined buttons beside the title, which read as actions, with nothing marking where you were. */
 const STAKING_PLACES = [['list', 'Series'], ['standing', 'Standing'], ['backers', 'Backers'], ['backerSummary', 'Summary']];
-function StakingStrip({ value, onChange }) {
+function StakingStrip({ value, onChange, standing = true }) {
   return (
     <div className="kind-toggles results-kind-tabs stk-strip" role="tablist" aria-label="Staking">
-      {STAKING_PLACES.map(([k, label]) => (
+      {STAKING_PLACES.filter(([k]) => standing || k !== 'standing').map(([k, label]) => (
         <button key={k} type="button" role="tab" aria-selected={value === k} className={'kind-toggle' + (value === k ? ' active' : '')}
           onClick={() => onChange(k)}><span className="kind-toggle-label">{label}</span></button>
       ))}

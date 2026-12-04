@@ -505,7 +505,11 @@ function requireAppAdmin(req, res, next) {
   next();
 }
 app.use('/api/solver', authenticateToken, requireAppAdmin);
-app.use('/api/staking', authenticateToken, requireAppAdmin);
+// Staking for every player (owner, 2026-12-04, docs/catalogues/bankroll-standard 8): a registered account's own series,
+// backers, agreements, settlement sheets and packages (every route below scopes by user_id); a guest is still refused.
+// The standing roster (/api/staking/standing/*, the backers' payouts and page options) keeps its own requireAppAdmin and
+// console-owner check per route: it is the dashboard's one person's.
+app.use('/api/staking', authenticateToken, requireRegistered);
 
 // Every admin check in this file (the two sets above and the quick-add gate) trusts the USERNAME
 // in the JWT. Registration already refuses case-insensitive

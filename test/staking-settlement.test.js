@@ -329,9 +329,11 @@ function figures(e, want, label = '') {
     await log(a2, T.t2, { bulletsUsed: 1, buyinAmount: 1000, cashAmount: 3000, status: 'cashed' });
     await log(a3, T.t2, { bulletsUsed: 1, buyinAmount: 1000, cashAmount: 3000, status: 'cashed' });
 
-    await test('who may read a sheet: no login 401, a plain user 403, another admin 404 (not theirs)', async () => {
+    // Staking for every player (bankroll catalogue 8, 2026-12-04): a plain user is through the gate now, and the sheet,
+    // not theirs, is a 404 to them as to another admin.
+    await test('who may read a sheet: no login 401, a plain user or another admin 404 (not theirs)', async () => {
       assert.strictEqual((await sheet(s1, null)).status, 401);
-      assert.strictEqual((await sheet(s1, plain)).status, 403);
+      assert.strictEqual((await sheet(s1, plain)).status, 404);
       assert.strictEqual((await sheet(s1, other)).status, 404);
     });
 

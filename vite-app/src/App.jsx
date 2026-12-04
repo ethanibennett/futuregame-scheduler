@@ -2883,8 +2883,10 @@ function App() {
             <div data-money-zone="" className={'tab-panel' + (currentView === 'staking' ? ' tab-active' : '')} data-tab="staking" style={{display: currentView === 'staking' ? undefined : 'none', height: currentView === 'staking' ? '100%' : undefined}}>
             <TabErrorBoundary name="Staking" onSchedule={() => setCurrentView('tournaments')}>
             {visitedTabs.has('staking') && (
-              isAdmin
-                ? <Suspense fallback={<LazyFallback />}><StakingView token={token} tournaments={tournaments} mySchedule={scheduleShown} deepLink={isAdmin ? deepLink : null} /></Suspense>
+              // Staking for every player (bankroll catalogue 8): their own series, backers and packages; the
+              // standing roster (Standing) stays the admins'.
+              bankrollOn
+                ? <Suspense fallback={<LazyFallback />}><StakingView token={token} tournaments={tournaments} mySchedule={scheduleShown} deepLink={isAdmin ? deepLink : null} standing={isAdmin} /></Suspense>
                 : <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'calc(var(--subrow) * 7.5) calc(var(--subrow) * 2.5)',textAlign:'center'}}>
                     <h2 style={{fontFamily:"'Univers Condensed', 'Univers', sans-serif",fontSize:'calc(var(--gu) * 1.914)',fontWeight:700,color:'var(--text)',margin:'0 0 calc(var(--subrow) * 1)'}}>Staking</h2>
                     <p style={{color:'var(--text-muted)',fontSize:'calc(var(--gu) * 1.325)',margin:0}}>Coming Soon</p>
@@ -3167,11 +3169,11 @@ function App() {
                   );
                   const mine = [
                     !isDesktop && row('social', 'Social', Icon.people, go('social')),
+                    bankrollOn && !isDesktop && row('staking', 'Staking', Icon.handshake, go('staking')),
                     row('settings', 'Settings', Icon.gear, go('settings')),
                     !isGuest && row('report', 'Report a problem', Icon.warn, () => { setShowUserMenu(false); setShowReport(true); }),
                   ].filter(Boolean);
                   const admin = isAdmin && !isDesktop ? [
-                    row('staking', 'Staking', Icon.handshake, go('staking')),
                     row('admin', evalPct != null ? `Admin \u00b7 eval ${evalPct}%` : 'Admin', Icon.lock, go('admin')),
                     row('batches', 'New Events', Icon.bell, go('batches')),
                   ] : [];

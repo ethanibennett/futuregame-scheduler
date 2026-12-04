@@ -17,7 +17,7 @@ App Store review build.
 | 5 | Expenses, income and Trips | Shipped 2026-12-04 |
 | 6 | Goals and Rules | Shipped 2026-12-04 |
 | 7 | Import from any tracker, for everyone | Shipped 2026-12-04 |
-| 8 | Staking for every player | To do |
+| 8 | Staking for every player | Shipped 2026-12-04 in part: series, backers, agreements, settlement sheets, packages and series backers' pages for every player. The standing roster (standing backers' pages, partial payments, Sunday reminders) is still the console owner's: it lives in the dashboard's records and needs its own move |
 | 9 | The tax report | Shipped 2026-12-04 |
 | 10 | Results that log themselves | Shipped 2026-12-04 (09:00 ET push for yesterday's unlogged events; opens the filled form) |
 | 11 | The bust, measured | Shipped 2026-12-04 (every live update keeps the clock's level; a result shows "In at level 6 · out at level 14 (2K/4K) with 22 BB") |
@@ -58,7 +58,7 @@ The screens were built and tested for the admins' beta; opening them was a gate,
 `bankroll-ledger`, `bankroll-management`, `bankroll-import`, `bankroll-transactions`, `bankroll-reports`, `money-homes`,
 `/api/analytics`, `/api/tax-report/entries`, and (in `lib/feature-mounts.js`) the tax links and the CSV column read;
 `isBankrollReq` lets any registered account file a result under its own bankroll. The dashboard import and the money
-cutover keep their owner checks; `/api/staking` stays the admins'. App: `bankrollOn` in App.jsx; Backers is left out
+cutover keep their owner checks; `/api/staking` stayed the admins' until 8. App: `bankrollOn` in App.jsx; Backers is left out
 of a player's strip and rail (`withoutBackers` in CashLive.jsx).
 
 Checked: every gate test now holds a guest to 403 and an ordinary account to its own data (bankrolls, ledger, reports,

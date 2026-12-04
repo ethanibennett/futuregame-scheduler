@@ -85,6 +85,7 @@
     "test:result-prompts": "node test/result-prompts.test.js",
     "test:run-facts": "node test/run-facts.test.js",
     "test:linked-hands": "node test/linked-hands.test.js",
+    "test:staking-players": "node test/staking-players.test.js",
     "test:benchmarks": "node test/benchmarks.test.js",
     "test:bulk-records": "node test/bulk-records.test.js",
     "test:bankroll-ask": "node test/bankroll-ask.test.js",
