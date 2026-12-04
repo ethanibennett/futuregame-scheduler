@@ -646,6 +646,7 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   // the right. On the phone, and without a pane, a session opens as its own screen as before.
   const side = useBankrollSide(true);
   const [selId, setSelId] = useState(null);
+  const [twin, setTwin] = useState(null);   // { body, dup }: the session the server says is logged already
 
   const call = useCallback(async (method, path, body) => {
     const res = await fetch(`${API_URL}/cash-sessions${path}`, {
@@ -795,6 +796,8 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
     if (id) { await call('PUT', `/${id}`, body); go({ detail: id }); return; }
     // A past session added with no signal waits on this device like a live one's writes.
     const r = await sendOrKeep({ path: '/cash-sessions', body, token, kind: 'cash', label: 'Cash session' });
+    // One just like it is logged already (docs/catalogues/bankroll-standard 26): asked above the form, nothing saved.
+    if (r.status === 409 && r.data && r.data.duplicate) { setTwin({ body, dup: r.data.duplicate }); return QUEUED; }
     if (r.error) throw new Error(r.error);
     if (r.queued) { toast.success(NO_SIGNAL); go('list'); return QUEUED; }
     noteInstallMoment('result');
@@ -837,8 +840,19 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
     body = shown === 'start'
       ? <StartForm bk={bk} rooms={rooms} sessions={ended} busy={busy} onStart={start} onCancel={() => go('list')} />
       : editId && !current ? null
-        : <SessionForm key={editId || 'add'} bk={bk} rooms={rooms} sessions={ended} session={current} busy={busy} token={token}
-          onSave={(b) => save(b, editId)} onCancel={() => go(editId ? { detail: editId } : 'list')} />;
+        : <>
+          {twin && !editId && (
+            <div className="cs-twin" role="alert">
+              <p className="cs-t cs-note">{`A session on ${fmtDay(twin.dup.session_date)}${twin.dup.room ? ` at ${twin.dup.room}` : ''}${twin.dup.stakes ? `, ${twin.dup.stakes}` : ''}, ${formatCurrencyAmount(twin.dup.buy_in, twin.dup.currency)} in and ${formatCurrencyAmount(twin.dup.cash_out, twin.dup.currency)} out, is already logged. Add this one too?`}</p>
+              <div className="cs-actions">
+                <Btn kind="brand" w={11} disabled={busy} onClick={() => { const b = twin.body; setTwin(null); save({ ...b, allowDuplicate: true }); }}>Add again</Btn>
+                <Btn w={8} onClick={() => setTwin(null)}>Cancel</Btn>
+              </div>
+            </div>
+          )}
+          <SessionForm key={editId || 'add'} bk={bk} rooms={rooms} sessions={ended} session={current} busy={busy} token={token}
+            onSave={(b) => save(b, editId)} onCancel={() => { setTwin(null); go(editId ? { detail: editId } : 'list'); }} />
+        </>;
   } else if (detailId && current) {
     fabAway = false;
     head = (

@@ -35,7 +35,7 @@ App Store review build.
 | 23 | Every screen agrees to the cent | To do |
 | 24 | Time zones and midnight | To do |
 | 25 | Your data, always yours | To do |
-| 26 | A duplicate guard | To do |
+| 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |
 | 27 | Is my win rate real? | To do |
 | 28 | A calendar heat map | To do |
 | 29 | Rakeback, comps and promos | To do |

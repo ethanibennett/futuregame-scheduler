@@ -20,7 +20,7 @@ import { FirstRun, LoadFailed } from './EmptyState.jsx';
 import { Bone } from './SkeletonBankroll.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
 import { API_URL } from '../utils/api.js';
-import { CURRENCY_CONFIG, convertAmount, nativeCurrency, getToday, normaliseDate, MINUS } from '../utils/utils.js';
+import { CURRENCY_CONFIG, convertAmount, nativeCurrency, getToday, normaliseDate, MINUS, formatCurrencyAmount } from '../utils/utils.js';
 import { BANKROLL_ALL, BANKROLL_MAIN, bankrollQuery, entryBankrollKey } from '../utils/bankrolls.js';
 import {
   EXPENSE_CATEGORIES, INCOME_CATEGORIES, categoryLabel, totalsByCategory, inYear, tripPnl, isOutsideRoll, OUTSIDE_ROLL_LABEL,
@@ -65,7 +65,7 @@ function useApi(token) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Request failed');
+    if (!res.ok) { const e = new Error(data.error || 'Request failed'); e.status = res.status; e.duplicate = data.duplicate || null; throw e; }
     return data;
   }, [token]);
 }
@@ -170,21 +170,26 @@ function TxSheet({ api, toast, tx, preset, bankrolls, trips, events, onSaved, on
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, 60), [events]);
 
-  const save = async () => {
+  // A duplicate guard (docs/catalogues/bankroll-standard 26): the server asks when one just like it is logged already.
+  const [twin, setTwin] = useState(null);
+  const save = async (again = false) => {
     if (!parsed || busy) return;
     setBusy(true);
     const body = {
       kind, category, amount: parsed, currency, date, bankroll,
       tripId: tripId === '' ? null : Number(tripId),
       tournamentId: tournamentId === '' ? null : Number(tournamentId),
-      series, note,
+      series, note, ...(again === true ? { allowDuplicate: true } : {}),
     };
     try {
       if (editing) await api('PUT', `/transactions/${tx.id}`, body);
       else await api('POST', '/transactions', body);
       toast.success(editing ? 'Saved' : (kind === 'income' ? 'Income added' : 'Expense added'));
       onSaved();
-    } catch (e) { toast.error(e.message); setBusy(false); }
+    } catch (e) {
+      if (e.duplicate) { setTwin(e.duplicate); setBusy(false); return; }
+      toast.error(e.message); setBusy(false);
+    }
   };
   const remove = async () => {
     if (busy) return;
@@ -257,8 +262,15 @@ function TxSheet({ api, toast, tx, preset, bankrolls, trips, events, onSaved, on
         </Field>
         <Field label="Series / venue" wide><input value={series} maxLength={80} placeholder="Optional" onChange={(e) => setSeries(e.target.value)} /></Field>
       </div>
+      {twin && (
+        <p className="an-p tx-twin" role="alert" style={{ marginTop: 'calc(var(--subrow) * 2)', color: 'var(--text)' }}>
+          {`${twin.kind === 'income' ? 'Income' : 'An expense'} of ${formatCurrencyAmount(Math.abs(Number(twin.amount) || 0), twin.currency)} on ${normaliseDate(twin.occurred_on)}${twin.note ? ` (${twin.note})` : ''} is already logged. Add this one too?`}
+        </p>
+      )}
       <div className="bk-actions">
-        <Btn kind="brand" disabled={!parsed || busy} onClick={save}>{editing ? 'Save' : 'Add'}</Btn>
+        {twin
+          ? <><Btn kind="brand" disabled={busy} onClick={() => save(true)}>Add again</Btn><Btn disabled={busy} onClick={() => setTwin(null)}>Cancel</Btn></>
+          : <Btn kind="brand" disabled={!parsed || busy} onClick={() => save()}>{editing ? 'Save' : 'Add'}</Btn>}
         {editing && <Btn kind="danger" disabled={busy} onClick={remove}>Delete</Btn>}
       </div>
     </Sheet>

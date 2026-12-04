@@ -576,7 +576,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   deposit, withdrawal or both sides of a transfer are copied into `trash` just before the DELETE (`trash.keep` in each
   route) and kept 30 days; Put back re-inserts every row with its own id (refused whole if an id is taken) and
   follows a result's or session's backer shares again; the app re-reads on `fg:records-changed`. Any new delete of a
-  money record should call `trash.keep` first. `npm run test:trash` (ports 5030-5039). The
+  money record should call `trash.keep` first. `npm run test:trash` (ports 5030-5039).
+  **A duplicate guard** (same picks, 26): adding a past cash session with the same day, room, stakes, buy-in and
+  cash-out as one logged, or an expense or income with the same day, kind, category, amount and currency, is a 409
+  `duplicate` (the row it matches, `record` naming the table) unless the body says `allowDuplicate`; the forms ask
+  "already logged, add this one too?" (Add again / Cancel). A result was already one per event. `npm run
+  test:duplicate-guard` (ports 5040-5049). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

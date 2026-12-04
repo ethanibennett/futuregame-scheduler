@@ -432,3 +432,7 @@
 .cs-brow > .cs-t.is-neg { color: var(--neg); }
 .cs-brow.is-total { box-shadow: inset 0 var(--bw-1) 0 0 var(--text-muted); }
 .cs-brow.is-total > .cs-t { font-weight: var(--fw-bold); }
+/* A session the server says is logged already (docs/catalogues/bankroll-standard 26): the question over the form, in
+   the text colour (it asks), with Add again and Cancel, 3r clear of the form. */
+.cs-twin { margin-bottom: calc(var(--subrow) * 3); }
+.cs-twin .cs-note { color: var(--text); height: auto; }

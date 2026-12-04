@@ -60,15 +60,24 @@ async function dumpFile(file) {
   const S2 = await sqlJs();
   const db = new S2.Database(fs.readFileSync(file));
   const out = {};
-  const t = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sqlite_sequence', 'money_import_runs') ORDER BY name");
+  // Not money data, so out of the comparison: the staging table, sign-in sessions (a row per sign-in, last_seen per
+  // request) and Recently deleted (a delete's copy, lib/trash.js).
+  const t = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sqlite_sequence', 'money_import_runs', 'user_sessions', 'trash') ORDER BY name");
   for (const [name] of t[0].values) {
     const r = db.exec(`SELECT * FROM ${name} ORDER BY rowid`);
-    out[name] = JSON.stringify(r.length ? r[0].values : []);
+    out[name] = r.length ? { cols: r[0].columns, rows: r[0].values } : { cols: [], rows: [] };
   }
   db.close();
   return out;
 }
-const diffTables = (a, b) => Object.keys({ ...a, ...b }).filter((k) => a[k] !== b[k]).sort();
+// Compared on the columns both copies have: the file lags the server's memory until a write saves it, so a column a
+// boot migration added (all NULL) appears in the later copy only, and is not a write by what is being checked.
+const tableKey = (t, cols) => JSON.stringify(t.rows.map((row) => cols.map((c) => row[t.cols.indexOf(c)])));
+const diffTables = (a, b) => Object.keys({ ...a, ...b }).filter((k) => {
+  if (!a[k] || !b[k]) return true;
+  const cols = a[k].cols.filter((c) => b[k].cols.includes(c));
+  return tableKey(a[k], cols) !== tableKey(b[k], cols);
+}).sort();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
