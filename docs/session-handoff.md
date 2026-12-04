@@ -14,6 +14,26 @@ wsop-console side and verified against both live services.
 
 ---
 
+## 2026-12-04 — The Bankroll Standard: all 40 picks, in progress
+
+- **The owner picked all 40** of `docs/catalogues/bankroll-standard` (artifact https://claude.ai/artifact/39apHtafEMTqsrcY37NHX7).
+  Its `README.md` is the tracker: one line a pick, its status. Update it as each lands.
+- **Shipped today:** 1-7 and 9 (the whole Bankroll for every registered account: `requireBankroll`, `bankrollOn`;
+  Backers stays the admins'), 19 (logging with no signal: `utils/write-queue.js`, `lib/client-ref.js`), 20 (exchange
+  rates by date: `lib/fx-history.js`, `utils/fx.js`; futurega.me fetches the ECB history at its first boot after this),
+  21 (Recently deleted: `lib/trash.js`), 22 (edit history: `lib/edit-history.js`), 26 (the duplicate guard). Each has its
+  CLAUDE.md paragraph under "The whole Bankroll, every player's" and its own `npm run test:*`.
+- **Also fixed:** the bankroll ledger test's tournaments table lacked `currency` (8 failures since 11 Nov); the
+  money-import tests' "nothing written on fetch" (failing before today: the file lagged the server's memory).
+- **Order for the rest:** 23-25 (robustness), then 10-18 (only-us), 27-37, 8 (staking for every player), 38-40.
+  31 and 32 are native (the Mac's build check compiles them); 38 needs the owner's Google Play account.
+- **Traps:** `server.js` and `vite-app/src/styles.css` carry another session's uncommitted hunks (the event-name
+  cleanup, `canonicalEventName`): stage server.js with a patch that drops those hunks, never `git add server.js`.
+  Expense form styles live in styles.css, so a rule for it went inline. Anything landing before Fri 11 Dec is in the
+  App Store review build.
+
+---
+
 ## 2026-12-04 — The submission build: store switches, App Privacy v2, the screenshots, the Live Activity's fit
 
 - **Store-build switches on master** (`7e046aa6`): display name `futurega.me` (no β), `webContentsDebuggingEnabled:
