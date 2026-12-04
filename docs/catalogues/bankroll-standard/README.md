@@ -32,7 +32,7 @@ App Store review build.
 | 20 | Exchange rates by date | Shipped 2026-12-04 |
 | 21 | Recently deleted | Shipped 2026-12-04 (Bankroll > Import) |
 | 22 | Edit history | Shipped 2026-12-04 (a result's card, a session's page; expenses recorded, read by the route) |
-| 23 | Every screen agrees to the cent | To do |
+| 23 | Every screen agrees to the cent | Shipped 2026-12-04 (`test:money-agree`; it found Reports, backer shares and the owner API reading a result's currency from its venue alone) |
 | 24 | Time zones and midnight | Shipped 2026-12-04 (a session keeps its zone; midnight and clock changes were already right) |
 | 25 | Your data, always yours | To do |
 | 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |

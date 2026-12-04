@@ -592,7 +592,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   (`clockIn`, `localTime(iso, tz)`, `sessionInstants(day, start, end, tz)` in utils/cash-sessions.js), with the
   zone's short name when it is not the viewer's; Reports read a session's hour of day there. A session past midnight
   was already on its starting day, and hours already came from real instants (clock changes). Note: fetch refuses
-  port 5060 (SIP), so no test range starts there. `npm run test:session-zone` (ports 5070-5079). The
+  port 5060 (SIP), so no test range starts there. `npm run test:session-zone` (ports 5070-5079).
+  **Every screen agrees to the cent** (same picks, 23): `npm run test:money-agree` (ports 5080-5089) logs 40 results,
+  20 cash sessions and 10 expenses in USD, EUR and GBP with each day's rates seeded, and holds the Overview's ledger,
+  Reports, Analytics and the cash stats to the same figure per item, to the cent, and to the same totals. Its first
+  run found Reports, a backer's share (`lib/staking/notify.js`) and the owner API taking a result's currency from its
+  venue alone: a result's currency is `nativeCurrency(venue, t.currency)` everywhere, the event's own first. The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
