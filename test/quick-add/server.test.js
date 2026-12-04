@@ -213,7 +213,7 @@ test('the prompt example: seats, slots, implicit folds and chips added', () => {
   eq(hand.players[6].name, 'Hero');
   eq(hand.streets[0].cards.hero, 'AhQh');
   eq(hand.streets[0].cards.opponents.length, 8);
-  eq(hand.streets[0].cards.opponents[0], 'KdQc'); // KQ with no suits: filled in, offsuit
+  eq(hand.streets[0].cards.opponents[0], 'KhQd'); // KQ with no suits: filled in, offsuit
   eq(acts(hand, 0), [[0, 'call', 3], [1, 'fold', 0], [2, 'fold', 0], [3, 'fold', 0], [4, 'fold', 0], [5, 'fold', 0],
     [6, 'raise', 15], [7, 'fold', 0], [8, 'call', 12], [0, 'call', 12]]);
   eq(acts(hand, 1), [[8, 'check', 0], [0, 'check', 0], [6, 'bet', 25], [8, 'fold', 0], [0, 'call', 25]]);
@@ -647,9 +647,9 @@ test('no hero: noted, cards laid out provisionally and moved when the hero is na
   assert.ok(notes.some((n) => /No hero was identified/.test(n)));
   const named = normalizeHand(applyOps(hand, [{ op: 'set', path: 'heroIdx', value: 6 }]).hand).hand;
   // Before, seat 0's cards were the provisional "hero" slot; the BTN's were opponents[5].
-  eq(hand.streets[0].cards.hero, 'KdQc');
+  eq(hand.streets[0].cards.hero, 'KhQd');
   eq(named.streets[0].cards.hero, 'AhQh');
-  eq(named.streets[0].cards.opponents[0], 'KdQc');
+  eq(named.streets[0].cards.opponents[0], 'KhQd');
 });
 
 /* ── Prompts ───────────────────────────────────────────────────────────────── */
@@ -699,7 +699,7 @@ test('answer request: gap, answer, seat table and hand', () => {
   assert.ok(c.includes('"field":"players.6.startingStack"'));
   assert.ok(c.includes('<answer>\nabout 300\n</answer>'));
   assert.ok(c.includes('6: Hero (hero) · position BTN · stack unknown · cards AhQh'));
-  assert.ok(c.includes('0: Opp 1 · position UTG+1 · stack unknown · cards KdQc'));
+  assert.ok(c.includes('0: Opp 1 · position UTG+1 · stack unknown · cards KhQd'));
   assert.ok(c.includes(JSON.stringify(hand)));
 });
 

@@ -278,3 +278,54 @@ test('"J44hxx" is a flop with one heart: the 4s take two other suits, whatever t
   const hero = normalizeDraft(plo, { text: 'I open AAK5ssxx on the button. Flop J44hxx' }).hand.streets[0].cards.hero;
   assert.match(hero, /^AsAdKs5[hc]$|^AsA[hc]Ks5d$/, hero);
 });
+
+/* Every card whose suit was not given (owner, 2026-12-04: "That's true for any card with an unknown suit. Just assign one
+   that doesn't create a flush or flush draw"): hole cards, stud's cards, and a card an answer gives by rank alone. */
+const ranksHand = () => ({
+  gameType: 'NLH', gameMode: 'cash', currency: '$', blinds: { sb: 1, bb: 2 }, tableSize: 6, othersFolded: true,
+  players: [{ position: 'BTN', isHero: true }, { position: 'BB', isHero: false }],
+  streets: [
+    { name: 'Preflop', cards: [{ player: 0, cards: 'AxKx' }, { player: 1, cards: 'QxJx' }], actions: [{ player: 0, action: 'raise', toAmount: 6 }, { player: 1, action: 'call' }] },
+    { name: 'Flop', board: 'Th9h2c', actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+    { name: 'Turn', board: '5c', actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+    { name: 'River', board: '3x', actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+  ],
+  result: { winners: [{ playerIdx: 0 }] },
+});
+const flushOf = (cs) => Math.max(...['s', 'h', 'd', 'c'].map((su) => cs.filter((c) => c[1] === su).length));
+const pairs = (s) => s.match(/../g) || [];
+test('hole cards given by rank take suits that give their player no flush draw and stay offsuit', () => {
+  const { hand } = normalizeDraft(ranksHand(), {});
+  const board = hand.streets.slice(1).flatMap((s) => pairs(s.cards.board));
+  assert.equal(flushOf(board), 2);                                  // the river 3 makes no third heart or club
+  const hero = pairs(hand.streets[0].cards.hero), opp = pairs(hand.streets[0].cards.opponents.find(Boolean));
+  for (const h of [hero, opp]) {
+    assert.notEqual(h[0][1], h[1][1], h.join(''));                  // offsuit, as said
+    assert.ok(flushOf([...h, ...board.slice(0, 4)]) <= 2, h.join('') + ' ' + board.join(''));   // no draw by the turn
+  }
+});
+test('stud cards given by rank take suits that make no three-flush', () => {
+  const stud = {
+    gameType: 'Stud Hi', gameMode: 'mtt', tableSize: 7, othersFolded: false,
+    blinds: { bb: 400, bigBet: 800, ante: 100, bringIn: 100 },
+    players: [{ isHero: true }, { name: 'Phil' }],
+    streets: [
+      { name: '3rd Street', cards: [{ player: 0, cards: 'AsKs5x' }, { player: 1, cards: 'Kx' }],
+        actions: [{ player: 1, action: 'bring-in' }, { player: 0, action: 'bet' }, { player: 1, action: 'call' }] },
+      { name: '4th Street', cards: [{ player: 0, cards: '3x' }, { player: 1, cards: '7x' }], actions: [{ player: 0, action: 'bet' }, { player: 1, action: 'call' }] },
+    ],
+  };
+  const { hand, notes } = normalizeDraft(stud, {});
+  const hero = [...pairs(hand.streets[0].cards.hero), ...pairs(hand.streets[1].cards.hero)];
+  assert.equal(hero.length, 4);
+  assert.ok(hero.every((c) => c[1] !== 'x'), hero.join(''));
+  assert.equal(flushOf(hero), 2, hero.join(''));                    // As Ks and two other suits
+  assert.ok(notes.some((n) => /Suits that were not given were filled in: your cards/.test(n)), notes.join(' | '));
+});
+test('a card an answer gives by rank alone takes a suit as the parse would', () => {
+  const base = normalizeDraft({ ...ranksHand(), streets: ranksHand().streets.slice(0, 3) }, {}).hand;
+  const { applyOps } = require('../../lib/quick-add/patch');
+  const { hand, notes } = normalizeHand(applyOps(base, [{ op: 'set', path: 'streets.3.cards.board', value: 'Kx' }]).hand, { fillSuits: true });
+  assert.match(hand.streets[3].cards.board, /^K[sd]$/);             // not a third heart or club
+  assert.ok(notes.some((n) => /the river K[sd]/.test(n)), notes.join(' | '));
+});
