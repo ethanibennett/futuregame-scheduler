@@ -21,8 +21,11 @@ wsop-console side and verified against both live services.
 - **Shipped today:** 1-7 and 9 (the whole Bankroll for every registered account: `requireBankroll`, `bankrollOn`;
   Backers stays the admins'), 19 (logging with no signal: `utils/write-queue.js`, `lib/client-ref.js`), 20 (exchange
   rates by date: `lib/fx-history.js`, `utils/fx.js`; futurega.me fetches the ECB history at its first boot after this),
-  21 (Recently deleted: `lib/trash.js`), 22 (edit history: `lib/edit-history.js`), 26 (the duplicate guard). Each has its
-  CLAUDE.md paragraph under "The whole Bankroll, every player's" and its own `npm run test:*`.
+  21 (Recently deleted: `lib/trash.js`), 22 (edit history: `lib/edit-history.js`), 23 (`test:money-agree`, which found
+  Reports, backer shares, the owner API and the tax report reading a result's currency from its venue alone), 24 (a
+  session keeps its zone), 25 (the monthly copy), 26 (the duplicate guard), 10 (the morning-after push), 11 (the bust
+  measured: `lib/run-facts.js`), 12 (Analytics by structure), 13 (the bust curve). 20 of 40. Each has its CLAUDE.md
+  paragraph under "The whole Bankroll, every player's" and its own `npm run test:*`.
 - **Also fixed:** the bankroll ledger test's tournaments table lacked `currency` (8 failures since 11 Nov); the
   money-import tests' "nothing written on fetch" (failing before today: the file lagged the server's memory).
 - **Order for the rest:** 23-25 (robustness), then 10-18 (only-us), 27-37, 8 (staking for every player), 38-40.
