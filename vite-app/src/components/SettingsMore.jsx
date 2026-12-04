@@ -206,7 +206,7 @@ export function AccountSecurityRows({ token, onToken }) {
 /* ── Apple Watch (owner, 2026-11-19: "Apple Watch: dictation through quick add"; lib/watch.js) ──
    Pair once: the Watch shows a six-digit code, typed here. Hands said on the Watch then wait in Hands ›
    From your Watch. Quick add's admins only, as quick add is. */
-export function AppleWatchSection({ token }) {
+export function AppleWatchSection({ token, hands = false }) {
   const toast = useToast();
   const [devices, setDevices] = useState(null);
   const [code, setCode] = useState('');
@@ -216,7 +216,7 @@ export function AppleWatchSection({ token }) {
     fetch(`${API_URL}/watch/devices`, { headers: authHdr(token) }).then((r) => (r.ok ? r.json() : null)).then((d) => setDevices(d ? d.devices || [] : null)).catch(() => {});
   }, [token]);
   useEffect(() => { load(); }, [load]);
-  if (!devices) return null; // not quick add's admin, or no connection
+  if (!devices) return null; // no connection
   const pair = async (e) => {
     e.preventDefault();
     setBusy(true); setErr('');
@@ -225,7 +225,7 @@ export function AppleWatchSection({ token }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(d.error || `It did not work (${r.status})`); return; }
       setCode(''); load();
-      if (toast) toast.success('Paired. Say a hand on your Watch.');
+      if (toast) toast.success(hands ? 'Paired. Your cash session and hands are on your Watch.' : 'Paired. Your cash session is on your Watch.');
     } catch { setErr('No connection. Nothing changed.'); }
     finally { setBusy(false); }
   };
@@ -239,8 +239,8 @@ export function AppleWatchSection({ token }) {
       <div className="settings-section-label">Apple Watch</div>
       <div className="settings-card">
         <div className="settings-row settings-row--stack">
-          <span className="settings-row-label">Say hands on your Watch</span>
-          <p className="settings-help">Open futurega.me on your Watch, tap Pair, and type the code it shows. Hands you say there wait in Hands to be finished.</p>
+          <span className="settings-row-label">Your Watch at the table</span>
+          <p className="settings-help">Open futurega.me on your Watch, tap Pair, and type the code it shows. Your cash session runs from the wrist: stack, rebuy, pause and cash out.{hands ? ' Hands you say there wait in Hands to be finished.' : ''}</p>
           <form className="settings-form" onSubmit={pair}>
             <input className="settings-debug-input" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from your Watch" maxLength={7}
               value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} />

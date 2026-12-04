@@ -20,6 +20,46 @@ struct WatchHand: Decodable, Identifiable, Hashable {
     let error: String?
 }
 struct HandList: Decodable { let hands: [WatchHand] }
+
+/// The running cash session (GET /api/watch/cash, bankroll catalogue 31). buyIn is everything in so far, rebuys
+/// included; rebuys how many; stack the last one posted.
+struct CashSession: Decodable, Equatable {
+    let id: Int
+    let game: String?
+    let stakes: String?
+    let room: String?
+    let currency: String
+    let buyIn: Double
+    let rebuys: Int
+    let stack: Double?
+    let startedAt: String
+    let pausedAt: String?
+    let pausedSecs: Double
+
+    var title: String {
+        let words = [game, stakes].compactMap { $0 }.joined(separator: " ")
+        return words.isEmpty ? "Cash game" : words
+    }
+
+    private static func date(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+    var paused: Bool { pausedAt != nil }
+    /// When the session clock started counting, its closed pauses taken out: Text(start, style: .timer) counts up.
+    var clockStart: Date? { CashSession.date(startedAt).map { $0.addingTimeInterval(pausedSecs) } }
+    /// Time played up to the pause in progress (the clock stands still while paused).
+    var playedWhilePaused: TimeInterval? {
+        guard let start = CashSession.date(startedAt), let p = CashSession.date(pausedAt) else { return nil }
+        return max(0, p.timeIntervalSince(start) - pausedSecs)
+    }
+}
+struct CashState: Decodable { let session: CashSession? }
+struct CashResult: Decodable { let ok: Bool?; let session: CashSession? }
 private struct ServerError: Decodable { let error: String? }
 
 enum WatchAPIError: LocalizedError {
@@ -121,6 +161,21 @@ enum WatchAPI {
     static func recent(token: String) async throws -> [WatchHand] {
         let list: HandList = try await call("GET", "api/watch/hands", token: token)
         return list.hands
+    }
+
+    // ── The cash session at the table (lib/watch.js /api/watch/cash) ──
+
+    static func cash(token: String) async throws -> CashSession? {
+        let s: CashState = try await call("GET", "api/watch/cash", token: token, timeout: 20)
+        return s.session
+    }
+
+    /// action: stack | rebuy | pause | resume | end. amount: the stack, the rebuy (nil: the first buy-in) or the cash out.
+    static func cashAction(_ action: String, amount: Double? = nil, token: String) async throws -> CashSession? {
+        var body: [String: Any] = [:]
+        if let amount { body["amount"] = amount }
+        let r: CashResult = try await call("POST", "api/watch/cash/\(action)", token: token, body: body, timeout: 25)
+        return r.session
     }
 
     static func unpair(token: String) async {

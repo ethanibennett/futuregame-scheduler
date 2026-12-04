@@ -19,6 +19,12 @@ final class WatchStore: ObservableObject {
     @Published var hands: [WatchHand] = []
     @Published var sending = false
     @Published var outcome: SendOutcome?
+    /// Hands said on the Watch are quick add's admins'; anyone else's Watch is told 403 and hides them.
+    @Published var handsAllowed = true
+    // The cash session at the table (bankroll catalogue 31).
+    @Published var cash: CashSession?
+    @Published var cashBusy = false
+    @Published var cashMessage: String?
 
     var paired: Bool { token != nil }
 
@@ -79,13 +85,54 @@ final class WatchStore: ObservableObject {
 
     func refresh() async {
         guard let t = token else { return }
+        await refreshCash()
         do {
             hands = try await WatchAPI.recent(token: t)
+            handsAllowed = true
         } catch WatchAPIError.notPaired {
             unpaired()
+        } catch WatchAPIError.server(403, _) {
+            handsAllowed = false
+            hands = []
         } catch {
             // Keep the list as it was.
         }
+    }
+
+    // ── The cash session ──
+
+    func refreshCash() async {
+        guard let t = token else { return }
+        do {
+            cash = try await WatchAPI.cash(token: t)
+        } catch WatchAPIError.notPaired {
+            unpaired()
+        } catch {
+            // Keep what is shown.
+        }
+    }
+
+    /// A press on the Cash screen: stack, rebuy, pause, resume or end, then the session as the server has it.
+    func cashAction(_ action: String, amount: Double? = nil) async {
+        guard let t = token, !cashBusy else { return }
+        cashBusy = true
+        cashMessage = nil
+        defer { cashBusy = false }
+        do {
+            cash = try await WatchAPI.cashAction(action, amount: amount, token: t)
+            if action == "end" { cashMessage = "Cashed out. It is in your sessions." }
+        } catch WatchAPIError.notPaired {
+            unpaired()
+        } catch {
+            cashMessage = error.localizedDescription
+        }
+    }
+
+    /// An amount said or written: "2,100", "2100", "$2100.50". Nil when there is no number in it.
+    static func amount(from said: String) -> Double? {
+        let digits = said.filter { "0123456789.".contains($0) }
+        guard !digits.isEmpty, let v = Double(digits) else { return nil }
+        return v
     }
 
     func send(_ said: String) async {

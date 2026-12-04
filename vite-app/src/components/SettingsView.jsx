@@ -286,7 +286,8 @@ export default function SettingsView({ username, avatar, realName, nameMode, onT
 
       <PrivacySection />
 
-      {isAdmin && token && <AppleWatchSection token={token} />}
+      {/* Every account pairs a Watch for its cash session (bankroll catalogue 31); hands said there stay the admins'. */}
+      {!isGuest && token && <AppleWatchSection token={token} hands={!!isAdmin} />}
 
       {isAdmin && (
       <div className="settings-section">
