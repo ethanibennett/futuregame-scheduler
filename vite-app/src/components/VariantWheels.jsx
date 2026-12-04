@@ -14,9 +14,10 @@ import './variant-picker.css';
  *                 slang, the mixes, a game's rules.
  *   The wheels    flick, drag or mouse-wheel a wheel, tap a row, or focus a wheel and use the arrow
  *                 keys (Home / End). Turning the game or a variant brings the structure to its usual
- *                 one, and any structure the game has a game type for can be turned to (owner, 2026-11-22: "Default
- *                 to the standard limit for each game but allow users to change it"); a structure it has none for
- *                 (No Limit Badugi: it would be dealt with another game's betting) is struck through and springs back.
+ *                 one, and any structure can be turned to (owner, 2026-11-22: "Default to the standard limit for each
+ *                 game but allow users to change it"; 2026-12-04: "We should not be disallowing limits on games ... we
+ *                 should be able to enter any"): a structure the game has no type for keeps the game's type and the
+ *                 hand is bet as picked (hand.betting, utils/betting-structure.js). Only OFC, with no betting, has one.
  *                 No line under the wheels (owner, 2026-11-22: "get rid of the 'X is only played limit' etc line").
  *
  *   The switches  under the wheels, each opening and fading in when its game is picked (owner, 2026-11-28: "Instead

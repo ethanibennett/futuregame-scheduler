@@ -150,6 +150,9 @@ export function encodeHand(hand) {
   if (_shGetGameCategory(hand.gameType) !== 'stud') {
     (hand.players || []).forEach(function(p, i) { if (p && Number(p.post) > 0) flags += 'P' + i + '@' + amountOut(p.post); });
   }
+  /* A hand at a structure its game type does not bet (owner, 2026-12-04: any structure for any game; hand.betting) adds
+     'B' and n, p or l. An older decoder drops it and replays the hand at the game's usual structure. */
+  if (hand.betting && { nl: 1, pl: 1, fl: 1 }[hand.betting]) flags += 'B' + { nl: 'n', pl: 'p', fl: 'l' }[hand.betting];
   /* Super Stud (owner, 2026-11-28; utils/super-stud.js) adds 'S', and the hero's two thrown cards ride on 3rd street as a
      'q' token after the opponents'. An older decoder drops both and replays the hand as its game dealt three on 3rd. */
   if (hand.superStud && _shGetGameCategory(hand.gameType) === 'stud') flags += 'S';
@@ -377,6 +380,9 @@ export function decodeHand(str) {
   // Posts to come in at once ('P' seat '@' amount), taken out of the flags before the board's are read.
   var posts = {};
   boardFlags = boardFlags.replace(/P([0-9])@([0-9_]+)/g, function(_, seat, amt) { posts[Number(seat)] = amountIn(amt); return ''; });
+  // The hand's own structure ('B' n | p | l), anywhere in the flags.
+  var bettingOverride = null;
+  boardFlags = boardFlags.replace(/B([npl])/, function(_, c) { bettingOverride = { n: 'nl', p: 'pl', l: 'fl' }[c]; return ''; });
   // A play-money table's hand ('T').
   var tableHand = /T$/.test(boardFlags);
   if (tableHand) boardFlags = boardFlags.slice(0, -1);
@@ -640,6 +646,7 @@ export function decodeHand(str) {
     result: result,
     ...(boardFlags === 'D' ? { doubleBoard: true } : {}),
     ...(tableHand ? { table: {} } : {}),
+    ...(bettingOverride ? { betting: bettingOverride } : {}),
     ...(superStud && category === 'stud' ? { superStud: true } : {}),
     ...(/^R[23]$/.test(boardFlags) ? (function() {
       var runs = Number(boardFlags.charAt(1));

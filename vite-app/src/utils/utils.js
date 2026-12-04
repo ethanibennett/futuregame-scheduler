@@ -341,6 +341,9 @@ export function getGamePills(gameVariant, eventName, mixGames) {
 
 export const HAND_CONFIG_DEFAULT = { heroCards: 2, hasBoard: true, boardMax: 5, betting: 'nl', heroPlaceholder: 'AKhd', boardPlaceholder: 'QJ6hch' };
 
+// Any structure for any game (owner, 2026-12-04): hand.betting and the readers' helpers (utils/betting-structure.js).
+export { STRUCTURE_BETTING, bettingConfig, nameWithBetting } from './betting-structure.js';
+
 export const HAND_CONFIG = {
   'NLH':      { heroCards: 2, hasBoard: true, boardMax: 5, betting: 'nl', heroPlaceholder: 'AKhd', boardPlaceholder: 'QJ6hch' },
   'LHE':      { heroCards: 2, hasBoard: true, boardMax: 5, betting: 'fl', flSmallStreets: [0, 1], raiseCap: 4, heroPlaceholder: 'AKhd', boardPlaceholder: 'QJ6hch' },

@@ -9,6 +9,7 @@
 // engine's gameType), so creating a hand is unchanged: a row is { game, structure } plus the
 // gameType that pair maps to.
 import { MULTI_GAME_MAP, describeGame, getVariantStrip, normaliseDate, parseTournamentTime } from './utils.js';
+import { STRUCTURE_BETTING } from './betting-structure.js';
 
 // ── The picker's maps (moved here from HandReplayerView; the component imports them) ───────────
 export const STRUCTURE_GAME_MAP = {
@@ -195,6 +196,21 @@ export function buildCatalog(customNames = []) {
           family: fam.id, rare: flag === 'rare', aliases: ALIASES[key] || [],
         });
       }
+      /* Any structure for any game (owner, 2026-12-04: "We should not be disallowing limits on games. We should default to
+         the typical betting structure for the game as we do, but we should be able to enter any"): every structure this
+         game has no row for is a rare row, at the game type the structure map names (else the game's usual one). Where
+         that type bets otherwise, the hand carries the structure (hand.betting, utils.js bettingConfig; HandReplayerView
+         startNewHand). OFC has no betting rounds. */
+      if (game === 'OFC') continue;
+      const usual = gameTypeOf(game, specs[0][0]);
+      for (const structure of ['No Limit', 'Pot Limit', 'Limit']) {
+        if (specs.some(([st]) => st === structure)) continue;
+        const key = game + '|' + structure;
+        rows.push({
+          key, game, structure, gameType: gameTypeOf(game, structure) || usual, name: NAME_OVERRIDES[structure + '|' + game] || structure + ' ' + game,
+          family: fam.id, rare: true, aliases: ALIASES[key] || [], anyStructure: true,
+        });
+      }
     }
   }
   for (const n of customNames || []) {
@@ -208,9 +224,12 @@ export function buildCatalog(customNames = []) {
 const TYPE_ALIASES = { 'Stud Hi-Lo': 'Stud 8', 'L 2-7 TD': '2-7 TD', 'NL 5CD': 'NL 5CD Hi' };
 
 /** The usual row for an engine game type (a mix's "O8", a guess's "LHE"), or null. */
-export function rowForGameType(rows, gameType) {
+export function rowForGameType(rows, gameType, betting = null) {
   const t = TYPE_ALIASES[gameType] || gameType;
   const hits = rows.filter((r) => r.gameType === t);
+  // A hand at its own structure (hand.betting, 2026-12-04): the row at that structure.
+  const own = betting ? hits.find((r) => STRUCTURE_BETTING[r.structure] === betting) : null;
+  if (own) return own;
   return hits.find((r) => r.structure === DEFAULT_STRUCTURE[r.game] && !r.rare) || hits.find((r) => !r.rare) || hits[0] || null;
 }
 
@@ -220,7 +239,7 @@ export function historyFromHands(rows, hands, n = 5) {
   const counts = new Map(), first = new Map();
   (hands || []).forEach((h, i) => {
     const t = h && (h.gameType || (h.handData || {}).gameType);
-    const r = t ? rowForGameType(rows, t) : null;
+    const r = t ? rowForGameType(rows, t, h.betting || (h.handData || {}).betting || null) : null;
     if (!r) return;
     counts.set(r.key, (counts.get(r.key) || 0) + 1);
     if (!first.has(r.key)) first.set(r.key, { i, r });

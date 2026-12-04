@@ -21,7 +21,7 @@ import { createPortal, flushSync } from 'react-dom';
 import ShortDeckRuleDialog from './ShortDeckRuleDialog.jsx';
 import Icon from './Icon.jsx';
 import { API_URL, SITE_URL } from '../utils/api.js';
-import { HAND_CONFIG, HAND_CONFIG_DEFAULT, haptic, getVariantStrip, canonicalGameType, canonicalHand, getToday } from '../utils/utils.js';
+import { HAND_CONFIG, HAND_CONFIG_DEFAULT, haptic, getVariantStrip, canonicalGameType, canonicalHand, getToday, bettingConfig, nameWithBetting, STRUCTURE_BETTING } from '../utils/utils.js';
 import { STRUCTURE_GAME_MAP, DEFAULT_STRUCTURE, variantName, buildCatalog, buildMixes, bestGuess } from '../utils/variant-catalog.js';
 import { Palette, GuessCard } from './VariantPicker.jsx';
 import { VariantWheels } from './VariantWheels.jsx';
@@ -239,6 +239,15 @@ function getGameCategory(gameType) {
   }
   return 'community';
 }
+
+/* A game type's config at the structure its hand is played at (utils.js bettingConfig; owner, 2026-12-04: any structure
+   for any game). Every reader of how a hand is bet goes through this, never HAND_CONFIG[hand.gameType] alone. */
+function cfgOfType(gameType, betting) {
+  const gt = String(gameType || '');
+  const base = HAND_CONFIG[gt] || HAND_CONFIG[gt.replace(/^Super /, '')] || HAND_CONFIG_DEFAULT;
+  return bettingConfig(base, betting, ((getStreetDef(gt) || {}).streets || []).length || 4);
+}
+const cfgOfHand = (h) => cfgOfType(h && h.gameType, h && h.betting);
 
 function getStreetDef(gameType) {
   const customDef = STREET_DEFS['custom_' + gameType];
@@ -889,16 +898,16 @@ function linkTitle(hand) {
   const b = hand.blinds || {};
   // A limit game is its small and big bet alone, no ante (owner, 2026-11-22: "In limit games this should just be small
   // bet/big bet without the ante"): "Stud 8 200K/400K". The felt's pill keeps its ante.
-  const limit = (HAND_CONFIG[hand.gameType] || HAND_CONFIG_DEFAULT).betting === 'fl';
+  const limit = cfgOfHand(hand).betting === 'fl';
   const straddle = limit ? 0 : getStraddles(hand.players || [], b).reduce((m, st) => Math.max(m, st.amount || 0), 0);
   const stakes = formatStakes(limit ? { ...hand, blinds: { ...b, ante: 0 } } : hand, { straddle });
-  return (hand.gameType ? superName(hand, hand.gameType) : 'Poker hand') + (stakes ? ' ' + stakes : '');
+  return (hand.gameType ? superName(hand, nameWithBetting(hand.gameType, hand.betting)) : 'Poker hand') + (stakes ? ' ' + stakes : '');
 }
 
 function formatStakes(hand, { straddle = 0 } = {}) {
   const b = (hand && hand.blinds) || {};
   if (!b.bb) return '';
-  const cfg = HAND_CONFIG[hand.gameType] || HAND_CONFIG_DEFAULT;
+  const cfg = cfgOfHand(hand);
   const limit = cfg.betting === 'fl';
   const cash = hand.gameMode === 'cash';
   const sym = currencySymbol(hand);
@@ -922,7 +931,7 @@ function formatStakes(hand, { straddle = 0 } = {}) {
 const TITLE_OPTS = {
   stakes: (h) => {
     const b = (h && h.blinds) || {};
-    const cfg = (h && HAND_CONFIG[h.gameType]) || HAND_CONFIG_DEFAULT;
+    const cfg = h ? cfgOfHand(h) : HAND_CONFIG_DEFAULT;
     /* Stud: ante / bring-in / small bet / big bet (owner, 2026-11-22: "in stud games the 'blind' structure should be
        [ante]/[bring in]/[small bet]/[big bet]"); a tournament's short, a cash game's in its money. */
     if (cfg.isStud && b.bb) {
@@ -935,7 +944,7 @@ const TITLE_OPTS = {
     if (h && h.gameMode === 'cash') return formatStakes({ ...h, blinds: { ...b, ante: 0 } });
     // A tournament's written short, 1K/2K (owner, 2026-11-22), so the title fits the row.
     if (!b.bb) return '';
-    const limit = (HAND_CONFIG[h.gameType] || HAND_CONFIG_DEFAULT).betting === 'fl';
+    const limit = cfgOfHand(h).betting === 'fl';
     return (limit ? [b.bb, b.bigBet || b.bb * 2] : [b.sb, b.bb]).map(compactChips).join('/');
   },
 };
@@ -1244,8 +1253,8 @@ function entryHeroIdx(hand, heroName) {
    Cash: 1/2 with 100 big blinds and no ante; stud is 20/40 with a 3 ante and a 5 bring-in.
    A limit street runs a bet and four raises (betCap 5). gameCfg.raiseCap said four, which is the
    other common house rule; hands saved without a cap keep it. */
-function entryDefaults(gameType, gameMode) {
-  const gameCfg = HAND_CONFIG[gameType] || HAND_CONFIG[String(gameType || '').replace(/^Super /, '')] || HAND_CONFIG_DEFAULT;
+function entryDefaults(gameType, gameMode, betting = null) {
+  const gameCfg = cfgOfType(gameType, betting);
   const cash = gameMode === 'cash';
   if (gameCfg.isStud) {
     const blinds = cash
@@ -1267,8 +1276,8 @@ function withGameMode(h, gameMode) {
   if ((h.gameMode || 'mtt') === gameMode) return h;
   const next = { ...h, gameMode };
   if (h.gameType === 'OFC' || h.customConfig || (h.streets || []).some(s => (s.actions || []).length)) return next;
-  const was = entryDefaults(h.gameType, h.gameMode || 'mtt');
-  const now = entryDefaults(h.gameType, gameMode);
+  const was = entryDefaults(h.gameType, h.gameMode || 'mtt', h.betting);
+  const now = entryDefaults(h.gameType, gameMode, h.betting);
   const b = h.blinds || {};
   if (Object.keys(was.blinds).every(k => b[k] === was.blinds[k])) next.blinds = { ...b, ...now.blinds };
   if ((h.players || []).every(p => Number(p.startingStack) === was.stack)) {
@@ -1277,9 +1286,9 @@ function withGameMode(h, gameMode) {
   return next;
 }
 
-function createEmptyHand(gameType, heroName) {
+function createEmptyHand(gameType, heroName, betting = null) {
   const streetDef = getStreetDef(gameType);
-  const gameCfg = HAND_CONFIG[gameType] || HAND_CONFIG[gameType.replace(/^Super /, '')] || HAND_CONFIG_DEFAULT;
+  const gameCfg = cfgOfType(gameType, betting);
   const scan = getTableScanNames();
   if (gameType === 'OFC') {
     const numPlayers = 2;
@@ -1300,7 +1309,7 @@ function createEmptyHand(gameType, heroName) {
   const defaultNum = gameCfg.isStud ? 8 : 6;
   const numPlayers = scan ? Math.max(2, Math.min(10, scan.length)) : defaultNum;
   const positions = gameCfg.isStud ? getStudPositionLabels(numPlayers) : getPositionLabels(numPlayers);
-  const start = entryDefaults(gameType, 'mtt');
+  const start = entryDefaults(gameType, 'mtt', betting);
   return {
     gameType,
     players: Array.from({ length: numPlayers }, (_, i) => ({
@@ -1474,8 +1483,7 @@ function computePlayerContrib(hand, streetIdx, actions, upToIdx, playerIdx) {
 function calcSPR(hand, streetIdx, actionIdx = -1) {
   if (streetIdx <= 0) return null;
   // Not in a limit game: with the bet fixed, the stack-to-pot ratio decides nothing.
-  const gt = String(hand.gameType || '');
-  const cfg = HAND_CONFIG[gt] || HAND_CONFIG[gt.replace(/^Super /, '')];
+  const cfg = cfgOfHand(hand);
   if (cfg && cfg.betting === 'fl') return null;
   const result = calcPotsAndStacks(hand, streetIdx, actionIdx);
   if (!(result.pot > 0)) return null;
@@ -2906,7 +2914,7 @@ function GTOEntryView({ hand, setHand, onDone, onCancel, heroName, resume = null
     });
   };
 
-  const gameCfg = HAND_CONFIG[hand.gameType] || HAND_CONFIG_DEFAULT;
+  const gameCfg = cfgOfHand(hand);
   const streetDef = getStreetDef(hand.gameType);
   const category = getGameCategory(hand.gameType);
   const currentStreet = hand.streets[currentStreetIdx];
@@ -5867,9 +5875,12 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
   // the palette it also makes the hand, once the state above has caught up (pendingCreate).
   const pickVariant = (row, { mix = null, create = false } = {}) => {
     handleGameSelect(row.game);
-    if (!row.custom && STRUCTURE_GAME_MAP[row.structure]?.[row.game]) {
+    // A row the map names no type for (No Limit 2-7 Double Draw) still takes its structure: its row carries the type.
+    const rowType = row.custom ? null : (row.gameType || STRUCTURE_GAME_MAP[row.structure]?.[row.game]);
+    if (rowType && row.structure) {
       setBettingStructure(row.structure);
-      setSelectedGameType(STRUCTURE_GAME_MAP[row.structure][row.game]);
+      // The row's own game type: a structure the game has no type for keeps its usual type, bet as picked (startNewHand).
+      setSelectedGameType(rowType);
     }
     setSelectedMix(mix);
     if (row.game === 'Double Board Bomb Pot') setDoubleBoard(true);
@@ -6189,7 +6200,11 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
     if (selectedGame === 'Short Deck' && !sdAnswered.current) { setSdAsk(true); return; }
     sdAnswered.current = false;
     if (draftInTheWay()) return;
-    const hand = createEmptyHand(selectedGameType, heroName);
+    // Any structure for any game (owner, 2026-12-04): the structure picked, where the game type bets otherwise.
+    const want = currentRow && !currentRow.custom ? STRUCTURE_BETTING[bettingStructure] : null;
+    const betting = want && want !== ((HAND_CONFIG[selectedGameType] || {}).betting || 'nl') ? want : null;
+    const hand = createEmptyHand(selectedGameType, heroName, betting);
+    if (betting) hand.betting = betting;
     if (hand.gameType === 'Short Deck') hand.tripsBeatStraight = sdTrips === true;
     if (selectedMix) hand.mix = selectedMix;
     // Double board: a second board on every street (utils/poker-engine.js handBoards).
@@ -6250,7 +6265,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
           <h2><TitleEditor shown={title || autoTitle(currentHand) || currentHand.gameType + ' Hand'} typed={title}
             canEdit={!!(token && currentHandId && !handIsShared && !linkedReplay)}
             onSave={(t) => { setTitle(t); saveHand(currentHand, { title: t }); }} /></h2>
-          <span className="replayer-hand-card-game">{superName(currentHand, currentHand.gameType) + (currentHand.blinds && currentHand.blinds.bb ? ' ' + formatStakes(currentHand) : '')}</span>
+          <span className="replayer-hand-card-game">{superName(currentHand, nameWithBetting(currentHand.gameType, currentHand.betting)) + (currentHand.blinds && currentHand.blinds.bb ? ' ' + formatStakes(currentHand) : '')}</span>
         </div>
         {/* 76: .replayer-notes-area — label, textarea, focus ring, all
             tokenised — had zero JSX consumers, so notes were write-only from
@@ -6301,7 +6316,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
     const entryPhase = (entryAt && entryAt.phase) || 'setup';
     const onSetup = entryPhase === 'setup';
     const onEnds = onSetup || entryPhase === 'result';
-    const gameLine = [superName(currentHand, currentHand.gameType), currentHand.doubleBoard ? 'Double board' : '', currentHand.mix || '']
+    const gameLine = [superName(currentHand, nameWithBetting(currentHand.gameType, currentHand.betting)), currentHand.doubleBoard ? 'Double board' : '', currentHand.mix || '']
       .filter(Boolean).join(' · ');
     const isCash = (currentHand.gameMode || 'mtt') === 'cash';
     /* The step track (UX pick 57, Goal-Gradient): Setup, each street, Result; done cells quiet, the
@@ -6314,7 +6329,7 @@ export default function HandReplayerView({ token, heroName, cardSplay, initialHa
     const blinds = currentHand.blinds || {};
     // One style for every part, as the felt's pill (formatStakes): K and M for all once one reaches 100,000.
     const fmtS = [blinds.sb, blinds.bb, blinds.bigBet, blinds.ante].some((v) => Number(v) >= 100000) ? compactChips : formatChipAmount;
-    const stakes = blinds.bb ? (HAND_CONFIG[currentHand.gameType]?.betting === 'fl'
+    const stakes = blinds.bb ? (cfgOfHand(currentHand).betting === 'fl'
       ? fmtS(blinds.bb) + '/' + fmtS(blinds.bigBet || blinds.bb * 2)
       : fmtS(blinds.sb) + '/' + fmtS(blinds.bb)) + (blinds.ante ? ' (' + fmtS(blinds.ante) + ')' : '') : '';
     const summary = [gameLine, (currentHand.players || []).length + ' players', stakes, isCash ? 'Cash' : 'MTT'].filter(Boolean).join(' \u00b7 ');
@@ -7198,7 +7213,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
      stays "BB" for both, because that is what it means in each game the label
      appears in: big blinds where blinds are posted, big bets in a limit game,
      which is how limit players say it ("thirty big bets deep"). */
-  const _limitGame = (HAND_CONFIG[hand.gameType] || HAND_CONFIG_DEFAULT).betting === 'fl';
+  const _limitGame = cfgOfHand(hand).betting === 'fl';
   const _bb = _limitGame
     ? ((hand.blinds || {}).bigBet || ((hand.blinds || {}).bb || 0) * 2)
     : ((hand.blinds || {}).bb || 0);
@@ -7243,7 +7258,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     );
   }
 
-  const gameCfg = HAND_CONFIG[hand.gameType] || HAND_CONFIG_DEFAULT;
+  const gameCfg = cfgOfHand(hand);
   const category = getGameCategory(hand.gameType);
   const streetDef = getStreetDef(hand.gameType);
   const gameEval = gameEvalFor(hand.gameType, hand);
@@ -13797,7 +13812,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
           // A hand with several boards says so on the felt (owner, 2026-10-21).
           // Running it twice is not the game (owner, 2026-11-20): the rows say it; a double board is.
           const boardsTag = hand.doubleBoard ? 'Double board' : null;
-          const named = [superName(hand, hand.gameType), boardsTag].filter(Boolean).join('  ·  ');
+          const named = [superName(hand, nameWithBetting(hand.gameType, hand.betting)), boardsTag].filter(Boolean).join('  ·  ');
           const level = [named, sizes].filter(Boolean).join('  ·  ');
           /* A long line takes two on a portrait table, game over stakes, with no dot left hanging: at
              one line the pill's width cut the stakes to "100/20...". */
@@ -13827,7 +13842,7 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             in an export they land in exactly the first and last frames,
             because that is where the exporter starts and stops. */}
         <div className={'replayer-bookend is-open' + (streetIdx === 0 && actionIdx < 0 && !showResult ? ' is-live' : '')}>
-          <span className="replayer-bookend-eyebrow">{superName(hand, hand.gameType)}{(hand.blinds || {}).bb ? ' \u00b7 ' + formatChipAmount(hand.blinds.sb) + '/' + formatChipAmount(hand.blinds.bb) : ''}</span>
+          <span className="replayer-bookend-eyebrow">{superName(hand, nameWithBetting(hand.gameType, hand.betting))}{(hand.blinds || {}).bb ? ' \u00b7 ' + formatChipAmount(hand.blinds.sb) + '/' + formatChipAmount(hand.blinds.bb) : ''}</span>
           <span className="replayer-bookend-title">{hand.title || 'Hand replay'}</span>
           {heroCards && <span className="replayer-bookend-cards"><CardRow text={heroCards} max={gameCfg.heroCards} /></span>}
           <span className="replayer-bookend-sub">{hand.players.length}-handed</span>

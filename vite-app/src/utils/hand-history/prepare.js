@@ -254,6 +254,9 @@ export function prepareHand(input, opts = {}) {
   const cfg = gameConfig(gameType) || cfg0;
   const stars = GAME_TABLE[gameType];
   if (!stars) throw new HandExportError('unsupported-game', { game: raw.gameType });
+  // A hand at a structure its game type does not bet (hand.betting, 2026-12-04): PokerStars text names the game with its
+  // structure, and these pairings (NL triple draw, limit PLO5...) are not games it writes.
+  if (raw.betting && raw.betting !== (cfg.betting || 'nl')) throw new HandExportError('unsupported-game', { game: raw.gameType });
   if (stars.unverified) warnings.add('description-unverified');
   const evalCfg = (GAME_EVAL[gameType] ? gameEvalFor(gameType, raw) : gameEvalFor(raw.gameType, raw)) || null;
   const holeCount = isStud ? 7 : cfg.heroCards;

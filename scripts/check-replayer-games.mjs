@@ -510,14 +510,15 @@ async function runRow(browser, row) {
     if (end.length !== SEATS) problem(`${end.length} seats at a ${SEATS}-handed table`);
     for (const t of await handNameTrouble(p)) problem('hand name ' + t);
     for (const t of await feltTrouble(p)) problem('felt: ' + t);
-    if (cfg.betting && BETTING[row.structure] && BETTING[row.structure] !== cfg.betting) problem(`wrong betting: the row says ${row.structure}, it plays ${cfg.betting}`);
+    // The structure is judged on the saved hand below: a hand carries its own (hand.betting) where its type bets otherwise.
     if (OUT) await p.screenshot({ path: path.join(OUT, (row.label || row.name).replace(/[^\w]+/g, '-') + '.png') });
 
     // ── Back to the list, and open what was saved ──
     const firstEnd = end.map((s) => s.stack).join('|');
     await p.locator(W >= 1024 ? 'button:has-text("Close")' : 'button:has-text("Back")').first().click({ force: true });
     await p.waitForTimeout(1400);
-    const savedCard = p.locator('.replayer-hand-card.is-row').filter({ hasText: title }).first();
+    // The title exactly: 'Short Deck | MTT | 100/200' is inside 'L Short Deck | MTT | 100/200' (any structure, 2026-12-04).
+    const savedCard = p.locator('.replayer-hand-card.is-row').filter({ has: p.locator('.replayer-hand-card-title').getByText(title, { exact: true }) }).first();
     if (!(await savedCard.count())) problem('its title is not in the saved list: ' + title);
     else {
       await savedCard.click();
@@ -587,9 +588,19 @@ async function runRow(browser, row) {
       const cardsOnList = p.locator('.replayer-hand-card.is-row');
       if (!(await cardsOnList.count())) problem('the saved list shows nothing');
       else {
-        const id = Math.max(...mine.map((h) => h.id));
+        /* Rows run in parallel (--jobs), and two rows can save the same game type at once (Short Deck at pot limit and at
+           limit, 2026-12-04): the newest of the type at the row's own structure, else the newest. A row whose own hand bets
+           wrong still fails: no other row has its game type at its structure. */
+        const byNew = [...mine].sort((x, y) => y.id - x.id);
+        const bettingOf = (hid) => p.evaluate(async ({ hid, t }) => { const h = await (await fetch('/api/replayer/hands/' + hid, { headers: { Authorization: 'Bearer ' + t } })).json(); let d = h.hand_data || h.handData || h; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = {}; } } return (d && d.betting) || null; }, { hid, t: token });
+        let id = byNew[0].id;
+        for (const h of byNew.slice(0, 4)) { if (((await bettingOf(h.id)) || cfg.betting) === BETTING[row.structure]) { id = h.id; break; } }
         await p.evaluate(async ({ id, t }) => { window.__h = await (await fetch('/api/replayer/hands/' + id, { headers: { Authorization: 'Bearer ' + t } })).json(); }, { id, t: token });
         res.savedId = id;
+        // Any structure for any game (2026-12-04): the hand plays at its own betting where it has one, else its type's.
+        const own = await p.evaluate(() => { const h = window.__h || {}; let d = h.hand_data || h.handData || h; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = {}; } } return (d && d.betting) || null; });
+        const plays = own || cfg.betting;
+        if (plays && BETTING[row.structure] && BETTING[row.structure] !== plays) problem(`wrong betting: the row says ${row.structure}, it plays ${plays}`);
       }
     }
   } catch (e) {

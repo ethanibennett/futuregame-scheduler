@@ -42,8 +42,8 @@ test('the Action switch: under Razz only, on picks Action Razz, off picks Razz',
   assert.deepEqual(W.positionOf(wheels, action), W.positionOf(wheels, razz), 'Action Razz stands where Razz does');
   assert.equal(W.turnSwitch(wheels, razz, true), action);
   assert.equal(W.turnSwitch(wheels, action, false), razz);
-  // No Limit Razz turned to Action: Action Razz is played limit, so its usual row.
-  assert.equal(W.turnSwitch(wheels, W.rowAt(wheels, 'Razz', 'No Limit'), true), action);
+  // No Limit Razz turned to Action: Action Razz at no limit (any structure for any game, 2026-12-04).
+  assert.equal(W.turnSwitch(wheels, W.rowAt(wheels, 'Razz', 'No Limit'), true), W.rowAt(wheels, 'Action Razz', 'No Limit'));
   // Nothing else has it.
   for (const r of rows) if (r.game !== 'Razz' && r.game !== 'Action Razz') assert.equal(W.switchFor(wheels, r), null, r.key);
   assert.equal(W.switchFor(wheels, null), null);
@@ -65,6 +65,11 @@ test('no position makes a row the catalog does not have (none extra, none missin
 
 test('a pick sets the game type the old picker set', () => {
   for (const r of rows) {
+    if (r.anyStructure) {
+      // A structure the game has no row for: the type the map names, else the game's usual one, bet as picked.
+      assert.equal(r.gameType, C.gameTypeOf(r.game, r.structure) || W.usualRow(wheels, r.game).gameType, r.key);
+      continue;
+    }
     const want = r.custom ? r.game : C.STRUCTURE_GAME_MAP[r.structure][r.game];
     assert.equal(r.gameType, want, r.key);
     assert.equal(C.gameTypeOf(r.game, r.structure) || r.game, want, r.key);
@@ -97,10 +102,12 @@ test('a game or variant turned lands on its usual structure; a structure turned 
   assert.equal(W.turnGame(wheels, stud).key, 'Stud Hi|Limit');
   // NL Stud is search-only in the palette (rare) and a turn of the structure wheel here.
   assert.ok(W.turnStructure(wheels, W.turnGame(wheels, stud), 0).rare);
-  // Played one way only: the other structures spring back.
+  // Any structure for any game (2026-12-04): a game's unusual structures are rare rows, its own type bet as picked.
   const sd = C.buildCatalog().find((r) => r.game === 'Short Deck');
-  assert.equal(W.turnStructure(wheels, sd, W.STRUCTURES.indexOf('Limit')), null);
-  assert.equal(W.turnStructure(wheels, rows.find((r) => r.game === 'Badugi'), 0), null);
+  const sdL = W.turnStructure(wheels, sd, W.STRUCTURES.indexOf('Limit'));
+  assert.ok(sdL && sdL.rare && sdL.anyStructure && sdL.gameType === 'Short Deck');
+  const bNL = W.turnStructure(wheels, rows.find((r) => r.game === 'Badugi'), 0);
+  assert.ok(bNL && bNL.anyStructure && bNL.structure === 'No Limit');
   // Every usual row is the game's default and not rare.
   for (const grp of wheels.groups) for (const game of grp.games) {
     const u = W.usualRow(wheels, game);
@@ -139,17 +146,19 @@ test('every structure the wheels offer plays with that betting', async () => {
   let open = 0, struck = 0;
   wheels.groups.forEach((grp, g) => grp.games.forEach((game, v) => W.STRUCTURES.forEach((s, si) => {
     const r = W.rowOfPosition(wheels, { g, v, s: si });
-    const t = C.gameTypeOf(game, s);
-    const cfg = t && U.HAND_CONFIG[t];
     if (r) {
       open += 1;
       if (r.custom || game === 'OFC') return;
-      assert.ok(cfg, `${s} ${game}: ${t} has no rules`);
-      assert.equal(cfg.betting, BET[s], `${s} ${game} plays as ${t} (${cfg.betting})`);
+      const base = U.HAND_CONFIG[r.gameType];
+      assert.ok(base, `${s} ${game}: ${r.gameType} has no rules`);
+      // The hand is dealt at the structure picked: its type's own, or hand.betting where the type bets otherwise.
+      const eff = U.bettingConfig(base, base.betting === BET[s] ? null : BET[s]);
+      assert.equal(eff.betting, BET[s], `${s} ${game} plays as ${r.gameType} (${eff.betting})`);
+      if (!r.anyStructure) assert.equal(base.betting, BET[s], `${s} ${game}: a row of its own bets its own way`);
     } else {
-      if (grp.custom) return;   // a custom game is played as it was set up: its one row
+      if (grp.custom || game === 'OFC') return;   // a custom game is played as it was set up; OFC has no betting rounds
       struck += 1;
-      if (game !== 'OFC') assert.ok(!cfg || cfg.betting !== BET[s], `${s} ${game} has a ${BET[s]} game type (${t}) but is struck through`);
+      assert.fail(`${s} ${game} is struck through (any structure for any game)`);
     }
   })));
   // The owner's example, and the default.
@@ -157,11 +166,10 @@ test('every structure the wheels offer plays with that betting', async () => {
   assert.equal(a5sd.gameType, 'NL A-5 SD');
   assert.equal(U.HAND_CONFIG['NL A-5 SD'].betting, 'nl');
   assert.equal(W.usualRow(wheels, 'A-5 Single Draw'), a5sd);
-  // 64 positions pick a row (the catalog's 62 on the wheels, NL Razz, OFC, the two double draws, Limit 5-Card Draw
-  // and Pot Limit Badugi among them, and the 2 custom games; Action Razz is Razz's switch, off the wheels); 49 do not:
-  // 47 wait for a game type of their own, and OFC's Pot Limit and Limit, where no structure applies.
-  assert.equal(open, 64);
-  assert.equal(struck, 49);
+  // Every position picks a row (any structure for any game, 2026-12-04): 111, the 47 that waited for a game type of
+  // their own among them, bet as picked; only OFC's Pot Limit and Limit stay out, where no structure applies.
+  assert.equal(open, 111);
+  assert.equal(struck, 0);
   // Limit 5-Card Draw and Pot Limit Badugi (owner, 2026-11-27: "add Limit 5-Card Draw and Pot Limit Badugi too"): game
   // types of their own, never the pot-limit draw's or the limit badugi's; the usual structures are unchanged.
   const l5 = W.rowAt(wheels, '5-Card Draw', 'Limit');
@@ -201,7 +209,10 @@ test('Pot Limit 2-7 Double Draw and Pot Limit Double Draw Hi', async () => {
     assert.equal(E.GAME_EVAL[type].type, low ? 'low' : 'high');
     if (low) assert.equal(E.GAME_EVAL[type].lowType, low);
     assert.ok(S.GAME_CODES[type] && S.GAME_CODES_REV[S.GAME_CODES[type]] === type, type + ' has a share-link code of its own');
-    for (const s of ['No Limit', 'Limit']) assert.equal(W.rowAt(wheels, game, s), null, `${s} ${game} is struck through`);
+    for (const s of ['No Limit', 'Limit']) {
+      const x = W.rowAt(wheels, game, s);
+      assert.ok(x && x.anyStructure && x.gameType === type, `${s} ${game}: its own type, bet as picked`);
+    }
   }
   // Under 2-7 and 5-Card on the game wheel.
   const pos = W.positionOf(wheels, W.usualRow(wheels, 'Double Draw Hi'));

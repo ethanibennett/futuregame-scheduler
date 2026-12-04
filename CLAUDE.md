@@ -145,11 +145,20 @@ sessions opened here own scheduler work.
   rules; ⌘K and / still open it). The wheels are a second view of `buildCatalog`: every position not struck through is a catalog
   row and every row is one position (Action Razz: Razz's, with its switch on), and a pick goes through `pickVariant`, so the game type is the palette's. Turning a game puts
   the structure on its usual one, and any structure the game has a game type for can be turned to, NL Stud and NL Razz included
-  (owner, 2026-11-22: "Default to the standard limit for each game but allow users to change it"; no line under the wheels). The
-  other 47 pairs (No Limit Badugi, PL Short Deck, the double draws at No Limit and Limit…) map in `STRUCTURE_GAME_MAP` to a game type that bets
-  otherwise, so they stay struck through until each has a game type of its own (a `HAND_CONFIG` row and the rest a new game
-  needs). `variant-wheels.test.mjs` (in `npm test`) holds all of it: every row reachable and none extra, every open structure
-  dealt with its own betting, and no catalog game outside the families in `WHEEL_GAMES`. Scripts that pick a game open the palette with `.vw-search` (the launcher, `.vp-launcher`, is gone). Guards:
+  (owner, 2026-11-22: "Default to the standard limit for each game but allow users to change it"; no line under the wheels).
+  **Any structure for any game** (owner, 2026-12-04: "We should not be disallowing limits on games. We should default to the
+  typical betting structure for the game as we do, but we should be able to enter any"; `utils/betting-structure.js`): the
+  47 pairs that were struck through (No Limit Badugi, PL Short Deck, NL 2-7 TD, the double draws at No Limit and Limit…) are
+  rare catalog rows (`anyStructure`) at the game type the map names, else the game's usual one, and the hand carries the
+  structure picked (`hand.betting`: 'nl' | 'pl' | 'fl', set in startNewHand where the type bets otherwise). Every reader of
+  how a hand is bet goes through `cfgOfHand` / `bettingConfig` (the entry's legal bets and raises, the blinds' defaults, the
+  stakes and titles, SPR); limit at a game with no limit rules bets small on the first half of its rounds with four
+  raises. The name says the structure ("NL 2-7 TD", `nameWithBetting`), a share link carries it (`*B` n | p | l; an older
+  decoder plays the usual structure), and the PokerStars export refuses it (`unsupported-game`). Only OFC, with no
+  betting, keeps one structure. `variant-wheels.test.mjs` and `betting-structure.test.mjs` (in `npm test`) hold it: every
+  position open, every row dealt at its own structure, and no catalog game outside the families in `WHEEL_GAMES`;
+  `check:replayer-games` plays the new rows end to end (it judges a hand's structure by its saved `betting`, and reopens
+  a saved hand by its exact title, since "Short Deck | …" is inside "L Short Deck | …"). Scripts that pick a game open the palette with `.vw-search` (the launcher, `.vp-launcher`, is gone). Guards:
   `hands-wheels-*` (controls), `hands-wheels` (clipping).
   **The switches under the wheels** (owner, 2026-11-28: "Instead of having action on the wheels and super in the setup screen,
   let's just have a toggle for each that fades in when those games are selected"; `SwitchRow` in VariantWheels.jsx, `.vw-opt`):

@@ -1,3 +1,4 @@
+import { nameWithBetting } from './betting-structure.js';
 // ── A saved hand's title when none was typed (UX pick 69; the format, owner, 2026-11-22) ──────────
 // "NLH Hand", ten times over, told the saved list nothing. A blank title is built from the hand:
 //   [game] | [pot type] | [MTT or Cash] | [stakes]        2-7 TD | SRP | Cash | $40/$80
@@ -63,7 +64,7 @@ export function autoTitle(hand, opts = {}) {
   const h = handOf(hand);
   if (!h || !Array.isArray(h.streets) || !h.streets.length) return '';
   const parts = [];
-  if (h.gameType) parts.push((h.superStud ? 'Super ' : '') + String(h.gameType));
+  if (h.gameType) parts.push((h.superStud ? 'Super ' : '') + nameWithBetting(String(h.gameType), h.betting));
   const pot = potType(h);
   if (pot) parts.push(pot);
   parts.push(h.gameMode === 'cash' ? 'Cash' : 'MTT');
