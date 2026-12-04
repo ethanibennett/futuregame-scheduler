@@ -24,8 +24,9 @@ const AnalyticsView = lazy(() => import('./AnalyticsView.jsx'));
 //   num.bankLine    the bankroll line's model (null: none, or the summary not loaded)
 //   num.onOpenRules / onOpenBlock / onOpenGoals / onOpenNoise   the sections' taps
 //   num.sheets      the sheets, rendered once at the home's root (they portal to the body)
-export function useHomeNumbers({ isAdmin, token, bk, onLog }) {
-  const admin = !!(isAdmin && bk && bk.enabled);
+export function useHomeNumbers({ token, bk, onLog }) {
+  // The bankroll's sections are on wherever the bankroll is (every registered account's since 2026-12-04).
+  const admin = !!(bk && bk.enabled);
   const [analytics, setAnalytics] = useState(null); // the bankroll scope to open Analytics on
   // Stable: the sheet focuses its Done button whenever its onClose changes.
   const closeAnalytics = useCallback(() => setAnalytics(null), []);

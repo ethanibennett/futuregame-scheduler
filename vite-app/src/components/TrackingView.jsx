@@ -555,7 +555,7 @@ function DidNotPlayDayForm({ onSave, onCancel }) {
 }
 
 // ── Tracking View (main export) ─────────────────────────────
-export default function TrackingView({ trackingData: allTrackingData, tournaments, mySchedule, onAdd, onUpdate, onDelete, onResetResults, myActiveUpdates, isAdmin, token, bk, intent = null, onIntentDone, onLog, deepLink = null, onSetPlayed = null, onAddDnp = null, onDeleteDnp = null, trackingState = 'ready', onRetryTracking = null, sidePane = null, onSplitChange = null, isGuest = false, onGuestRegister = null }) {
+export default function TrackingView({ trackingData: allTrackingData, tournaments, mySchedule, onAdd, onUpdate, onDelete, onResetResults, myActiveUpdates, isAdmin, bankrollOn = isAdmin, token, bk, intent = null, onIntentDone, onLog, deepLink = null, onSetPlayed = null, onAddDnp = null, onDeleteDnp = null, trackingState = 'ready', onRetryTracking = null, sidePane = null, onSplitChange = null, isGuest = false, onGuestRegister = null }) {
   const toast = useToast();
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -777,7 +777,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
   // users"): Cash and All beside MTT. The rest of the strip (Overview, Insights, Manage) stays the admins' beta.
   const cashOn = !!token && !isGuest;
   const cashIntent = cashOn && kind && kind.startsWith('cash') ? intent : null;
-  const expenseIntent = isAdmin && (kind === 'expense' || kind === 'trip') ? intent : null;
+  const expenseIntent = bankrollOn && (kind === 'expense' || kind === 'trip') ? intent : null;
   useEffect(() => {
     if (!intent) return;
     if (intent.kind.startsWith('cash')) {
@@ -792,7 +792,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
     if (intent.kind !== 'import') setResultsKind('tournaments');
     // Expenses & income (the Log menu's choice) and a trip's page (the home's period block in trip
     // mode) belong to ExpensesSection, which reports back itself.
-    if (intent.kind === 'expense' || intent.kind === 'trip') { if (!isAdmin) onIntentDone && onIntentDone(); return; }
+    if (intent.kind === 'expense' || intent.kind === 'trip') { if (!bankrollOn) onIntentDone && onIntentDone(); return; }
     if (intent.kind === 'tournament') {
       setEditingId(null);
       setPendingFormId(null);
@@ -852,11 +852,13 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
   // (the Log Result form, however it was opened, or a row in edit; not while the Cash half has the
   // tab, which keeps the form's state but not its screen) and for the tax report, which is the whole
   // tab. Cash sessions and expenses hold it from their own views.
+  // Backers is staking's, the admins' only: anyone else asked for it (a stale intent or link) gets the MTT log.
+  useEffect(() => { if (!isAdmin && resultsKind === 'backers') setResultsKind('tournaments'); }, [isAdmin, resultsKind]);
   const tournamentsHalf = !(cashOn && resultsKind !== 'tournaments');
   const dashSection = bk.enabled && resultsKind !== 'tournaments' && resultsKind !== 'cash' && resultsKind !== 'all';
   // The + carries the cash choices for every signed-in account (2026-12-01), so it shows here for them too; a guest
   // has none.
-  useHideBankrollFab(!cashOn || (tournamentsHalf && (showAddForm || !!intentForm || !!pendingFormId || !!editingId)) || (showTaxReport && isAdmin));
+  useHideBankrollFab(!cashOn || (tournamentsHalf && (showAddForm || !!intentForm || !!pendingFormId || !!editingId)) || (showTaxReport && bankrollOn));
 
   // The second pane on desktop (Bankroll design 83-85): App's .dk-pane-side, claimed by the section that
   // wants it (hooks/useBankrollSide.js). MTT claims it here for its list | the selected result and the totals.
@@ -885,7 +887,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
     );
   }
 
-  if (showTaxReport && isAdmin) {
+  if (showTaxReport && bankrollOn) {
     return (
       <Suspense fallback={null}>
         <TaxReportView token={token} onClose={() => setShowTaxReport(false)} />
@@ -946,8 +948,8 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       {/* The card above already says the profit: the chart under it does not say it again. */}
       <BankrollGraph events={chartEvents} label="Over time" hideTotal={trackingData.length > 0} />
 
-      {/* Analytics BETA: app admins only (staged rollout); everyone else sees no change. */}
-      {isAdmin && trackingData.length > 0 && <AnalyticsLauncher bankroll={bk.selected} />}
+      {/* Analytics: every registered account's since 2026-12-04 (the bankroll's flag). */}
+      {bankrollOn && trackingData.length > 0 && <AnalyticsLauncher bankroll={bk.selected} />}
     </>
   );
 
@@ -980,19 +982,19 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       )}
       {bk.enabled && (
         <BankrollSwitcher bk={bk} balances={bankrollBalances} onManage={() => setShowBankrolls(true)}
-          add={onLog ? <BankrollFab variant="bar" scope="page" isAdmin={isAdmin} onPick={onLog} /> : null} />
+          add={onLog ? <BankrollFab variant="bar" scope="page" isAdmin={bankrollOn} onPick={onLog} /> : null} />
       )}
       {showBankrolls && (
         <BankrollManager bk={bk} balances={bankrollBalances} onClose={() => setShowBankrolls(false)} />
       )}
-      {/* The sections: an admin's four groups; any other signed-in account MTT | Cash | All; a guest no strip. */}
-      {isAdmin ? <ResultsKindTabs /> : cashOn && <ResultsKindTabs logsOnly />}
+      {/* The sections: every registered account's four groups (Backers, staking's, only for an admin); a guest no strip. */}
+      {bankrollOn ? <ResultsKindTabs backers={isAdmin} /> : cashOn && <ResultsKindTabs logsOnly />}
       {dashSection ? (
         <>
           <Suspense fallback={null}><BankrollDashboard inline tab={resultsKind} bk={bk} onLog={onLog} /></Suspense>
           {/* Money in and out (UX pick 77): Expenses & income on the Overview with the other tables. On
               the MTT log it sat between the summary and the results, 20r, so no result showed on arrival. */}
-          {isAdmin && resultsKind === 'balance' && (
+          {bankrollOn && resultsKind === 'balance' && (
             <Suspense fallback={null}>
               <SidePortal>
                 <div className="tr-money-inout">
@@ -1041,7 +1043,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           </button>
         )}
-        {isAdmin && (
+        {bankrollOn && (
           <button type="button" className="filter-chip filter-chip-square" onClick={() => setShowTaxReport(true)} title="Tax report (beta)" aria-label="Tax report">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </button>
@@ -1053,7 +1055,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
 
       {/* Expenses & income BETA: on the Overview now (UX pick 77); here only while the + menu's
           "Expense or income" has its form open. */}
-      {isAdmin && bk.enabled && expenseIntent && (
+      {bankrollOn && bk.enabled && expenseIntent && (
         <Suspense fallback={null}>
           <ExpensesSection token={token} bankroll={bk.selected} bankrolls={bk.bankrolls} rates={exchangeRates}
             events={allTrackingData} onChanged={bk.refresh} intent={expenseIntent} onIntentDone={onIntentDone} />
@@ -1183,13 +1185,13 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
         />
       ) : (
         <>
-        {isAdmin && trackingData.length > 0 && <ListBar count={trackingData.length} view={listView} onView={(v) => { setListView(v); setOpenLine(null); }} />}
-        <div className={'tr-months' + (isAdmin && listView === 'lines' ? ' tr-lines' : '')}>
-          {isAdmin && listView === 'lines' && <LinesHead />}
+        {bankrollOn && trackingData.length > 0 && <ListBar count={trackingData.length} view={listView} onView={(v) => { setListView(v); setOpenLine(null); }} />}
+        <div className={'tr-months' + (bankrollOn && listView === 'lines' ? ' tr-lines' : '')}>
+          {bankrollOn && listView === 'lines' && <LinesHead />}
           {months.map((g, gi) => (
             <div key={g.key} className="tr-month">
               <MonthBreak monthKey={g.key} count={g.items.length} net={g.net} fmtNet={fmtMonthNet} toDate={monthsToDate[gi]} />
-              {g.items.map(({ entry, dnp }) => (isAdmin && listView === 'lines' && entry && (mttSplit || openLine !== entry.id)) ? (() => {
+              {g.items.map(({ entry, dnp }) => (bankrollOn && listView === 'lines' && entry && (mttSplit || openLine !== entry.id)) ? (() => {
                 const m = resultMoney(entry);
                 const conv = (v) => convertAmount(v, nativeCurrency(entry.venue, entry.currency), netCode, exchangeRates);
                 return (
@@ -1202,7 +1204,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
                 <div key={'dnp-' + dnp.id}>
                   {dnpForm && dnpForm.fromList && dnpForm.event.id === dnp.id ? (
                     <DidNotPlayForm event={dnp} initialNote={dnpForm.note} onSave={saveDnp} onCancel={() => setDnpForm(null)} />
-                  ) : isAdmin && listView === 'lines' && openLine !== 'dnp-' + dnp.id ? (
+                  ) : bankrollOn && listView === 'lines' && openLine !== 'dnp-' + dnp.id ? (
                     // In Lines a Didn't play day is a line too (owner, 2026-11-16), its label where the amount
                     // goes; a tap opens its card in place, on the desktop as well (the side pane holds results).
                     <ResultLine date={fmtDay(isoDay(dnp.date))} venue={isDnpMarker(dnp) ? undefined : dnp.venue} property={dnp.property}

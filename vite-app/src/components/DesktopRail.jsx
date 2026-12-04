@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
-import { RESULTS_GROUPS, SECTION_LABEL } from './CashLive.jsx';
+import { RESULTS_GROUPS, SECTION_LABEL, withoutBackers } from './CashLive.jsx';
 import { useResultsKind, setResultsKind } from '../hooks/useLiveCashSession.js';
 
 /* The Bankroll tab's ten sections under its item (Bankroll design 86): 3r rows in four groups, 1r apart,
@@ -25,11 +25,12 @@ function useShortWindow(rows = 88) {
   }, [rows]);
   return short;
 }
-function RailSections({ onTab, go, logsOnly = false }) {
+function RailSections({ onTab, go, logsOnly = false, backers = true }) {
   const kind = useResultsKind();
   const short = useShortWindow();
-  // A player who is not an app admin has the logs only (owner, 2026-12-01: cash for all users).
-  const groups = logsOnly ? RAIL_GROUPS.filter((g) => g.id === 'logs') : RAIL_GROUPS;
+  // A guest-free account without the bankroll has the logs only; every registered account has the rest since
+  // 2026-12-04, but Backers (staking) stays the admins'.
+  const groups = logsOnly ? RAIL_GROUPS.filter((g) => g.id === 'logs') : backers ? RAIL_GROUPS : withoutBackers(RAIL_GROUPS);
   return (
     <div className="dk-rail-sub" aria-label="Bankroll sections" role="group">
       {groups.filter((g) => !short || g.keys.includes(kind)).map((g) => (
@@ -66,7 +67,7 @@ function RailSections({ onTab, go, logsOnly = false }) {
  * The admin dev keys (#, D, i) are not here: they float over the main column's
  * foot as on the phone (App.jsx devToggles).
  */
-export default function DesktopRail({ current, onChange, isAdmin, showCash = isAdmin, evalPct = null }) {
+export default function DesktopRail({ current, onChange, isAdmin, showCash = isAdmin, bankrollOn = isAdmin, evalPct = null }) {
   const primary = [
     { id: 'dashboard', label: 'Home', icon: Icon.home },
     { id: 'tournaments', label: 'Schedule', icon: Icon.calendar },
@@ -99,8 +100,9 @@ export default function DesktopRail({ current, onChange, isAdmin, showCash = isA
       <span className="dk-rail-label">{tab.label}</span>
       {tab.id === 'admin' && evalPct != null && <span className="dk-rail-eval" aria-label={`Parser eval ${evalPct}%`}>{'eval ' + evalPct + '%'}</span>}
     </button>
-    {tab.id === 'tracking' && (isAdmin || showCash) && (
-      <RailSections onTab={current === 'tracking'} logsOnly={!isAdmin} go={(k) => { setResultsKind(k); if (current !== 'tracking') onChange('tracking'); }} />
+    {tab.id === 'tracking' && (isAdmin || showCash || bankrollOn) && (
+      <RailSections onTab={current === 'tracking'} logsOnly={!(isAdmin || bankrollOn)} backers={isAdmin}
+        go={(k) => { setResultsKind(k); if (current !== 'tracking') onChange('tracking'); }} />
     )}
     </React.Fragment>
   );

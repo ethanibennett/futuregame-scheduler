@@ -6860,19 +6860,26 @@ app.get('/api/exchange-rates', async (req, res) => {
   });
 });
 
-// ── Bankrolls (beta, app admins) ── lib/bankrolls.js; docs/bankrolls.md for the ?bankroll= filter.
-const isAppAdminReq = (req) => !!req.user && !req.user.isGuest && APP_ADMIN_USERNAMES.has(String(req.user.username || '').toLowerCase());
-bankrolls.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin, currencies: SUPPORTED_CURRENCIES });
+// ── Bankrolls ── lib/bankrolls.js; docs/bankrolls.md for the ?bankroll= filter.
+// Every registered account's since 2026-12-04 (owner, picks 1-7 and 9 of docs/catalogues/bankroll-standard: the
+// Overview, Reports, Locations, several bankrolls, expenses and trips, goals and rules, the CSV import, the tax report);
+// a guest has none. Each module still takes the gate as `requireAppAdmin`, so requireBankroll is passed in its place.
+// Every query is scoped by req.user.id. The dashboard import and the money cutover keep their owner-only checks, and
+// staking (/api/staking) stays the admins'.
+const requireBankroll = requireRegistered;
+// Who may file a result under a bankroll: whoever may hold one (lib/bankrolls.js resolveEntryBankroll).
+const isBankrollReq = (req) => !!req.user && !req.user.isGuest;
+bankrolls.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES });
 // The combined ledger (every lib/ledger-sources/*.js), rules / goals / risk, and CSV import.
 // docs/bankrolls.md "The combined ledger".
 {
-  const deps = { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin, currencies: SUPPORTED_CURRENCIES, fetchExchangeRates };
+  const deps = { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES, fetchExchangeRates };
   bankrollLedger.mountRoutes(app, { ...deps, management: bankrollManagement });
   bankrollManagement.mountRoutes(app, deps);
   bankrollImport.mountRoutes(app, deps);
   // The dashboard import (Phase 5), owner only: /api/bankrolls/import/dashboard/*. lib/money-import/routes.js.
   // The base URL is read per request (DASHBOARD_BASE_URL is declared further down this file).
-  require('./lib/money-import/routes').mountRoutes(app, { ...deps, getOwnerId: () => HAM_OWNER_ID, getDashboardBaseUrl: () => DASHBOARD_BASE_URL });
+  require('./lib/money-import/routes').mountRoutes(app, { ...deps, requireAppAdmin, getOwnerId: () => HAM_OWNER_ID, getDashboardBaseUrl: () => DASHBOARD_BASE_URL });
 }
 // ── Cash game sessions (beta, app admins) ── lib/cash-sessions.js. /api/cash-sessions, not /api/cash (the watcher proxy).
 cashSessions.mountRoutes(app, {
@@ -6880,11 +6887,11 @@ cashSessions.mountRoutes(app, {
   // An edit, end or delete of a session some backer was notified of carries its shares (silently).
   onResultChanged: (id) => followShares('cash_sessions', [id]),
 });
-// Expenses, income and trips (same beta gate) — lib/bankroll-transactions.js. After the line above.
-bankrollTransactions.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin, currencies: SUPPORTED_CURRENCIES });
+// Expenses, income and trips (the bankrolls' gate) — lib/bankroll-transactions.js. After the line above.
+bankrollTransactions.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES });
 // Reports: one fact per result / session / expense with its room, game, stakes, start and length,
-// for the dashboard's filters and breakdowns (same gate) — lib/bankroll-reports.js.
-require('./lib/bankroll-reports').mountRoutes(app, { getDb: () => db, authenticateToken, requireAppAdmin, currencies: SUPPORTED_CURRENCIES, fetchExchangeRates });
+// for the dashboard's filters and breakdowns (the bankrolls' gate) — lib/bankroll-reports.js.
+require('./lib/bankroll-reports').mountRoutes(app, { getDb: () => db, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES, fetchExchangeRates });
 
 // ── Tracking endpoints ──────────────────────────────────────
 
@@ -6938,7 +6945,7 @@ app.post('/api/tracking', authenticateToken, requireRegistered, async (req, res)
     if (existing && req.body.ifAbsent) {
       return res.status(409).json({ error: 'A result is already logged for this event', entryId: existing.id });
     }
-    const bk = bankrolls.resolveEntryBankroll(db, req, req.body.bankrollId, existing ? existing.bankroll_id : undefined, isAppAdminReq);
+    const bk = bankrolls.resolveEntryBankroll(db, req, req.body.bankrollId, existing ? existing.bankroll_id : undefined, isBankrollReq);
     if (bk.error) return res.status(bk.status).json({ error: bk.error });
 
     if (existing) {
@@ -6981,7 +6988,7 @@ app.put('/api/tracking/:entryId', authenticateToken, requireRegistered, async (r
     const owned = checkStmt.step() ? checkStmt.getAsObject() : null;
     checkStmt.free();
     if (!owned) return res.status(404).json({ error: 'Entry not found' });
-    const bk = bankrolls.resolveEntryBankroll(db, req, req.body.bankrollId, owned.bankroll_id, isAppAdminReq);
+    const bk = bankrolls.resolveEntryBankroll(db, req, req.body.bankrollId, owned.bankroll_id, isBankrollReq);
     if (bk.error) return res.status(bk.status).json({ error: bk.error });
 
     db.run(
@@ -7080,7 +7087,7 @@ app.delete('/api/tracking', authenticateToken, requireRegistered, async (req, re
 });
 
 // Results analytics (BETA): breakdowns, variance and "where the edge is", from the
-// caller's own results. App admins only while in beta. The math is lib/analytics.js.
+// caller's own results. Every registered account's since 2026-12-04 (the bankrolls' gate). The math is lib/analytics.js.
 //   ?currency=EUR  display currency (default USD; anything unsupported → USD)
 //   ?bankroll=<id> reserved for multiple bankrolls: a no-op until tracking_entries
 //                  carries bankroll_id (te.* below picks it up when it does).
@@ -7088,7 +7095,7 @@ app.delete('/api/tracking', authenticateToken, requireRegistered, async (req, re
 //                  span (inclusive) set against the whole history — the home's
 //                  signal-or-noise line (lib/analytics.js windowStats). &venue= narrows
 //                  the window (not the history) to one series title.
-app.get('/api/analytics', authenticateToken, requireAppAdmin, async (req, res) => {
+app.get('/api/analytics', authenticateToken, requireBankroll, async (req, res) => {
   try {
     const DAY = /^\d{4}-\d{2}-\d{2}$/;
     const from = req.query.from, to = req.query.to;
@@ -7124,7 +7131,7 @@ app.get('/api/analytics', authenticateToken, requireAppAdmin, async (req, res) =
   }
 });
 
-// ── Tax-ready year-end report (BETA, app admins only) ─────
+// ── Tax-ready year-end report (every registered account's since 2026-12-04, the bankrolls' gate) ─────
 // The caller's tracking rows with what a session log needs that GET /api/tracking leaves out: the
 // room (property), online flag + site, and the room's city/state from the PokerAtlas directory
 // (else the venue's region from venue_coords). All years: the client picks the year and does the
@@ -7159,7 +7166,7 @@ function taxEntriesFor(userId) {
     stmt.free();
     return entries;
 }
-app.get('/api/tax-report/entries', authenticateToken, requireAppAdmin, (req, res) => {
+app.get('/api/tax-report/entries', authenticateToken, requireBankroll, (req, res) => {
   try {
     res.json({ entries: taxEntriesFor(req.user.id) });
   } catch (error) {
@@ -7434,9 +7441,9 @@ ownerApi.mountRoutes(app, {
 // Standing payouts (Phase 14, lib/staking/payouts.js): the player's own, under the /api/staking gate.
 standingPayouts.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin, requireRegistered, limiter: stakingLimiter, todayET: () => backerSurface.todayET() });
 // Money homes (Phase 10, lib/money-homes.js): the fund's target and pace, "Where's the money", the tax
-// set-aside rate, for the bankroll dashboard and the tax report. The signed-in admin's own.
+// set-aside rate, for the bankroll dashboard and the tax report. The signed-in player's own (the bankrolls' gate).
 moneyHomes.mountRoutes(app, {
-  getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin, getRates: fetchExchangeRates,
+  getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, getRates: fetchExchangeRates,
   loaded: ledgerSourcesLoaded, todayET: () => backerSurface.todayET(),
 });
 console.log(ownerApi.checkLedgerToken('x').why === 'unset'

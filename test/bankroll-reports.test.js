@@ -227,9 +227,12 @@ async function routes(tmp) {
     const get = (p, h) => request('GET', p, { headers: h });
     const post = (p, h, body) => request('POST', p, { headers: h, body });
 
-    await test('route: no token 401, a normal user 403', async () => {
+    // Every registered account's since 2026-12-04 (docs/catalogues/bankroll-standard 2, 3); a guest none.
+    await test('route: no token 401, a guest 403, a normal user their own (none yet)', async () => {
       assert.strictEqual((await get('/api/bankrolls/reports')).status, 401);
-      assert.strictEqual((await get('/api/bankrolls/reports', N)).status, 403);
+      const G = { Authorization: 'Bearer ' + (await request('POST', '/api/guest-login')).json.token };
+      assert.strictEqual((await get('/api/bankrolls/reports', G)).status, 403);
+      assert.strictEqual((await get('/api/bankrolls/reports', N)).status, 200);
     });
 
     const staked = (await post('/api/bankrolls', A, { name: 'Staked', startingBalance: 1000 })).json.bankroll;

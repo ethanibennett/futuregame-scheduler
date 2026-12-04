@@ -399,10 +399,11 @@ async function serverTests() {
     const long = { Authorization: 'Bearer ' + await login('longx@x.test') };
     const guest = { Authorization: 'Bearer ' + JSON.parse((await request('POST', '/api/guest-login')).body).token };
 
-    await test('no token 401; guest and normal user 403 (beta: app admins only)', async () => {
+    // Every registered account's since 2026-12-04 (docs/catalogues/bankroll-standard 2); a guest none.
+    await test('no token 401; a guest 403; a normal user 200 on their own results', async () => {
       assert.strictEqual((await request('GET', '/api/analytics')).status, 401);
       assert.strictEqual((await request('GET', '/api/analytics', { headers: guest })).status, 403);
-      assert.strictEqual((await request('GET', '/api/analytics', { headers: normal })).status, 403);
+      assert.strictEqual((await request('GET', '/api/analytics', { headers: normal })).status, 200);
     });
     await test('admin gets their own results analysed, and only theirs', async () => {
       const r = await request('GET', '/api/analytics', { headers: admin });
@@ -452,7 +453,7 @@ async function serverTests() {
         const r = await request('GET', `/api/analytics?${q}`, { headers: admin });
         assert.strictEqual(r.status, 400, `${q}: ${r.body}`);
       }
-      assert.strictEqual((await request('GET', '/api/analytics?from=2026-01-05&to=2026-01-06', { headers: normal })).status, 403);
+      assert.strictEqual((await request('GET', '/api/analytics?from=2026-01-05&to=2026-01-06', { headers: guest })).status, 403);
     });
     await test('normal users see no change: GET /api/tracking still serves them', async () => {
       const r = await request('GET', '/api/tracking', { headers: normal });

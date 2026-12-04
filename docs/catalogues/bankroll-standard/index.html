@@ -1,0 +1,292 @@
+<title>Bankroll Standard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one 46rem column, the app's own look (dark first, the brand cyan, Baskerville figures over a condensed
+   sans), a sticky picks bar; each proposal a row: its number in the display face | what, why, today | a pick toggle. */
+:root {
+  --bg: #111315; --surface: #1a1c1f; --surface-2: #222529; --border: #2d3035; --text: #eceef0; --muted: #959aa2;
+  --brand: #46c8e2; --on-brand: #0c1a1e; --brand-quiet: rgba(70, 200, 226, 0.12); --pos: #5cc28a; --warn: #e2b24f;
+  --display: 'Libre Baskerville', 'Baskerville', Georgia, serif;
+  --ui: 'Barlow Semi Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f6f7; --surface: #ffffff; --surface-2: #eef1f3; --border: #d9dee2; --text: #16191c; --muted: #5d646c;
+    --brand: #0b8aa5; --on-brand: #ffffff; --brand-quiet: rgba(11, 138, 165, 0.1); --pos: #1f8a52; --warn: #9a6a06;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f4f6f7; --surface: #ffffff; --surface-2: #eef1f3; --border: #d9dee2; --text: #16191c; --muted: #5d646c;
+  --brand: #0b8aa5; --on-brand: #ffffff; --brand-quiet: rgba(11, 138, 165, 0.1); --pos: #1f8a52; --warn: #9a6a06;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--ui); font-size: 17px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 96px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 46rem; margin: 0 auto; }
+header { padding-block: 40px 8px; display: grid; gap: 12px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brand); margin: 0; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.12; margin: 0; text-wrap: balance; }
+h1 b { font-weight: 700; }
+.lede { color: var(--muted); max-width: 38rem; margin: 0; }
+.lede strong { color: var(--text); font-weight: 600; }
+.key { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); margin: 4px 0 0; padding: 0; list-style: none; }
+.key li { display: flex; align-items: center; gap: 6px; }
+
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-block: 12px; border-bottom: 1px solid var(--border);
+}
+.bar nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 20rem; min-width: 0; }
+.bar nav a {
+  font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--border); white-space: nowrap;
+}
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--text); border-color: var(--muted); }
+.picks { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.count { font-family: var(--display); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+button { font: inherit; cursor: pointer; }
+.btn {
+  font-size: 15px; font-weight: 700; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+}
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible, .pick:focus-visible, .bar nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.copied { width: 100%; display: none; gap: 8px; align-items: center; }
+.copied.show { display: flex; }
+.copied input {
+  flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.copied span { font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+section { padding-top: 36px; scroll-margin-top: 70px; }
+section > h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0 0 4px; text-wrap: balance; }
+section > p { color: var(--muted); margin: 0 0 16px; max-width: 38rem; }
+.sel-group { font-size: 14px; font-weight: 600; color: var(--brand); background: none; border: 0; padding: 0; margin: 0 0 12px; }
+
+ol.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.item {
+  display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; gap: 4px 14px; align-items: start;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 14px;
+}
+.item.on { border-color: var(--brand); background: linear-gradient(var(--brand-quiet), var(--brand-quiet)), var(--surface); }
+.num { font-family: var(--display); font-size: 26px; line-height: 1.1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item.on .num { color: var(--brand); }
+.body { min-width: 0; display: grid; gap: 6px; }
+.body h3 { font-size: 19px; font-weight: 700; line-height: 1.25; margin: 0; text-wrap: balance; }
+.body p { margin: 0; }
+.why, .today { font-size: 15px; color: var(--muted); }
+.why b, .today b { color: var(--text); font-weight: 600; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tag {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 8px;
+  border-radius: 6px; background: var(--surface-2); color: var(--muted); white-space: nowrap;
+}
+.tag.start { background: var(--brand-quiet); color: var(--brand); }
+.tag.free { color: var(--pos); }
+.tag.mac { color: var(--warn); }
+.pick {
+  width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface-2);
+  display: grid; place-items: center; color: transparent;
+}
+.pick svg { width: 22px; height: 22px; }
+.item.on .pick { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.sources { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+.sources h2 { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--text); margin: 0 0 8px; }
+.sources ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.sources a { color: var(--brand); }
+@media (max-width: 520px) {
+  .item { grid-template-columns: minmax(0, 1fr) auto; }
+  .num { grid-column: 1; font-size: 22px; }
+  .body { grid-column: 1 / -1; grid-row: 2; }
+  .pick { grid-column: 2; grid-row: 1; }
+}
+@media (prefers-reduced-motion: no-preference) { .item { transition: border-color 0.15s, background 0.15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">futurega.me · Bankroll</p>
+    <h1>Making Bankroll <b>the standard</b></h1>
+    <p class="lede">Forty proposals to put futurega.me's bankroll ahead of Poker Bankroll Tracker, Pokerbase, Poker Analytics and Left Pocket. <strong>Nothing here is built yet</strong> except where "Today" says so. Tick the ones you want and press Copy picks, then paste the list into the chat.</p>
+    <ul class="key">
+      <li><span class="tag start">Start here</span> my first four</li>
+      <li><span class="tag">S</span> about a day</li>
+      <li><span class="tag">M</span> a few days</li>
+      <li><span class="tag">L</span> a week or more</li>
+      <li><span class="tag mac">Mac</span> needs a native build</li>
+      <li><span class="tag free">Free</span> / <span class="tag">Pro</span> the plan I'd put it in</li>
+    </ul>
+  </header>
+
+  <div class="bar" role="region" aria-label="Sections and picks">
+    <nav aria-label="Sections" id="nav"></nav>
+    <div class="picks">
+      <span class="count" id="count" aria-live="polite">0 picked</span>
+      <button class="btn" id="clear" type="button" disabled>Clear</button>
+      <button class="btn primary" id="copy" type="button" disabled>Copy picks</button>
+    </div>
+    <div class="copied" id="copied">
+      <input id="copytext" type="text" readonly aria-label="Your picks, to paste into the chat">
+      <span id="copymsg">Copied</span>
+    </div>
+  </div>
+
+  <main id="groups"></main>
+
+  <div class="sources">
+    <h2>Where the comparisons come from</h2>
+    <ul>
+      <li><a href="https://apps.apple.com/us/app/poker-bankroll-tracker/id999514771" target="_blank" rel="noopener">Poker Bankroll Tracker, App Store</a>: offline without an account, hand replayer, CSV import, a benchmark tab.</li>
+      <li><a href="https://apps.apple.com/us/app/pokerbase-tracking-staking/id1387987786" target="_blank" rel="noopener">Pokerbase, App Store</a> and <a href="https://www.vip-grinders.com/?p=142221" target="_blank" rel="noopener">VIP-Grinders' review</a>: staking and selling pieces, Pro $99.99 a year, Elite $299.99; reviews about features moved behind the paywall.</li>
+      <li><a href="https://apps.apple.com/us/app/-/id1073540690" target="_blank" rel="noopener">Poker Analytics 6, App Store</a> and <a href="https://poker-analytics.net/us/faq.html" target="_blank" rel="noopener">its FAQ</a>: custom reports, filters, a variance simulator, automatic reports.</li>
+      <li><a href="https://apps.apple.com/us/app/left-pocket/id1601858981" target="_blank" rel="noopener">Left Pocket, App Store</a>: free under 5 sessions a month, tournaments Pro-only, lock-screen sessions, rakeback, imports from three trackers.</li>
+      <li><a href="https://apps.apple.com/us/app/id6754944611" target="_blank" rel="noopener">StackTracker, App Store</a>: an AI coach. <a href="https://justuseapp.com/en/app/316520188/poker-income-bankroll-tracker/reviews" target="_blank" rel="noopener">Poker Income reviews</a>: lost and reset data.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const GROUPS = [
+  { id: 'release', title: 'Open what is already built', note: 'A player today sees three lists: MTT, Cash and All. Everything in this group exists and is admin-only. Opening it needs empty states, first-run text and a check of each screen against a new player\'s data, not new features.', items: [
+    { t: 'The Overview for every account', w: 'The graph (profit or balance, with Total, MTT and Cash lines), then Summary, Sessions, Games, Rooms, Bankroll (peak, drawdown, risk of ruin) and By month.', y: 'Pokerbase and Poker Analytics charge for this depth.', d: 'Built; admins only.', e: 'M', p: 'Free', s: true },
+    { t: 'Reports and filters for everyone', w: 'Every result broken down by game, stakes, buy-in, room, weekday, start time and session length, through the filter sheet.', y: 'Poker Analytics sells itself on its reports.', d: 'Built; admins only.', e: 'M', p: 'Pro' },
+    { t: 'Locations', w: 'One card per room with your record there: sessions, hours, hourly, net, live or online.', y: 'Poker Bankroll Tracker has a Locations screen.', d: 'Built; admins only.', e: 'S', p: 'Free' },
+    { t: 'Several bankrolls', w: 'Main, a trip roll, the WSOP fund with its target and pace, money moved between them, and "Where the money is" against the ledger.', y: 'Multiple bankrolls is a Left Pocket Pro feature.', d: 'Built (Manage); admins only.', e: 'M', p: 'Pro' },
+    { t: 'Expenses, income and Trips', w: 'Travel, food, tips, coaching and other costs and income, grouped into trips, each with its net.', y: 'Left Pocket tracks expenses; most trackers ignore travel.', d: 'Built; admins only.', e: 'S', p: 'Free' },
+    { t: 'Goals and Rules', w: 'A month\'s target with its pace, a stop-loss, a session-length rule, and the verdict on each shown plainly.', y: 'A discipline feature the newer apps lead with.', d: 'Built; admins only.', e: 'S', p: 'Pro' },
+    { t: 'Import from any tracker, for everyone', w: 'Poker Bankroll Tracker and Pokerbase files recognised on sight, any other file\'s columns read for you, step-by-step guides for four apps, cash and tournaments.', y: 'This is how a player switches. It has to be free and easy.', d: 'Built; admins only.', e: 'S', p: 'Free', s: true },
+    { t: 'Staking for every player', w: 'Standing backers with their own page, series packages, the settlement sheet, partial payments and Sunday reminders, for any player and their backers.', y: 'Staking is Pokerbase\'s whole pitch, at $99.99 a year.', d: 'Built around the owner\'s own backers; parts assume one console owner.', e: 'L', p: 'Pro' },
+    { t: 'The tax report', w: 'The year\'s net by kind, the set-aside, and a read-only link for the preparer.', y: 'None of the App Store listings for the four main trackers mentions one.', d: 'Built; admins only.', e: 'M', p: 'Pro' },
+  ]},
+  { id: 'only-us', title: 'What only futurega.me can do', note: 'The other trackers are ledgers you type into. We already know the event, its structure, the room\'s clock and the cash board.', items: [
+    { t: 'Results that log themselves', w: 'The morning after a saved event, one push: Busted, Bagged or Cashed. Buy-in, bullets, field, room and event number come from the schedule; you add the cash.', y: 'Every competitor makes you type the event.', d: 'Home asks "How did it go?" when the room\'s clock says it is over, and the log form lists unlogged events.', e: 'M', p: 'Free', s: true },
+    { t: 'The bust, measured', w: 'Marking Busted records the level, the blinds and your stack in big blinds from the room\'s clock and your last update.', y: 'Nobody else knows the level you busted in.', d: 'Live updates carry stack and blinds; the bust level is not kept.', e: 'M', p: 'Free' },
+    { t: 'Tournament stats by structure', w: 'ROI and cashes by buy-in band, field size, starting stack in big blinds, the level you entered at (does late registration cost you?), flight and re-entries.', y: 'Only possible because each result is tied to the real event.', d: 'Reports split by game, buy-in and room.', e: 'M', p: 'Pro' },
+    { t: 'Your bust curve', w: 'Where your tournaments end, by level and by big blinds, drawn against where the money starts.', y: 'A picture no ledger app can draw.', d: 'Needs 11 first.', e: 'M', p: 'Pro' },
+    { t: 'A series is one ledger', w: 'Each series or trip: buy-ins, cashes, backers\' shares, and the flights and hotel already entered on its Travel Days, ending in "was this trip worth it?".', y: 'Travel costs decide whether a series paid.', d: 'Trips are kept by hand in Expenses; Travel Day details are separate.', e: 'M', p: 'Pro' },
+    { t: 'Cash sessions that fill themselves', w: 'Start live session offers the nearest room on the cash board and the game it is running, with your usual buy-in.', y: 'Fewer taps at the table than any competitor.', d: 'The last session\'s room, game and buy-in are filled in.', e: 'S', p: 'Free' },
+    { t: 'A session\'s hands', w: 'Hands saved during a session or event appear on it, and each hand links back.', y: 'Poker Bankroll Tracker has a replayer, but its hands and sessions are separate.', d: 'Hands and sessions are separate.', e: 'S', p: 'Free' },
+    { t: 'Friends\' sweat for cash games too', w: 'Friends who opt in follow a running cash session as they follow a tournament run: the stack, rebuys, the clock.', y: 'Poker Bankroll Tracker lets friends watch sessions live.', d: 'Friends see your tournament live updates.', e: 'M', p: 'Free' },
+    { t: 'Packages shared to your groups', w: 'A series package\'s page offered to a group, members requesting pieces in it, and the agreement made when you accept. We never move money.', y: 'Pokerbase sells pieces in its app.', d: 'Package links (/p/) exist; requests come by link only.', e: 'M', p: 'Pro' },
+  ]},
+  { id: 'robust', title: 'Never lose or misstate a figure', note: 'The worst reviews in this category are about lost data. Robustness is what a player trusts with years of results.', items: [
+    { t: 'Logging with no signal', w: 'Results, sessions, stack updates, rebuys, pause and cash out save on the phone and sync when the signal returns, with a quiet "3 waiting to sync".', y: 'Poker Bankroll Tracker sells working offline. Casinos are dead zones.', d: 'Only saved hands have an offline queue.', e: 'M', p: 'Free', s: true },
+    { t: 'Exchange rates by date', w: 'A result in euros or pounds converts at its own day\'s rate, the original amount kept beside it.', y: 'Pokerbase converts with live rates; ours should be historical.', d: 'Imports convert at today\'s rate, which shifts old figures.', e: 'S', p: 'Free' },
+    { t: 'Recently deleted', w: 'Thirty days to put back a result, session, expense or move between bankrolls.', y: 'A mistaken delete should never cost a year of records.', d: 'A deleted result or session cannot be restored.', e: 'S', p: 'Free' },
+    { t: 'Edit history', w: 'Every change to a result or session kept with when and what, readable on its page.', y: 'Settles any "that is not what I logged" with a backer.', d: 'Backers\' shares already keep revision rows.', e: 'M', p: 'Free' },
+    { t: 'Every screen agrees to the cent', w: 'One test holding the Overview, Reports, Locations, the tax report, the backer pages and the CSV export to the same figures over a large made-up history, as PokerKit holds the replayer.', y: 'Two screens disagreeing is how trust is lost.', d: 'Each part has its own tests; nothing ties them together.', e: 'M', p: '' },
+    { t: 'Time zones and midnight', w: 'A Vegas session logged from a Philadelphia phone keeps Vegas time; a session past midnight counts on the day it started; hours are right across a clock change.', y: 'Traveling players are this app\'s core.', d: 'Not audited.', e: 'M', p: 'Free' },
+    { t: 'Your data, always yours', w: 'A monthly export to your email (CSV and the full file) without asking, and imports from Left Pocket and Poker Analytics\' XML.', y: 'Left Pocket imports from three trackers; we should import from all of them.', d: 'Download everything exists, by hand; Left Pocket is not covered.', e: 'S', p: 'Free' },
+    { t: 'A duplicate guard', w: 'An entry that matches one already logged (day, room, buy-in, result) asks before saving.', y: 'Double entries are the most common ledger error.', d: 'Imports skip rows already imported; typed entries are not checked.', e: 'S', p: 'Free' },
+  ]},
+  { id: 'match', title: 'Match the field, then beat it', note: 'What the others have that we do not, done in this app\'s way.', items: [
+    { t: 'Is my win rate real?', w: 'The range your true hourly or ROI is likely in after this many sessions or events, and a downswing simulator from your own numbers.', y: 'Poker Analytics has a variance simulator.', d: 'Risk of ruin only.', e: 'M', p: 'Pro' },
+    { t: 'A calendar heat map', w: 'Each day\'s result as a coloured square, the year at a glance; tap a day for its sessions.', y: 'Poker Analytics has a calendar grid.', d: 'None.', e: 'S', p: 'Free' },
+    { t: 'Rakeback, comps and promos', w: 'Their own kinds of income, per room (a rakeback rate fills them in), and hourly shown with and without them.', y: 'Left Pocket added rakeback in 7.8.1.', d: 'Can be typed as plain income.', e: 'S', p: 'Free' },
+    { t: 'Mental game notes', w: 'After a session, three taps (focus, tilt, sleep, or your own scales), then reports by them: your hourly when tired.', y: 'Discipline Poker and StackTracker lead with post-game review.', d: 'Tags and notes only.', e: 'S', p: 'Pro' },
+    { t: 'The Apple Watch at the table', w: 'Stack, rebuy, pause and cash out from the wrist, and the session clock as a complication.', y: 'Poker Analytics has a Watch app.', d: 'The Watch takes spoken hands only.', e: 'M', p: 'Free', mac: true },
+    { t: 'Home-screen widgets', w: 'This month\'s net, the bankroll, a running session; Hide money respected.', y: 'Widgets are expected of a money app.', d: 'The Live Activity only.', e: 'M', p: 'Free', mac: true },
+    { t: 'Ask your bankroll', w: 'Type or say "hourly at Parx 5/10 on weekends this year" and get the answer with the filter it used, which opens in Reports. The model only picks the filter, so no figure can be invented.', y: 'StackTracker and Poker Bankroll Manager added AI coaches.', d: 'The connector answers a summary for the owner.', e: 'M', p: 'Pro' },
+    { t: 'The weekly review', w: 'A Monday push or email: last week\'s result, hours, best and worst session, against your goals.', y: 'Poker Analytics sends automatic reports.', d: 'Backers get a Sunday email; the player gets nothing.', e: 'S', p: 'Free' },
+    { t: 'Benchmarks', w: 'Your hourly at a stake, or ROI at a buy-in, against anonymous players at the same level: opt-in, shown only where 20 or more players count.', y: 'Poker Bankroll Tracker has a benchmark tab.', d: 'None.', e: 'L', p: 'Pro' },
+    { t: 'Bulk edit on the desktop', w: 'Select many results to tag, move to another bankroll or delete; edit a line in place in the Lines table.', y: 'Fixing a big import one row at a time is the switcher\'s pain.', d: 'One at a time.', e: 'M', p: 'Free' },
+    { t: 'The season card', w: 'The year in one image to share, money shown or hidden, in the session card\'s look.', y: 'Left Pocket and Pokerbase grow by shared images.', d: 'One session\'s card exists.', e: 'S', p: 'Free' },
+  ]},
+  { id: 'reach', title: 'Reach and price', note: 'Being the standard is also about who can use it and what it costs.', items: [
+    { t: 'Android', w: 'The same app on Google Play.', y: 'Every major competitor is on both stores.', d: 'The project has an Android shell; it is not published.', e: 'L', p: '' },
+    { t: 'Logging is free, forever, with no cap', w: 'Unlimited results and sessions, basic stats and import on the free plan; Pro is analysis, staking and tax. Say so on the store page.', y: 'Left Pocket caps free at 5 sessions a month; Pokerbase reviews complain of features moved behind the paywall.', d: 'The paywall starts 1 March; its line is not drawn yet.', e: 'S', p: '' },
+    { t: 'Switching as the pitch', w: 'The import and its guides named on the landing page and the store page: "Bring your history from any tracker in two minutes."', y: 'The hardest part of winning a tracker\'s user is their old data.', d: 'The import is admin-only and not mentioned anywhere public.', e: 'S', p: '' },
+  ]},
+];
+
+const KEY = 'bankrollStandardPicks';
+let picks = new Set();
+try { picks = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { /* no storage: picks last for this view */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...picks])); } catch (e) { /* ignore */ } };
+
+const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"/></svg>';
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+let n = 0;
+const nav = document.getElementById('nav');
+const main = document.getElementById('groups');
+for (const g of GROUPS) {
+  const a = document.createElement('a'); a.href = '#' + g.id; a.textContent = g.title; nav.appendChild(a);
+  const sec = document.createElement('section'); sec.id = g.id;
+  const first = n + 1;
+  const rows = g.items.map((it) => {
+    n += 1; it.n = n;
+    const tags = [
+      it.s ? '<span class="tag start">Start here</span>' : '',
+      `<span class="tag">${it.e}</span>`,
+      it.mac ? '<span class="tag mac">Mac</span>' : '',
+      it.p ? `<span class="tag${it.p === 'Free' ? ' free' : ''}">${it.p}</span>` : '',
+    ].join('');
+    return `<li class="item" data-n="${n}">
+      <div class="num">${n}</div>
+      <div class="body">
+        <h3>${esc(it.t)}</h3>
+        <p>${esc(it.w)}</p>
+        <p class="why"><b>Why:</b> ${esc(it.y)}</p>
+        <p class="today"><b>Today:</b> ${esc(it.d)}</p>
+        <div class="tags">${tags}</div>
+      </div>
+      <button class="pick" type="button" id="pick-${n}" aria-pressed="false" aria-label="Pick ${n}: ${esc(it.t)}">${check}</button>
+    </li>`;
+  }).join('');
+  sec.innerHTML = `<h2>${esc(g.title)} <span style="color:var(--muted);font-size:0.7em">${first} to ${n}</span></h2><p>${esc(g.note)}</p>
+    <button class="sel-group" type="button" data-group="${g.id}">Pick all ${g.items.length}</button><ol class="items">${rows}</ol>`;
+  main.appendChild(sec);
+}
+
+const countEl = document.getElementById('count'), copyBtn = document.getElementById('copy'), clearBtn = document.getElementById('clear');
+const copied = document.getElementById('copied'), copyText = document.getElementById('copytext'), copyMsg = document.getElementById('copymsg');
+function render() {
+  document.querySelectorAll('.item').forEach((li) => {
+    const on = picks.has(Number(li.dataset.n));
+    li.classList.toggle('on', on);
+    li.querySelector('.pick').setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  countEl.textContent = picks.size + ' picked';
+  copyBtn.disabled = clearBtn.disabled = picks.size === 0;
+  if (!picks.size) copied.classList.remove('show');
+}
+main.addEventListener('click', (e) => {
+  const pick = e.target.closest('.pick');
+  if (pick) {
+    const k = Number(pick.closest('.item').dataset.n);
+    picks.has(k) ? picks.delete(k) : picks.add(k);
+    save(); render(); return;
+  }
+  const grp = e.target.closest('.sel-group');
+  if (grp) {
+    const g = GROUPS.find((x) => x.id === grp.dataset.group);
+    const all = g.items.every((it) => picks.has(it.n));
+    g.items.forEach((it) => (all ? picks.delete(it.n) : picks.add(it.n)));
+    save(); render();
+  }
+});
+clearBtn.addEventListener('click', () => { picks.clear(); save(); render(); });
+copyBtn.addEventListener('click', () => {
+  const list = [...picks].sort((a, b) => a - b);
+  const text = 'Bankroll picks: ' + list.join(', ');
+  copyText.value = text;
+  copied.classList.add('show');
+  const fallback = () => { copyMsg.textContent = 'Select and copy'; copyText.focus(); copyText.select(); };
+  try {
+    navigator.clipboard.writeText(text).then(() => { copyMsg.textContent = 'Copied'; }, fallback);
+  } catch (e) { fallback(); }
+});
+render();
+</script>

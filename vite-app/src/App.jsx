@@ -2131,6 +2131,10 @@ function App() {
   // 'claude' rather than fix anything.
   // Read from the signed token's claim (authUsername), not the editable 'username' storage key.
   const isAdmin = !isGuest && APP_ADMIN_USERNAMES.includes(authUsername);
+  // The bankroll (the Overview, Reports, Locations, several bankrolls, expenses and trips, goals and rules, the import,
+  // the tax report) is every registered account's since 2026-12-04 (owner, picks 1-7 and 9 of
+  // docs/catalogues/bankroll-standard); staking and the backers' notices stay with isAdmin.
+  const bankrollOn = !isGuest && !!token;
   // A deep link opens its view once an admin is signed in, then the hash is cleared (§11.5).
   useEffect(() => {
     if (!deepLink || !isAdmin) return;
@@ -2143,11 +2147,11 @@ function App() {
   // keeps the rollout features and simply never sees an editor it cannot save from.
   const canEditEvents = !isGuest && EVENT_EDITOR_USERNAMES.includes(authUsername);
 
-  // Bankrolls (beta, app admins): ONE summary for the home (its bankroll line and period block)
+  // Bankrolls (every registered account's, bankrollOn): ONE summary for the home (its bankroll line and period block)
   // and the Results tab (its switcher, the dashboard, Cash and Expenses), lifted here from
   // TrackingView so the two never disagree. The balances are the server's combined ledger, so they
-  // are refetched whenever the results change (version). For everyone else it fetches nothing.
-  const bk = useBankrolls({ enabled: isAdmin, token, version: trackingData });
+  // are refetched whenever the results change (version). For a guest it fetches nothing.
+  const bk = useBankrolls({ enabled: bankrollOn, token, version: trackingData });
   // ── Desktop layout (docs/desktop-layout.md) ──
   // Wide landscape windows get a side rail + panes; everything else is the
   // phone layout, unchanged. dk.desktop is false on every phone.
@@ -2212,7 +2216,8 @@ function App() {
   const homeLayout = useHomeLayout({ token, isGuest, userId: homeUserId });
   const [homeEdit, setHomeEdit] = useState(false);
   const homeEditOpener = useRef(null);
-  const homeCtx = useMemo(() => ({ admin: !!(isAdmin && bk.enabled), registered: !isGuest }), [isAdmin, bk.enabled, isGuest]);
+  // Home's "admin" sections (the bankroll line, signal or noise, goals) are the bankroll's: on with it.
+  const homeCtx = useMemo(() => ({ admin: !!bk.enabled, registered: !isGuest }), [bk.enabled, isGuest]);
   const openHomeEdit = useCallback((el) => { homeEditOpener.current = el || null; setHomeEdit(true); }, []);
   const flushHomeLayout = homeLayout.flush;
   const closeHomeEdit = useCallback(() => {
@@ -2666,6 +2671,7 @@ function App() {
                 onResetResults={resetResults}
                 myActiveUpdates={myActiveUpdates}
                 isAdmin={isAdmin}
+                bankrollOn={bankrollOn}
                 token={token}
                 bk={bk}
                 intent={resultsIntent}
@@ -3182,6 +3188,7 @@ function App() {
             <DesktopRail
               isAdmin={isAdmin}
               showCash={!isGuest}
+              bankrollOn={bankrollOn}
               evalPct={evalPct}
               current={(navPending || currentView) === 'schedule' || (navPending || currentView) === 'calendar' ? 'tournaments' : (navPending || currentView)}
               onChange={v => (v === 'batches' ? openBatch(null) : onNavChange(v))}
@@ -3192,7 +3199,7 @@ function App() {
             {devToggles}
             {/* The floating +, on every tab (owner, 2026-11-27): a direct child of the main pane, so on desktop it
                 sits in that pane (bankroll-fab.css). Guests cannot log results or keep hands. */}
-            {!isGuest && <BankrollFab scope="page" isAdmin={isAdmin} onPick={logIntoResults} tab={currentView} holdable={currentView === 'tracking'} />}
+            {!isGuest && <BankrollFab scope="page" isAdmin={bankrollOn} onPick={logIntoResults} tab={currentView} holdable={currentView === 'tracking'} />}
           </div>
           {/* The home's second pane (docs/desktop-layout.md "Dashboard"): Up Next and the rest of
               NOW stay in the main pane; the NUMBERS column (the period block, later Trend) is

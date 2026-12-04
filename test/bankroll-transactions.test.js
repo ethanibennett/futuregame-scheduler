@@ -117,20 +117,21 @@ async function down(child) {
     const TX = '/api/bankrolls/transactions';
     const TRIPS = '/api/bankrolls/trips';
 
-    // ── the beta gate ──
-    await test('gate: no token 401; guest and normal user 403 on every route', async () => {
+    // ── the gate: every registered account since 2026-12-04 (docs/catalogues/bankroll-standard 5); a guest none ──
+    await test('gate: no token 401; a guest 403 on every route; a normal user reads their own (none)', async () => {
       assert.strictEqual((await get(TX)).status, 401);
       assert.strictEqual((await get(TRIPS)).status, 401);
-      for (const h of [G, N]) {
-        assert.strictEqual((await get(TX, h)).status, 403);
-        assert.strictEqual((await get(TX + '/totals', h)).status, 403);
-        assert.strictEqual((await post(TX, h, { kind: 'expense', category: 'food', amount: 5 })).status, 403);
-        assert.strictEqual((await put(TX + '/1', h, { amount: 5 })).status, 403);
-        assert.strictEqual((await del(TX + '/1', h)).status, 403);
-        assert.strictEqual((await get(TRIPS, h)).status, 403);
-        assert.strictEqual((await post(TRIPS, h, { name: 'x', startDate: '2026-01-01', endDate: '2026-01-02' })).status, 403);
-        assert.strictEqual((await get(TRIPS + '/1', h)).status, 403);
-      }
+      const h = G;
+      assert.strictEqual((await get(TX, h)).status, 403);
+      assert.strictEqual((await get(TX + '/totals', h)).status, 403);
+      assert.strictEqual((await post(TX, h, { kind: 'expense', category: 'food', amount: 5 })).status, 403);
+      assert.strictEqual((await put(TX + '/1', h, { amount: 5 })).status, 403);
+      assert.strictEqual((await del(TX + '/1', h)).status, 403);
+      assert.strictEqual((await get(TRIPS, h)).status, 403);
+      assert.strictEqual((await post(TRIPS, h, { name: 'x', startDate: '2026-01-01', endDate: '2026-01-02' })).status, 403);
+      assert.strictEqual((await get(TRIPS + '/1', h)).status, 403);
+      assert.strictEqual((await get(TX, N)).status, 200);
+      assert.strictEqual((await get(TRIPS, N)).status, 200);
     });
 
     // ── setup through the API ──

@@ -104,15 +104,16 @@ async function down(child) {
     const put = (p, h, body) => request('PUT', p, { headers: h, body });
     const del = (p, h) => request('DELETE', p, { headers: h });
 
-    // ── the beta gate ──
-    await test('gate: no token 401; guest and normal user 403 on read and write', async () => {
+    // ── the gate: every registered account since 2026-12-04 (docs/catalogues/bankroll-standard 4); a guest none ──
+    await test('gate: no token 401; a guest 403 on read and write; any other account reads its own Main', async () => {
       assert.strictEqual((await get('/api/bankrolls')).status, 401);
-      for (const h of [G, N]) {
-        assert.strictEqual((await get('/api/bankrolls', h)).status, 403);
-        assert.strictEqual((await post('/api/bankrolls', h, { name: 'x' })).status, 403);
-        assert.strictEqual((await post('/api/bankrolls/adjustments', h, { bankroll: 'main', kind: 'deposit', amount: 5 })).status, 403);
-        assert.strictEqual((await post('/api/bankrolls/transfers', h, { from: 'main', to: 'main', amount: 5 })).status, 403);
-      }
+      assert.strictEqual((await get('/api/bankrolls', G)).status, 403);
+      assert.strictEqual((await post('/api/bankrolls', G, { name: 'x' })).status, 403);
+      assert.strictEqual((await post('/api/bankrolls/adjustments', G, { bankroll: 'main', kind: 'deposit', amount: 5 })).status, 403);
+      assert.strictEqual((await post('/api/bankrolls/transfers', G, { from: 'main', to: 'main', amount: 5 })).status, 403);
+      const r = await get('/api/bankrolls', N);
+      assert.strictEqual(r.status, 200);
+      assert.deepStrictEqual(r.json.bankrolls.map((b) => b.id), ['main']);
     });
     await test('gate: a normal user logs results exactly as before (bankroll_id NULL)', async () => {
       assert.strictEqual((await post('/api/tracking', N, { tournamentId: T[0], numEntries: 1, cashed: false })).status, 201);
@@ -121,8 +122,9 @@ async function down(child) {
       assert.strictEqual(rows[0].bankroll_id, null);
       preIds.normal = rows[0].id;
     });
-    await test('gate: a normal user cannot file a result under a bankroll id (403), "main" is a no-op', async () => {
-      assert.strictEqual((await post('/api/tracking', N, { tournamentId: T[1], bankrollId: 1 })).status, 403);
+    await test('gate: a normal user cannot file a result under a bankroll that is not theirs (400), "main" is a no-op', async () => {
+      assert.strictEqual((await post('/api/tracking', N, { tournamentId: T[1], bankrollId: 1 })).status, 400);
+      assert.strictEqual((await post('/api/tracking', G, { tournamentId: T[1], bankrollId: 1 })).status, 403);
       assert.strictEqual((await put(`/api/tracking/${preIds.normal}`, N, { numEntries: 2, bankrollId: 'main' })).status, 200);
       assert.strictEqual((await get('/api/tracking', N)).json[0].num_entries, 2);
     });

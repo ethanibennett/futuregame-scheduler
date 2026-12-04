@@ -39,10 +39,14 @@ const Caret = () => (
 // A player who is not an app admin (owner, 2026-12-01: cash for all users) has the logs only, MTT | Cash | All,
 // as three plain chips; the rest of the strip is the bankroll beta's.
 const LOGS_ONLY = ['tournaments', 'cash', 'all'].map((k) => ({ id: k, label: SECTION_LABEL[k], keys: [k] }));
+// Every registered account has the whole strip since 2026-12-04 (owner, picks 1-7 and 9 of
+// docs/catalogues/bankroll-standard), except Backers, which is staking's and stays the admins': without it, Manage
+// holds Rules and Import.
+export const withoutBackers = (groups) => groups.map((g) => ({ ...g, keys: g.keys.filter((k) => k !== 'backers') }));
 
-export function ResultsKindTabs({ logsOnly = false }) {
+export function ResultsKindTabs({ logsOnly = false, backers = true }) {
   const kind = useResultsKind();
-  const groups = logsOnly ? LOGS_ONLY : RESULTS_GROUPS;
+  const groups = logsOnly ? LOGS_ONLY : backers ? RESULTS_GROUPS : withoutBackers(RESULTS_GROUPS);
   const [last, setLast] = useState(readLast);
   const [menu, setMenu] = useState(null); // { id, top }
   const stripRef = useRef(null);

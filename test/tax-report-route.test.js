@@ -101,9 +101,14 @@ async function down(child) {
     await test('no token 401', async () => {
       assert.strictEqual((await request('GET', '/api/tax-report/entries')).status, 401);
     });
-    await test('guest and normal user 403 (beta: admins only)', async () => {
+    // Every registered account's since 2026-12-04 (docs/catalogues/bankroll-standard 9); a guest none.
+    await test('a guest 403; a normal user 200 with their own one row and nobody else\'s', async () => {
       assert.strictEqual((await request('GET', '/api/tax-report/entries', { headers: guest })).status, 403);
-      assert.strictEqual((await request('GET', '/api/tax-report/entries', { headers: normal })).status, 403);
+      const r = await request('GET', '/api/tax-report/entries', { headers: normal });
+      assert.strictEqual(r.status, 200);
+      const rows = JSON.parse(r.body).entries;
+      assert.strictEqual(rows.length, 1);
+      assert.strictEqual(rows[0].tournament_id, other);
     });
     let entries = null;
     await test('admin 200, only their own rows, oldest first', async () => {

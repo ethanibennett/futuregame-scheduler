@@ -74,7 +74,11 @@ const PW = 'money-homes-test-password-1';
       assert.deepStrictEqual([h.json.fund.bankrollId, h.json.fund.saved, h.json.fund.target, h.json.fund.targetDate, h.json.fund.firstActivityDate], [fundId, 3000, 65000, '2027-05-03', '2026-09-15']);
       assert.ok(h.json.fund.pace && h.json.fund.pace.left === 62000 && h.json.fund.pace.needPerMonth > 0);
       assert.deepStrictEqual([h.json.roll, h.json.wsopFund, h.json.locations, h.json.locationsTotal, h.json.drift, h.json.taxSetAsidePct], [5000, 3000, [], 0, -8000, 30]);
-      assert.strictEqual((await api('/api/bankrolls/money/homes', { token: plain })).status, 403);
+      // Every registered account's since 2026-12-04 (docs/catalogues/bankroll-standard 4): an ordinary user reads
+      // their own, none of the admin's.
+      const mine = await api('/api/bankrolls/money/homes', { token: plain });
+      assert.strictEqual(mine.status, 200, mine.text);
+      assert.deepStrictEqual([mine.json.fund, mine.json.roll, mine.json.locations], [null, 0, []]);
     });
     await test('the places: the set replaced in order, the total and the drift against roll + fund; a bad row refused', async () => {
       const p = await A('/api/bankrolls/money/locations', { method: 'PUT', body: { locations: [{ name: 'Safe', amount: 6000 }, { name: 'Parx cage', amount: 1500.5 }, { name: 'Euros', amount: 900, currency: 'EUR' }] } });
@@ -88,7 +92,9 @@ const PW = 'money-homes-test-password-1';
       assert.strictEqual((await A('/api/bankrolls/money/homes')).json.drift, 0);
       assert.strictEqual((await A('/api/bankrolls/money/locations', { method: 'PUT', body: { locations: [{ name: '', amount: 1 }] } })).status, 400);
       assert.strictEqual((await A('/api/bankrolls/money/locations', { method: 'PUT', body: { locations: [{ name: 'x', amount: 'lots' }] } })).status, 400);
-      assert.strictEqual((await api('/api/bankrolls/money/locations', { token: plain, method: 'PUT', body: { locations: [] } })).status, 403);
+      // An ordinary user's places are their own: emptying theirs leaves the admin's as they were.
+      assert.strictEqual((await api('/api/bankrolls/money/locations', { token: plain, method: 'PUT', body: { locations: [] } })).status, 200);
+      assert.strictEqual((await A('/api/bankrolls/money/homes')).json.locations.length, 2);
     });
     await test('the settings: the set-aside rate and the default bankroll, refused out of range', async () => {
       const s = await A('/api/bankrolls/money/settings', { method: 'PUT', body: { taxSetAsidePct: 35, defaultBankroll: fundId } });

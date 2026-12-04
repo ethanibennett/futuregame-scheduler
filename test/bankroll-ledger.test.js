@@ -36,7 +36,7 @@ function scratchDb(SQL) {
   db.run(`CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT)`);
   db.run(`CREATE TABLE tournaments (id INTEGER PRIMARY KEY AUTOINCREMENT, event_number TEXT, event_name TEXT NOT NULL, date TEXT NOT NULL,
     time TEXT NOT NULL DEFAULT '', buyin INTEGER NOT NULL, game_variant TEXT NOT NULL DEFAULT 'NLH', venue TEXT NOT NULL,
-    property TEXT, total_entries INTEGER, is_online INTEGER, site TEXT)`);
+    property TEXT, total_entries INTEGER, is_online INTEGER, site TEXT, currency TEXT)`);
   db.run(`CREATE TABLE tracking_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, tournament_id INTEGER NOT NULL,
     num_entries INTEGER NOT NULL DEFAULT 1, cashed INTEGER NOT NULL DEFAULT 0, finish_place INTEGER, cash_amount INTEGER DEFAULT 0,
     notes TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, bankroll_id INTEGER)`);
@@ -367,11 +367,16 @@ async function routes(tmp, srcDir) {
     const post = (p, h, body) => request('POST', p, { headers: h, body });
     const put = (p, h, body) => request('PUT', p, { headers: h, body });
 
-    await test('routes: no token 401, a normal user 403 on every new route', async () => {
+    // Every registered account's since 2026-12-04 (docs/catalogues/bankroll-standard 1, 6, 7); a guest none.
+    await test('routes: no token 401; a guest 403 on every route; a normal user reads their own', async () => {
       assert.strictEqual((await get('/api/bankrolls/ledger')).status, 401);
+      const G = { Authorization: 'Bearer ' + (await request('POST', '/api/guest-login')).json.token };
       for (const [m, p] of [['GET', '/api/bankrolls/ledger'], ['GET', '/api/bankrolls/summary'], ['GET', '/api/bankrolls/prefs'],
         ['PUT', '/api/bankrolls/prefs/all'], ['GET', '/api/bankrolls/risk'], ['POST', '/api/bankrolls/import']]) {
-        assert.strictEqual((await request(m, p, { headers: N, body: m === 'GET' ? undefined : {} })).status, 403, `${m} ${p}`);
+        assert.strictEqual((await request(m, p, { headers: G, body: m === 'GET' ? undefined : {} })).status, 403, `${m} ${p}`);
+      }
+      for (const p of ['/api/bankrolls/ledger', '/api/bankrolls/summary', '/api/bankrolls/prefs', '/api/bankrolls/risk']) {
+        assert.strictEqual((await get(p, N)).status, 200, p);
       }
     });
 

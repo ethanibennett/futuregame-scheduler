@@ -1363,7 +1363,7 @@ export default function DashboardView({
       />
     ) : null),
     last: () => (onLog ? (
-      <HomeLastResult key="last" results={trackingData} rates={dashRates} isAdmin={isAdmin} token={token} canLog={canLog} onLog={onLog} bk={bk} />
+      <HomeLastResult key="last" results={trackingData} rates={dashRates} isAdmin={!!(bk && bk.enabled)} token={token} canLog={canLog} onLog={onLog} bk={bk} />
     ) : null),
     // Friends and the Table scanner: Edit home options that start off (owner, 2026-10-20).
     friends: () => (

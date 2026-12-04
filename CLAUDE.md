@@ -542,9 +542,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   **Cash sessions, every player's** (owner, 2026-12-01: "make all cash features available to all users"): logging,
   the live session (start, pause, rebuy, stack, end, the stop), the list, its share card, Home's cash card and Log menu,
   the + menu's cash choices, the live cash bar and the Live Activity are any signed-in account's, a guest's never
-  (`/api/cash-sessions` gates on a registered account in `lib/cash-sessions.js`, no longer `requireAppAdmin`). A player's
-  Bankroll strip is MTT | Cash | All (`ResultsKindTabs logsOnly`, the rail's `RailSections logsOnly`); Overview,
-  Insights, Manage, expenses, bankrolls and backers stay the admins' beta, so a player's sessions are all on Main. The
+  (`/api/cash-sessions` gates on a registered account in `lib/cash-sessions.js`, no longer `requireAppAdmin`).
+  **The whole Bankroll, every player's** (owner, 2026-12-04, all 40 picks of `docs/catalogues/bankroll-standard`, its
+  README tracking each): the Overview, Reports, Locations, Goals, Rules, Import (CSV and the column read), several
+  bankrolls, expenses, income and trips, the tax report and its preparer links, Analytics and the Lines view are any
+  registered account's. Server: `requireBankroll` (= `requireRegistered`) in server.js is passed to each bankroll module
+  in place of `requireAppAdmin`, and `isBankrollReq` lets a result be filed under the caller's own bankroll; the
+  dashboard import and the money cutover keep their owner checks, and `/api/staking` stays the admins'. App:
+  `bankrollOn` (App.jsx) where `isAdmin` gated the bankroll; Backers (staking) is left out of a player's strip and
+  rail (`withoutBackers`), and the backers' notices (`notifyToken`, `previewToken`) stay `isAdmin`. The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
