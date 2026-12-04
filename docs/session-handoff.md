@@ -5,12 +5,36 @@ Rolling handoff for a fresh Claude Code session on this repo. CLAUDE.md is the
 handoff — what just changed, what is waiting, and the traps worth knowing before
 touching any of it.
 
-Last updated: 2026-11-30 (from Windows) — newest section first. Earlier notes: 2026-10-21, 2026-10-13, then 2026-09-30, live
+Last updated: 2026-12-04 (from Windows) — newest section first. Earlier notes: 2026-10-21, 2026-10-13, then 2026-09-30, live
 tournament clocks + the event audit fixes (below). Before it, 2026-09-28, the
 Dashboard grid pass + Schedule header-peek fix (`df32787`, pushed to master).
 Below it the 2026-09-25 Schedule grid sweep, then the dated sections back through
 2026-08-30; "Seams to the dashboard" and "The build pipeline" were added from the
 wsop-console side and verified against both live services.
+
+---
+
+## 2026-12-04 — The submission build: store switches, App Privacy v2, the screenshots, the Live Activity's fit
+
+- **Store-build switches on master** (`7e046aa6`): display name `futurega.me` (no β), `webContentsDebuggingEnabled:
+  false`. Every TestFlight build from the 4 Dec nightly on is the store binary. Web Inspector attaches to no build now.
+- **App Privacy answers v2** (`docs/privacy/app-store-privacy-labels.md`; inventory §15): Usage Data declares Product
+  Interaction and Advertising Data (the Apple Ads token), Analytics, linked, not tracking. The owner enters them in App
+  Store Connect. Open: check the developer inbox for an ITMS-91053 (missing privacy manifest) email.
+- **The nine screenshots, both devices**, captured for Fri 4 Dec 1:20 PM in Las Vegas (`scripts/app-store-shots.mjs`
+  re-targeted: 3 Dec's events had left the feed). In the gitignored `app-store-shots/`; sent to the owner. Dailies show
+  in screenshot 1 (Horseshoe's); hiding them adds a "No side or daily" chip, so they stayed. Found and fixed on the way:
+  a card's clash line cut mid-letter (`d2aa4c3c`).
+- **The Live Activity** (`7e046aa6`, `cb29fd04`): on the owner's phone a long press on the island opened the app (the
+  expanded presentation drew nothing), as the 30 Nov simulator pictures foretold; the island's `ActionRow` is now
+  `linksOnly`. The lock screen DID draw the intent buttons (the owner's photo: Resume, Rebuy $10, Stack), so they stay
+  there; but the card was about 180 points and iOS clips past 160, so its top was cut: it is `tight` with the row now
+  (about 142 cash, 158 tournament; budget over `LockScreenCard`). Build check `47292540389` passed (compiled, signed);
+  its `island-shots` artifact (5 MB) is not downloaded yet: look at the lock-screen card there or on the phone after
+  the nightly. Still open: why `Button(intent:)` blanks the island (suspects: the widget's App Intents metadata, the
+  expanded region's budget), and whether the lock screen's Resume / Rebuy / Re-enter actually act.
+- **Quick add** (`b5d6eb19`, `ccffdf7e`): an unknown suit never makes a flush or flush draw (board, hole cards, runs,
+  stud, answers), and a typed "x" never takes a suit its token names ("J44hxx": no 4 of hearts).
 
 ---
 
