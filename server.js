@@ -15185,6 +15185,15 @@ initDatabase().then(() => {
       console.log(`[fx] rate history is ${fxOn ? 'ON' : 'OFF'} (${process.env.FX_HISTORY ? 'FX_HISTORY' : process.env.RENDER ? 'RENDER is set' : 'not production'}); ${fxHistory.daysHeld()} days held`);
       if (fxOn) fxHistory.schedule(() => db, { currencies: SUPPORTED_CURRENCIES, saveDatabase });
     }
+    // Results that log themselves (lib/result-prompts.js; bankroll catalogue 10): 09:00 ET every morning, a push for
+    // each of yesterday's saved events with nothing logged. The player push's own gate decides whether anything goes.
+    try {
+      cron.schedule('0 9 * * *', () => {
+        require('./lib/result-prompts').run(db, features.push)
+          .then((n) => { if (n) console.log(`[results] asked about ${n} event${n === 1 ? '' : 's'} from yesterday`); })
+          .catch((e) => console.error('[results] morning asks:', e.message));
+      }, { timezone: CONSOLE_TZ });
+    } catch (err) { console.error('[results] cron:', err.message); }
     // The monthly bankroll copy (lib/monthly-export.js): the 1st of each month, 10:00 ET, to players who turned it on.
     {
       const gate = monthlyExport.decision();

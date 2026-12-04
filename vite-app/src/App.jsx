@@ -151,6 +151,10 @@ const FIND_PARAM = FIND_MATCH ? decodeURIComponent(FIND_MATCH[1].replace(/\+/g, 
 // without a search; /?view=cash, a cash game alert, opens Cash. Anything else falls through to the default view.
 const VIEW_MATCH = window.location.search.match(/[?&]view=([a-z]+)/);
 const VIEW_PARAM = VIEW_MATCH ? VIEW_MATCH[1] : null;
+// /?log=<event id> — the morning-after push (lib/result-prompts.js; bankroll catalogue 10) opens the result form for
+// that event, its buy-in, room and number filled from the schedule.
+const logIdFrom = (s) => { const m = String(s || '').match(/[?&]log=(\d{1,9})(?:&|#|$)/); return m ? Number(m[1]) : null; };
+const LOG_PARAM = logIdFrom(window.location.search);
 // /?batch=<id> — an admin alert's own list of what it added (server: admin_batches). Admin-only:
 // for anyone else the param is dropped without effect (the API refuses them anyway).
 const batchIdFrom = (s) => { const m = String(s || '').match(/[?&]batch=(\d{1,9})(?:&|$)/); return m ? Number(m[1]) : null; };
@@ -1945,12 +1949,22 @@ function App() {
   useEffect(() => {
     if (!token) return;
     if (FIND_PARAM != null) applyFindLink(FIND_PARAM);
+    else if (LOG_PARAM != null) { /* opened by the effect below once My Schedule is in */ }
     else if (VIEW_PARAM === 'calendar') setCurrentView('calendar');
     // A cash game alert's push (lib/cash-alerts.js, '/?view=cash'): every account's since 2026-11-24.
     else if (VIEW_PARAM === 'cash') setCurrentView('cash');
     else return;
     if (window.history.replaceState) window.history.replaceState(null, '', window.location.pathname);
-  }, [token, applyFindLink, setCurrentView]);
+  }, [token, applyFindLink, setCurrentView]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The morning-after push's event, opened once My Schedule has loaded, so the form has its buy-in and room.
+  const pendingLog = useRef(LOG_PARAM);
+  useEffect(() => {
+    if (!token || pendingLog.current == null || !mySchedule.length) return;
+    const tid = pendingLog.current;
+    pendingLog.current = null;
+    logIntoResults({ kind: 'tournament', tournamentId: tid, event: mySchedule.find((t) => t.id === tid) });
+  }, [token, mySchedule]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openBatch = useCallback((id) => {
     setBatchId(id);
@@ -1964,6 +1978,8 @@ function App() {
     if (typeof url !== 'string' || !url) return;
     const b = batchIdFrom(url);
     if (b != null) { openBatch(b); return; }
+    const lg = logIdFrom(url);
+    if (lg != null) { logIntoResults({ kind: 'tournament', tournamentId: lg, event: mySchedule.find((t) => t.id === lg) }); return; }
     const m = url.match(/[?&]find=([^&#]*)/);
     if (m) { applyFindLink(decodeURIComponent(m[1].replace(/\+/g, ' '))); return; }
     const hi = url.indexOf('#');
@@ -1972,7 +1988,7 @@ function App() {
     const vm = url.match(/[?&]view=([a-z]+)/);
     if (vm) { setCurrentView(vm[1]); return; }
     if (/^\/(h|i|shared)\//.test(url)) window.location.assign(url);
-  }, [openBatch, applyFindLink, setCurrentView]);
+  }, [openBatch, applyFindLink, setCurrentView, logIntoResults, mySchedule]);
 
   // A new token for this device (Features 42: a password change, Sign out others), kept where the old one was.
   const replaceToken = useCallback((t) => {

@@ -603,7 +603,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   expenses and income, bankrolls, moves, trips) as a zip of CSVs on the 1st of each month, 10:00 ET; never the whole
   account's file, whose backer page links are sign-ins. `sendMail` takes attachments. On where RENDER is set
   (`MONTHLY_EXPORT=1|0`; boot logs `[export] monthly copy is ON|OFF`); once a month a player. `npm run
-  test:monthly-export` (ports 5090-5099). The
+  test:monthly-export` (ports 5090-5099).
+  **Results that log themselves** (same picks, 10; `lib/result-prompts.js`): 09:00 ET every morning, a player push
+  (kind `results`, on by default, its own row in Settings > Notifications; at most 4 a day, once per event by ref
+  `log:<id>`) for each saved event of yesterday with no result, not Didn't play, not still bagged and not Personal:
+  "How did it go?", opening `/?log=<id>`, which App turns into the result form for that event once My Schedule is in
+  (`LOG_PARAM`, `logIdFrom` in `openAppUrl`). `npm run test:result-prompts` (ports 5100-5109). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

@@ -19,7 +19,7 @@ App Store review build.
 | 7 | Import from any tracker, for everyone | Shipped 2026-12-04 |
 | 8 | Staking for every player | To do |
 | 9 | The tax report | Shipped 2026-12-04 |
-| 10 | Results that log themselves | To do |
+| 10 | Results that log themselves | Shipped 2026-12-04 (09:00 ET push for yesterday's unlogged events; opens the filled form) |
 | 11 | The bust, measured | To do |
 | 12 | Tournament stats by structure | To do |
 | 13 | Your bust curve | To do (needs 11) |
