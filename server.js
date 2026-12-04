@@ -13582,6 +13582,9 @@ function postProcessEvents(allEvents, userVenue) {
   require('./lib/watch').mountRoutes(app, {
     getDb: () => db, saveDatabase, authenticateToken, requireRegistered,
     isAdmin: quickAddAdmin, getClient: quickAddClientFor, parseHand, validateParseBody,
+    // The Watch at the table (bankroll catalogue 31): its cash routes go through the app's own, as their player.
+    port: PORT,
+    signToken: (payload, opts) => jwt.sign({ ...payload, tv: tokenVersionOf(payload.id) || 0 }, JWT_SECRET, opts),
   });
 }
 // ── Quick-add hand histories ── END ────────────────────────────────────────────

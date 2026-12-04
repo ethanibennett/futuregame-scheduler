@@ -52,9 +52,11 @@ const SECRET = 'backer-surface-test-secret-not-for-prod';
       const w = await call('GET', '/api/watch/pair/' + pair.pairId);
       assert.strictEqual(w.body.status, 'waiting');
     });
-    await t.test('only a quick add admin can claim it, and only with the right code', async () => {
-      assert.strictEqual((await call('POST', '/api/watch/pair/claim', { token: plain, body: { code: pair.code } })).status, 403);
+    // Any account pairs a Watch since 2026-12-04 (the Watch at the table, bankroll catalogue 31); hands said on it stay
+    // quick add's admins' (test/watch-cash.test.js holds that, and the cash routes).
+    await t.test('a Watch is claimed only with the right code', async () => {
       const wrong = String((Number(pair.code) + 1) % 1e6).padStart(6, '0');
+      assert.strictEqual((await call('POST', '/api/watch/pair/claim', { token: plain, body: { code: wrong } })).status, 404);
       assert.strictEqual((await call('POST', '/api/watch/pair/claim', { token: admin, body: { code: wrong } })).status, 404);
       assert.strictEqual((await call('POST', '/api/watch/pair/claim', { token: admin, body: { code: '12' } })).status, 400);
       const ok = await call('POST', '/api/watch/pair/claim', { token: admin, body: { code: pair.code } });
