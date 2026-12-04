@@ -2493,6 +2493,16 @@ as well", after the Left Pocket comparison, https://claude.ai/artifact/YSyjyPdGE
   Each is a few Stories from screen recordings (the ad kit's classic tone, bright felt for the replayer), with a cover
   in the app's design scheme. Needs the owner's account to post; the Stories can be cut here.
 
+Added 2026-12-04 (owner: "Add to the to do list: an extremely slick landing page for the browser. Also to the todo
+list, we need to speed up the export of story videos"):
+
+- **An extremely slick landing page for the browser.** A signed-out visitor to futurega.me in a browser lands on the
+  sign-in card today; futurega.me/live (`live.html`, `LivePage.jsx`) is the ads' page, kept to about a fifth of the
+  app's JS. The new page is what the site says to someone who arrives without an ad: the product shown, not described.
+- **Speed up the export of story videos.** The replay's video export (the Story format) seeks every moment frame by
+  frame (`docs/replayer-springs.md`, the export path in HandReplayerView and `utils/export.js`) and is slow to make.
+  Measure where the time goes first (capture, encode, the springs' seeks), then cut it.
+
 Added 2026-09-30:
 
 - **Add BetMGM as an online room.** The 2026-09-14 recon found no public schedule
