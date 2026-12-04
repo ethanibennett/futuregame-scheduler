@@ -31,7 +31,7 @@ App Store review build.
 | 19 | Logging with no signal | Shipped 2026-12-04 (starting a session still needs signal) |
 | 20 | Exchange rates by date | Shipped 2026-12-04 |
 | 21 | Recently deleted | Shipped 2026-12-04 (Bankroll > Import) |
-| 22 | Edit history | To do |
+| 22 | Edit history | Shipped 2026-12-04 (a result's card, a session's page; expenses recorded, read by the route) |
 | 23 | Every screen agrees to the cent | To do |
 | 24 | Time zones and midnight | To do |
 | 25 | Your data, always yours | To do |

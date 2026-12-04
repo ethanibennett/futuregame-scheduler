@@ -9,6 +9,7 @@ import ShareMenu from './ShareMenu.jsx';
 import WrapUpViewer from './WrapUpViewer.jsx';
 import { API_URL } from '../utils/api.js';
 import { loadRates } from '../utils/fx.js';
+import EditHistory from './EditHistory.jsx';
 import { tournamentPreviewQuery } from '../utils/standing-ui.js';
 import {
   getToday, getNow, currencySymbol, nativeCurrency,
@@ -274,7 +275,7 @@ function TrackingEntryForm({ previewToken = null, tournaments, mySchedule, exist
 }
 
 // ── Tracking Entry Row ──────────────────────────────────────
-function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCancelEdit, displayCurrency, exchangeRates, bankrolls, notifyToken = null, defaultOpen = false, select = null, onCollapse = null }) {
+function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCancelEdit, displayCurrency, exchangeRates, bankrolls, notifyToken = null, historyToken = null, defaultOpen = false, select = null, onCollapse = null }) {
   const [openState, setOpen] = useState(defaultOpen);
   // Desktop's master and detail (Bankroll design 84): in the list a card selects, and opens in the pane beside it.
   const open = select ? false : openState;
@@ -419,6 +420,8 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
                 </p>
               )}
               {entry.notes && <p className="tr-seat tr-seat-2 tr-card-notes">{entry.notes}</p>}
+              {/* Each change to this result (lib/edit-history.js; bankroll catalogue 22), read when the card opens. */}
+              {open && <EditHistory kind="result" id={entry.id} token={historyToken} currency={from} />}
               <div className="tracking-actions">
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 5)'}} onClick={stop(onEdit)}>Edit</button>
                 <button className="btn btn-ghost btn-sm" style={{width:'calc(var(--gu) * 7)',color:'var(--accent2)'}} onClick={stop(onDelete)}>Delete</button>
@@ -972,7 +975,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
                 onUpdate={async (data) => { const r = await onUpdate(sel.id, data); if (!r || r.ok !== false) setEditingId(null); return r; }}
                 onCancelEdit={() => setEditingId(null)}
                 displayCurrency={displayCurrency} exchangeRates={exchangeRates} bankrolls={formBankrolls}
-                notifyToken={isAdmin ? token : null} />
+                notifyToken={isAdmin ? token : null} historyToken={token} />
             </section>
           )}
           {trackingData.length > 0 && (
@@ -1027,7 +1030,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
                 displayCurrency={displayCurrency}
                 exchangeRates={exchangeRates}
                 bankrolls={formBankrolls}
-                notifyToken={isAdmin ? token : null}
+                notifyToken={isAdmin ? token : null} historyToken={token}
               />
             )} />
         </Suspense>
@@ -1234,7 +1237,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
                     displayCurrency={displayCurrency}
                     exchangeRates={exchangeRates}
                     bankrolls={formBankrolls}
-                    notifyToken={isAdmin ? token : null}
+                    notifyToken={isAdmin ? token : null} historyToken={token}
                     defaultOpen={openLine === entry.id}
                     onCollapse={openLine === entry.id ? () => setOpenLine(null) : null}
                     select={mttSplit ? { on: selId === entry.id, pick: () => setSelId(entry.id) } : null}

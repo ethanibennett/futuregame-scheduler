@@ -78,6 +78,7 @@
     "test:fx-history": "node test/fx-history.test.js",
     "test:trash": "node test/trash.test.js",
     "test:duplicate-guard": "node test/duplicate-guard.test.js",
+    "test:edit-history": "node test/edit-history.test.js",
     "test:onboarding": "node test/onboarding.test.js && cd vite-app && node --test src/utils/__tests__/onboarding.test.mjs src/utils/__tests__/live-only-defaults.test.mjs",
     "test:backer-page": "node test/backer-page.test.js && node test/backer-notes.test.js && cd vite-app && node --test src/utils/__tests__/backer-page.test.mjs src/utils/__tests__/theme.test.mjs src/utils/__tests__/bb-hr.test.mjs",
     "test:standing": "node --test test/standing.test.js test/classify.test.js",

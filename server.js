@@ -6896,6 +6896,10 @@ app.use(['/api/tracking', '/api/live-update', '/api/cash-sessions', '/api/bankro
 // Recently deleted (docs/catalogues/bankroll-standard 21; lib/trash.js): results, cash sessions, expenses and moves are
 // kept 30 days after a delete and can be put back; a restored result's or session's backer shares follow it again.
 const trash = require('./lib/trash');
+// Edit history (docs/catalogues/bankroll-standard 22; lib/edit-history.js): each change to a result, cash session or
+// expense, field by field, readable on its page.
+const editHistory = require('./lib/edit-history');
+editHistory.mountRoutes(app, { getDb: () => db, authenticateToken, requireRegistered });
 trash.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireRegistered,
   onRestored: (table, ids) => { if (table === 'tracking_entries' || table === 'cash_sessions') followShares(table, ids); } });
 // Who may file a result under a bankroll: whoever may hold one (lib/bankrolls.js resolveEntryBankroll).
@@ -7022,12 +7026,15 @@ app.put('/api/tracking/:entryId', authenticateToken, requireRegistered, async (r
     const bk = bankrolls.resolveEntryBankroll(db, req, req.body.bankrollId, owned.bankroll_id, isBankrollReq);
     if (bk.error) return res.status(bk.status).json({ error: bk.error });
 
+    // Edit history (lib/edit-history.js): the row before, and what changed after the writes below.
+    const before = editHistory.snapshot(db, req.user.id, 'tracking_entries', entryId);
     db.run(
       'UPDATE tracking_entries SET num_entries = ?, cashed = ?, finish_place = ?, cash_amount = ?, notes = ? WHERE id = ? AND user_id = ?',
       [numEntries || 1, cashed ? 1 : 0, finishPlace || null, cashAmount || 0, notes || null, entryId, req.user.id]
     );
     if (bk.set) db.run('UPDATE tracking_entries SET bankroll_id = ? WHERE id = ? AND user_id = ?', [bk.value, entryId, req.user.id]);
     if (subtitle !== undefined) db.run('UPDATE tracking_entries SET subtitle = ? WHERE id = ? AND user_id = ?', [cashSessions.cleanSubtitle(subtitle), entryId, req.user.id]);
+    editHistory.record(db, req.user.id, 'tracking_entries', entryId, before);
     followShares('tracking_entries', [owned.id]); // a notified result's shares follow it, silently
     await saveDatabase();
     res.json({ message: 'Entry updated' });

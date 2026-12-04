@@ -581,7 +581,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   cash-out as one logged, or an expense or income with the same day, kind, category, amount and currency, is a 409
   `duplicate` (the row it matches, `record` naming the table) unless the body says `allowDuplicate`; the forms ask
   "already logged, add this one too?" (Add again / Cancel). A result was already one per event. `npm run
-  test:duplicate-guard` (ports 5040-5049). The
+  test:duplicate-guard` (ports 5040-5049).
+  **Edit history** (same picks, 22; `lib/edit-history.js`, `components/EditHistory.jsx`): the edit routes of a result,
+  a cash session and an expense take `snapshot()` before their UPDATEs and `record()` after, which keeps only the
+  changed fields (before and after) in `edit_history`; `GET /api/history/:kind/:id` (result | cash-session |
+  transaction) reads them, and a result's open card and a session's page show "Edited N times". A new edit path for
+  these records should do the same. `npm run test:edit-history` (ports 5050-5059). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

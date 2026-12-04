@@ -47,6 +47,7 @@ import useTick from '../hooks/useTick.js';
 import { useHideBankrollFab } from '../hooks/useBankrollFab.js';
 // The Backers block (the Notify tap), the owner's only: on a session's page and its edit screen.
 import BackerNotify from './BackerNotify.jsx';
+import EditHistory from './EditHistory.jsx';
 import PostsToBackers from './PostsToBackers.jsx';
 import { cashPreviewQuery } from '../utils/standing-ui.js';
 import MoneyField from './MoneyField.jsx';
@@ -607,10 +608,12 @@ function SessionDetail({ s, stacks, bk, busy, confirm, onConfirm, onDelete, toke
       </div>
       <h3 className="cs-t cs-sec-title">Notes</h3>
       <p className={'cs-notes' + (s.notes ? '' : ' is-empty')}>{s.notes || 'No notes. Edit to add some.'}</p>
+      {/* Each change to this session (lib/edit-history.js; bankroll catalogue 22). */}
+      <EditHistory kind="cash-session" id={s.id} token={token} currency={cur} />
       {token && <BackerNotify token={token} refTable="cash_sessions" refId={s.id} />}
       {confirm && (
         <div className="cs-confirm">
-          <p className="cs-t cs-note">Delete this session? This cannot be undone.</p>
+          <p className="cs-t cs-note">Delete this session? It stays in Recently deleted (Bankroll &gt; Import) for 30 days.</p>
           <div className="cs-actions">
             <Btn kind="danger" w={8} disabled={busy} onClick={onDelete}>Delete</Btn>
             <Btn w={8} onClick={() => onConfirm(false)}>Keep</Btn>

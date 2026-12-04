@@ -1,0 +1,17 @@
+/* Edit history (EditHistory.jsx; docs/catalogues/bankroll-standard 22): a 3r disclosure in the muted label face, then
+   each change as its time over one 2r line a field, in the record's small text. */
+.eh { margin-top: calc(var(--subrow) * 2); }
+.eh-toggle {
+  display: inline-flex; align-items: center; gap: calc(var(--gu) * 0.5);
+  height: calc(var(--subrow) * 3); padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--font-condensed); font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--text-muted);
+}
+.eh-toggle svg { width: var(--gu); height: var(--gu); transition: transform 0.15s; }
+.eh-toggle svg.is-open { transform: rotate(180deg); }
+.eh-toggle:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.eh-list { list-style: none; margin: var(--subrow) 0 0; padding: 0; display: grid; gap: var(--subrow); }
+.eh-change { display: grid; }
+.eh-when, .eh-field { font-family: var(--font-condensed); font-size: var(--fs-xs); line-height: calc(var(--subrow) * 2); }
+.eh-when { color: var(--text-muted); }
+.eh-field { color: var(--text); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .eh-toggle svg { transition: none; } }
