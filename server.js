@@ -6867,6 +6867,11 @@ app.get('/api/exchange-rates', async (req, res) => {
 // Every query is scoped by req.user.id. The dashboard import and the money cutover keep their owner-only checks, and
 // staking (/api/staking) stays the admins'.
 const requireBankroll = requireRegistered;
+// Logging with no signal (docs/catalogues/bankroll-standard 19): a write the app's queue resends carries an
+// X-Client-Ref, and is answered with the first answer instead of running twice (lib/client-ref.js). Before every route
+// it covers: results, live updates, cash sessions, expenses and income.
+app.use(['/api/tracking', '/api/live-update', '/api/cash-sessions', '/api/bankrolls/transactions'],
+  require('./lib/client-ref').middleware({ getDb: () => db, saveDatabase, authenticateToken }));
 // Who may file a result under a bankroll: whoever may hold one (lib/bankrolls.js resolveEntryBankroll).
 const isBankrollReq = (req) => !!req.user && !req.user.isGuest;
 bankrolls.mountRoutes(app, { getDb: () => db, saveDatabase, authenticateToken, requireAppAdmin: requireBankroll, currencies: SUPPORTED_CURRENCIES });
@@ -7195,6 +7200,15 @@ app.post('/api/live-update', authenticateToken, requireRegistered, async (req, r
     tableNo = tableNo === undefined ? null : tableNo;
     seatNo = seatNo === undefined ? null : seatNo;
     if (!isBusted && (!stack || stack < 0)) return res.status(400).json({ error: 'Stack is required' });
+    // { at? }: when the update was made (2026-12-04). An update made with no signal is sent later by the app's queue
+    // (vite-app/src/utils/write-queue.js) and keeps its own time: within the last two days, never ahead of now.
+    let madeAt = null;
+    if (req.body.at !== undefined && req.body.at !== null) {
+      const t = Date.parse(String(req.body.at));
+      if (!Number.isFinite(t)) return res.status(400).json({ error: 'at must be a date and time' });
+      if (t < Date.now() - 2 * 864e5) return res.status(400).json({ error: 'That update is more than two days old' });
+      madeAt = new Date(Math.min(t, Date.now())).toISOString().replace('T', ' ').slice(0, 19);
+    }
 
     const checkStmt = db.prepare('SELECT id FROM tournaments WHERE id = ?');
     checkStmt.bind([tournamentId]);
@@ -7209,8 +7223,8 @@ app.post('/api/live-update', authenticateToken, requireRegistered, async (req, r
     if (!inSchedule) return res.status(400).json({ error: 'Tournament not in your schedule' });
 
     db.run(
-      `INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, bb_ante, is_reg_closed, bubble, is_itm, locked_amount, is_final_table, places_left, first_place_prize, is_deal, deal_place, deal_payout, is_busted, total_entries, is_bagged, bag_day, play_started_at, table_no, seat_no)
-       VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO live_updates (user_id, tournament_id, update_text, stack, sb, bb, bb_ante, is_reg_closed, bubble, is_itm, locked_amount, is_final_table, places_left, first_place_prize, is_deal, deal_place, deal_payout, is_busted, total_entries, is_bagged, bag_day, play_started_at, table_no, seat_no, created_at)
+       VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))`,
       [req.user.id, tournamentId,
        Math.round(Number(stack)) || 0,
        sb ? Math.round(Number(sb)) : null,
@@ -7232,7 +7246,8 @@ app.post('/api/live-update', authenticateToken, requireRegistered, async (req, r
        isBagged && bagDay ? Math.round(Number(bagDay)) : null,
        playStartedAt || null,
        // A bust ends the seat; a bag keeps it as the next day's (Features 12).
-       isBusted ? null : tableNo, isBusted ? null : seatNo]
+       isBusted ? null : tableNo, isBusted ? null : seatNo,
+       madeAt]
     );
     await saveDatabase();
 

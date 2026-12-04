@@ -550,7 +550,17 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   in place of `requireAppAdmin`, and `isBankrollReq` lets a result be filed under the caller's own bankroll; the
   dashboard import and the money cutover keep their owner checks, and `/api/staking` stays the admins'. App:
   `bankrollOn` (App.jsx) where `isAdmin` gated the bankroll; Backers (staking) is left out of a player's strip and
-  rail (`withoutBackers`), and the backers' notices (`notifyToken`, `previewToken`) stay `isAdmin`. The
+  rail (`withoutBackers`), and the backers' notices (`notifyToken`, `previewToken`) stay `isAdmin`.
+  **Logging with no signal** (same picks, 19; `utils/write-queue.js`, `lib/client-ref.js`): a result, a live update, a
+  past cash session and a live session's stack, rebuy, pause, resume and cash-out go through `send()`; with no signal
+  (or a 5xx, 408, 429) the write is kept in localStorage in order, with its account's id, the screen shows its effect
+  at once (`liveStack` / `liveRebuy` / `liveEnd` / `setPaused` in hooks/useLiveCashSession.js; a result as a `q-` row),
+  the subtitle under the wordmark reads "N to sync", and it sends itself on `online`, on coming back to the screen and
+  every 30 s; then App reads everything again and says "Synced N". Each write carries an `X-Client-Ref`; the server
+  keeps the first answer against (user, ref) for 30 days (`client_refs`) and answers a resend with it, so nothing is
+  made twice. The times go with the write (a stack's `at`, the cash-out's `endedAt`, pause/resume and a live update's
+  `at`, which the routes now take), so a write sent late keeps its own moment. Starting a session still needs signal.
+  Tests: `npm run test:write-queue` (ports 5020-5029), `write-queue.test.mjs` in `npm test`. The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

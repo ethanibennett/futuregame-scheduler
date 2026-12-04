@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import useTick from '../hooks/useTick.js';
-import { setLiveSession, setPaused } from '../hooks/useLiveCashSession.js';
+import { setPaused, liveStack } from '../hooks/useLiveCashSession.js';
 import { formatClock, liveElapsed, isPaused } from '../utils/cash-sessions.js';
 import { cashCard } from '../utils/home-upnext.js';
 import { fmtMoney } from '../utils/home.js';
 import { getVenueInfo, getVenueBrandColor, CURRENCY_CONFIG, haptic } from '../utils/utils.js';
-import { API_URL } from '../utils/api.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 
 // ── The running cash session, as the first Up Next card (verdict section 1(b); admins) ─────────
@@ -48,6 +47,7 @@ export default function HomeCashCard({ session, stacks, skew = 0, token, onOpen,
     const r = await setPaused(token, session, !paused);
     setBusy(false);
     if (!r.ok) toast.error(r.error);
+    else if (r.queued) toast.success('No signal: saved on this phone. It will sync by itself.');
   };
 
   const save = async (e) => {
@@ -55,14 +55,10 @@ export default function HomeCashCard({ session, stacks, skew = 0, token, onOpen,
     if (!ok || busy) return;
     setBusy(true);
     try {
-      const res = await fetch(`${API_URL}/cash-sessions/${c.id}/stack`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: Number(amount) }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'The stack was not saved');
-      setLiveSession(data.session, null, data.stacks);
+      // Sent now, or kept on this phone with no signal and sent when it returns (utils/write-queue.js).
+      const r = await liveStack(token, session, Number(amount));
+      if (!r.ok) throw new Error(r.error || 'The stack was not saved');
+      if (r.queued) toast.success('No signal: saved on this phone. It will sync by itself.');
       haptic(25);
       setEntry(false);
       setAmount('');

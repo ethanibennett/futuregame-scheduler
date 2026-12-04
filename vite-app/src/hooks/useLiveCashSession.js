@@ -10,6 +10,7 @@
 // the Cash half and hide itself while that half — which shows the full live card — is on screen.
 import { useEffect, useSyncExternalStore } from 'react';
 import { API_URL } from '../utils/api.js';
+import { send, pending } from '../utils/write-queue.js';
 
 let state = { session: null, stacks: [], skew: 0, loaded: false };
 const subs = new Set();
@@ -29,8 +30,12 @@ export function setLiveSession(session, serverNow, stacks) {
   emit();
 }
 
+// A cash session's writes still waiting for signal (utils/write-queue.js): until they go, the server's copy is behind
+// this device's, so a read must not put the older one back (a session cashed out with no signal would come back live).
+const cashWaiting = () => pending().some((e) => String(e.path || '').startsWith('/cash-sessions'));
+
 export async function refreshLiveSession(token) {
-  if (!token) return;
+  if (!token || cashWaiting()) return;
   try {
     const res = await fetch(`${API_URL}/cash-sessions/live`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) return;
@@ -39,22 +44,71 @@ export async function refreshLiveSession(token) {
   } catch { /* offline: keep what we had */ }
 }
 
+// ── The live session's writes (2026-12-04, docs/catalogues/bankroll-standard 19: logging with no signal) ──
+// Each goes through the write queue: sent now, or, with no signal, kept on this device and sent in order when requests
+// get through, each with the moment it was pressed. Either way the store shows its effect at once: the server's answer,
+// or (queued) what that answer will be. Every one -> { ok, queued?, error? }.
+const nowIso = () => new Date().toISOString();
+const current = (session) => (state.session && session && state.session.id === session.id ? state.session : session);
+
 /**
  * Pause or resume the live session (2026-11-29), from the live screen, Home's card or a tap on the Live Activity.
  * The server's answer goes into the store either way (a 409 says it was already so, and carries the session).
- * -> { ok, error? }
  */
 export async function setPaused(token, session, paused) {
   if (!token || !session) return { ok: false, error: 'No session running' };
-  try {
-    const res = await fetch(`${API_URL}/cash-sessions/${session.id}/${paused ? 'pause' : 'resume'}`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}',
-    });
-    const data = await res.json().catch(() => ({}));
-    if (data && data.session) setLiveSession(data.session, null, data.stacks);
-    if (!res.ok && res.status !== 409) return { ok: false, error: data.error || 'That did not save' };
-    return { ok: true };
-  } catch { return { ok: false, error: 'No connection' }; }
+  const at = nowIso();
+  const r = await send({ path: `/cash-sessions/${session.id}/${paused ? 'pause' : 'resume'}`, body: { at }, token, kind: 'cash', label: paused ? 'Pause' : 'Resume' });
+  if (r.queued) {
+    const s = current(session);
+    const next = paused
+      ? { ...s, paused_at: s.paused_at || at }
+      : { ...s, paused_secs: (Number(s.paused_secs) || 0) + (s.paused_at ? Math.max(0, (Date.parse(at) - Date.parse(s.paused_at)) / 1000) : 0), paused_at: null };
+    setLiveSession(next, null, state.stacks);
+    return { ok: true, queued: true };
+  }
+  if (r.data && r.data.session) setLiveSession(r.data.session, null, r.data.stacks);
+  if (r.error && r.status !== 409) return { ok: false, error: r.error || 'That did not save' };
+  return { ok: true };
+}
+
+/** A stack update (chips in front of the player now). */
+export async function liveStack(token, session, amount) {
+  if (!token || !session) return { ok: false, error: 'No session running' };
+  const at = nowIso();
+  const r = await send({ path: `/cash-sessions/${session.id}/stack`, body: { amount, at }, token, kind: 'cash', label: 'Stack' });
+  if (r.queued) {
+    const s = current(session);
+    const invested = Number(s.buy_in) || 0;
+    setLiveSession(s, null, [...state.stacks, { id: 'q-' + r.ref, at, amount, invested, result: amount - invested, waiting: true }]);
+    return { ok: true, queued: true };
+  }
+  if (r.error) return { ok: false, error: r.error };
+  setLiveSession(r.data.session, null, r.data.stacks);
+  return { ok: true };
+}
+
+/** A rebuy of `amount`. */
+export async function liveRebuy(token, session, amount) {
+  if (!token || !session) return { ok: false, error: 'No session running' };
+  const r = await send({ path: `/cash-sessions/${session.id}/rebuy`, body: { amount }, token, kind: 'cash', label: 'Rebuy' });
+  if (r.queued) {
+    const s = current(session);
+    setLiveSession({ ...s, buy_in: (Number(s.buy_in) || 0) + amount, rebuys: (Number(s.rebuys) || 0) + 1 }, null, state.stacks);
+    return { ok: true, queued: true };
+  }
+  if (r.error) return { ok: false, error: r.error };
+  setLiveSession(r.data.session, null, r.data.stacks);
+  return { ok: true };
+}
+
+/** Cash out: { cashOut, tips?, expenses?, endedAt?, notes?, tags? }. The store drops the session either way. */
+export async function liveEnd(token, session, body) {
+  if (!token || !session) return { ok: false, error: 'No session running' };
+  const r = await send({ path: `/cash-sessions/${session.id}/end`, body: { endedAt: nowIso(), ...body }, token, kind: 'cash', label: 'Cash out' });
+  if (r.error) return { ok: false, error: r.error };
+  setLiveSession(null);
+  return { ok: true, queued: !!r.queued, session: r.data ? r.data.session : null };
 }
 
 let pollers = 0;

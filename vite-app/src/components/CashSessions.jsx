@@ -40,7 +40,8 @@ import { cashBbGroups, bbColumn, bbFigures, bbBasis, unitLabel } from '../utils/
 import { CardStrip, MonthBreak, BankrollGraph, runningToDate, useListView, ListBar, LinesHead, ResultLine } from './ResultCardParts.jsx';
 import { MoneyParts, SwissLines } from './SwissParts.jsx';
 import { fmtDay } from '../utils/backer-page.js';
-import useLiveCashSession, { setLiveSession, setPaused } from '../hooks/useLiveCashSession.js';
+import useLiveCashSession, { setLiveSession, setPaused, liveStack, liveRebuy, liveEnd } from '../hooks/useLiveCashSession.js';
+import { send as sendOrKeep } from '../utils/write-queue.js';
 import { useResultsFocus, clearResultsFocus, revealInScroller } from '../hooks/useResultsFocus.js';
 import useTick from '../hooks/useTick.js';
 import { useHideBankrollFab } from '../hooks/useBankrollFab.js';
@@ -334,7 +335,9 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
               <span className="cs-t">{clockTime(u.at)}</span>
               <span className="cs-t cs-upd-amt">{money(u.amount, cur)}</span>
               <span className={'cs-t cs-upd-amt' + tone(u.result)}>{signed(u.result, cur)}</span>
-              <Btn w={3} h={4} aria-label={`Remove the ${clockTime(u.at)} update`} disabled={busy} onClick={() => onUnstack(u.id)}><XIcon /></Btn>
+              {/* An update still waiting for signal (utils/write-queue.js) has no id on the server yet to remove by. */}
+              <Btn w={3} h={4} aria-label={u.waiting ? `The ${clockTime(u.at)} update waits for signal` : `Remove the ${clockTime(u.at)} update`}
+                disabled={busy || !!u.waiting} onClick={() => onUnstack(u.id)}><XIcon /></Btn>
             </div>
           ))}
           {recent.length > 12 && <p className="cs-t cs-note">and {recent.length - 12} earlier</p>}
@@ -731,10 +734,13 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   // A session started, ended, added, edited or deleted moves the ledger: the list reloads, and so
   // does the shared bankroll summary (App's useBankrolls), which the home's bankroll line, period
   // block and Last result read — they would otherwise show the old balance until a reload.
+  // A write kept for later (QUEUED) has said so already, and there is nothing new on the server to read yet.
+  const QUEUED = 'queued';
   const act = async (fn, ok) => {
     setBusy(true);
     try {
       const r = await fn();
+      if (r === QUEUED) return true;
       if (ok) toast.success(ok);
       await Promise.all([load(), bk && bk.refresh ? bk.refresh() : null]);
       return r || true;
@@ -747,16 +753,28 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
     setLiveSession(r.session, null, []);
     go('live');
   }, 'Clock started');
-  const rebuy = (amount) => act(async () => { const r = await call('POST', `/${live.id}/rebuy`, { amount }); setLiveSession(r.session, null, r.stacks); }, 'Rebuy added');
+  // With no signal these are kept on this device and sent when it returns (utils/write-queue.js); the screen shows
+  // them at once either way, and says so once when one waits.
+  const NO_SIGNAL = 'No signal: saved on this phone. It will sync by itself.';
+  const rebuy = (amount) => act(async () => {
+    const r = await liveRebuy(token, live, amount);
+    if (!r.ok) throw new Error(r.error);
+    if (r.queued) { toast.success(NO_SIGNAL); return QUEUED; }
+    return true;
+  }, 'Rebuy added');
   const pause = async (on) => {
     setBusy(true);
-    try { const r = await setPaused(token, live, on); if (!r.ok) toast.error(r.error); }
+    try { const r = await setPaused(token, live, on); if (!r.ok) toast.error(r.error); else if (r.queued) toast.success(NO_SIGNAL); }
     finally { setBusy(false); }
   };
   const stackUpdate = async (amount) => {
     setBusy(true);
-    try { const r = await call('POST', `/${live.id}/stack`, { amount }); setLiveSession(r.session, null, r.stacks); return true; }
-    catch (e) { toast.error(e.message); return false; }
+    try {
+      const r = await liveStack(token, live, amount);
+      if (!r.ok) { toast.error(r.error); return false; }
+      if (r.queued) toast.success(NO_SIGNAL);
+      return true;
+    }
     finally { setBusy(false); }
   };
   const unstack = async (stackId) => {
@@ -767,13 +785,20 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   };
   const end = (body) => act(async () => {
     const id = live.id;
-    await call('POST', `/${id}/end`, body);
-    setLiveSession(null);
+    const r = await liveEnd(token, live, body);
+    if (!r.ok) throw new Error(r.error);
+    if (r.queued) { toast.success(NO_SIGNAL); go('list'); return QUEUED; }
     go({ detail: id });
+    return true;
   }, 'Session saved');
   const save = (body, id) => act(async () => {
-    if (id) { await call('PUT', `/${id}`, body); go({ detail: id }); }
-    else { const r = await call('POST', '', body); go({ detail: r.session.id }); }
+    if (id) { await call('PUT', `/${id}`, body); go({ detail: id }); return; }
+    // A past session added with no signal waits on this device like a live one's writes.
+    const r = await sendOrKeep({ path: '/cash-sessions', body, token, kind: 'cash', label: 'Cash session' });
+    if (r.error) throw new Error(r.error);
+    if (r.queued) { toast.success(NO_SIGNAL); go('list'); return QUEUED; }
+    noteInstallMoment('result');
+    go({ detail: r.data.session.id });
   }, id ? 'Saved' : 'Session added');
   const remove = (id) => act(async () => { await call('DELETE', `/${id}`); go('list'); if (selId === id) setSelId(null); }, 'Deleted');
   const exportCsv = async () => {

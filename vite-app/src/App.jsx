@@ -47,6 +47,8 @@ const BackerPage = lazy(() => import('./components/BackerPage.jsx'));        // 
 const OnboardingWizard = lazy(() => import('./components/OnboardingWizard.jsx'));   // first run, or a re-run from Settings
 import { noteReviewMoment } from './utils/review-prompt.js';
 import { noteInstallMoment, sendAppleAdsToken } from './utils/attribution.js';
+import { send as sendOrKeep, startWriteQueue, onFlushed, useWaitingWrites } from './utils/write-queue.js';
+import { refreshLiveSession } from './hooks/useLiveCashSession.js';
 import { captureLanding } from './utils/live-page.js';
 import DesktopRail from './components/DesktopRail.jsx';
 import DesktopEventDetail from './components/DesktopEventDetail.jsx';
@@ -936,14 +938,23 @@ function App() {
   const postLiveUpdate = useCallback(async (data) => {
     haptic();
     try {
-      const res = await fetch(`${API_URL}/live-update`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (res.ok) fetchMyLiveUpdate();
+      // Sent now, or with no signal kept on this phone and sent when it returns, with the time it was made
+      // (utils/write-queue.js; docs/catalogues/bankroll-standard 19).
+      const r = await sendOrKeep({ path: '/live-update', body: { ...data, at: new Date().toISOString() }, token, kind: 'live', label: 'Live update' });
+      if (r.queued) {
+        // The run's card shows the new figures at once; the server's copy replaces them once it goes.
+        setMyActiveUpdates((prev) => (prev || []).map((u) => (Number(u.tournament_id) !== Number(data.tournamentId) ? u : {
+          ...u, waiting: true,
+          ...(data.stack != null ? { stack: Math.round(Number(data.stack)) || 0 } : {}),
+          ...(data.sb != null ? { sb: data.sb } : {}), ...(data.bb != null ? { bb: data.bb } : {}),
+          ...(data.bbAnte != null ? { bb_ante: data.bbAnte } : {}),
+        })));
+        toast.success('No signal: saved on this phone. It will sync by itself.');
+        return { ok: true, status: 0, queued: true };
+      }
+      if (r.ok) fetchMyLiveUpdate();
       // The panel waits on the answer and stays open on a failure (App improvements 101).
-      return { ok: res.ok, status: res.status };
+      return { ok: !!r.ok, status: r.status || 0 };
     } catch (e) { console.error('Post live update:', e); return { ok: false, status: 0 }; }
   }, [token]);
 
@@ -987,21 +998,31 @@ function App() {
       const milestones = detectMilestones(trackingData, entryForMilestone);
 
       const { totalFieldSize, ...trackingPayload } = data;
-      const res = await fetch(`${API_URL}/tracking`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(trackingPayload)
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
+      // Sent now, or with no signal kept on this phone and sent when it returns (utils/write-queue.js;
+      // docs/catalogues/bankroll-standard 19). The field size is a separate write, sent only with signal.
+      const r = await sendOrKeep({ path: '/tracking', body: trackingPayload, token, kind: 'result', label: 'Result' });
+      if (r.queued) {
+        // The result shows at once, marked as waiting; the server's row replaces it once it goes.
+        const t = matchedTournament || {};
+        setTrackingData((prev) => [...(prev || []), {
+          ...t, id: 'q-' + r.ref, waiting: true, tournament_id: data.tournamentId,
+          num_entries: data.numEntries || 1, cashed: data.cashed ? 1 : 0,
+          cash_amount: data.cashed ? Number(data.cashAmount) || 0 : 0, finish_place: data.finishPlace || null,
+          notes: data.notes || null, bankroll_id: data.bankrollId === undefined ? null : data.bankrollId,
+        }]);
+        toast.success('No signal: saved on this phone. It will sync by itself.');
+        return { ok: true, status: 0, queued: true };
+      }
+      if (r.error) {
+        const err = r.data || {};
         // ifAbsent and a result is already there: nothing changed. The caller says so (To log's
         // toast; the Cashed form keeps what was typed and asks before replacing it).
-        if (res.status === 409 && data.ifAbsent) { fetchTracking(); return { ok: false, status: 409, entryId: err.entryId }; }
+        if (r.status === 409 && data.ifAbsent) { fetchTracking(); return { ok: false, status: 409, entryId: err.entryId }; }
         // Said where the player is, and the form keeps what was typed (App improvements 202).
         toast.error(`Result not saved${err.error ? `: ${err.error}` : ''}.`);
-        return { ok: false, status: res.status, error: err.error || null };
+        return { ok: false, status: r.status, error: err.error || null };
       }
-      const made = await res.json().catch(() => ({}));
+      const made = r.data || {};
       noteInstallMoment('result');
       if (totalFieldSize) await saveFieldSize(data.tournamentId, totalFieldSize);
       fetchTracking();
@@ -1009,7 +1030,7 @@ function App() {
       if (milestones.length > 0) {
         setActiveMilestone(milestones[0]);
       }
-      return { ok: true, status: res.status, id: made && made.id };
+      return { ok: true, status: r.status, id: made && made.id };
     } catch { toast.error('Result not saved: the server did not answer.'); return { ok: false, status: 0 }; }
   }, [token, tournaments, mySchedule, trackingData]);
 
@@ -1031,7 +1052,10 @@ function App() {
     } catch { return false; }
   }, [token]);
 
+  // A result saved with no signal ('q-' + its ref) has no row on the server yet to change.
+  const WAITING = 'This result is waiting for signal. Change it once it has synced.';
   const updateTracking = useCallback(async (entryId, data) => {
+    if (String(entryId).startsWith('q-')) { toast.error(WAITING); return { ok: false, status: 0 }; }
     try {
       const { totalFieldSize, tournamentId, ...trackingPayload } = data;
       const res = await fetch(`${API_URL}/tracking/${entryId}`, {
@@ -1052,6 +1076,7 @@ function App() {
 
   // Resolves true when deleted (the home's To log Undo checks it).
   const deleteTracking = useCallback(async (entryId) => {
+    if (String(entryId).startsWith('q-')) { toast.error(WAITING); return false; }
     try {
       const res = await fetch(`${API_URL}/tracking/${entryId}`, {
         method: 'DELETE',
@@ -2152,6 +2177,21 @@ function App() {
   // TrackingView so the two never disagree. The balances are the server's combined ledger, so they
   // are refetched whenever the results change (version). For a guest it fetches nothing.
   const bk = useBankrolls({ enabled: bankrollOn, token, version: trackingData });
+  // Logging with no signal (utils/write-queue.js; docs/catalogues/bankroll-standard 19): the writes kept on this
+  // device send themselves when requests get through; once they have, everything they changed is read again, and the
+  // player is told once.
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const waitingWrites = useWaitingWrites();
+  useEffect(() => { startWriteQueue(() => tokenRef.current); }, []);
+  useEffect(() => onFlushed(({ sent, refused }) => {
+    const t = tokenRef.current;
+    if (!t) return;
+    fetchTracking(); fetchMyLiveUpdate(); refreshLiveSession(t);
+    if (bk && bk.refresh) bk.refresh();
+    if (sent) toast.success(`Synced ${sent} update${sent === 1 ? '' : 's'} saved with no signal`);
+    if (refused) toast.error(`${refused} update${refused === 1 ? '' : 's'} saved with no signal ${refused === 1 ? 'was' : 'were'} refused by the server`);
+  }), [bk.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
   // ── Desktop layout (docs/desktop-layout.md) ──
   // Wide landscape windows get a side rail + panes; everything else is the
   // phone layout, unchanged. dk.desktop is false on every phone.
@@ -3006,7 +3046,9 @@ function App() {
           <h1 ref={wordmarkRef} className="wm-loop" aria-label="futurega.me">f<span className="wm-u">u</span>t<span className="wm-u">u</span>re<span className="wm-g">g</span><span className="wm-a">a</span><span className="wm-dot">.</span><span className="wm-me">me</span></h1>
           {/* The cash tab is not seasonal, so its subtitle names the tab instead of the
               season's date range. The h2 inside CashView is dropped in favour of this. */}
-          {currentView === 'cash' ? <small>{cashMode === 'heatmap' ? 'cash game history' : 'live cash games'}</small>
+          {/* Writes saved with no signal and not sent yet (utils/write-queue.js) take the subtitle's place until they go. */}
+          {waitingWrites > 0 ? <small className="sync-waiting" role="status" style={{ color: 'var(--warn)' }}>{waitingWrites} to sync</small>
+            : currentView === 'cash' ? <small>{cashMode === 'heatmap' ? 'cash game history' : 'live cash games'}</small>
             : currentView === 'hands' ? <small>{handsTool === 'study' ? 'study' : handsTool === 'scanner' ? 'table scanner' : 'hands archive'}</small>
             : currentView === 'dashboard' ? <small>home</small>
             : currentView === 'tracking' ? <small>bankroll</small>
