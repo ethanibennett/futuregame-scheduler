@@ -669,7 +669,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   those three, asks the Room (offering the rooms of the month's cash) and a rate Per hour played, and Fill in puts the
   rate times the hours logged there that month in the amount. Reports shows **Per hour with rakeback** beside Cash per
   hour (`summaryStats(facts, { extras })`: the extras under the same filters but the type). `npm run test:play-extras`
-  (ports 5160-5169); guards: controls `income-extras`, clipping's expenses pass. The
+  (ports 5160-5169); guards: controls `income-extras`, clipping's expenses pass.
+  **Logging is free, forever, with no cap** (same picks, 39): when `PAYWALL_LIVE` goes on, Free still logs unlimited
+  results and cash sessions, sees the basic figures and imports (`lib/billing/features.js`: `results_per_month`
+  unlimited, `cash_logging`, `basic_stats`, `import` every plan's); the paid plans add analysis, staking and tax.
+  MONETIZATION-PLAN.md's 5-a-month cap is marked superseded; the store description says "free, with no cap". The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

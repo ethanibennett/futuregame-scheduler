@@ -91,15 +91,17 @@ BRING THE CREW
 • Send your week to anyone in one link
 
 RECORD EVERY RESULT
-• Log every event and finish as you play
+• Log every event, finish and cash game session as you play, free, with no cap
 • Your season at a glance: events, finishes, your best run
 
-Free to start.
+Free to start. Logging stays free, with no cap.
 
 futurega.me is a schedule, planner and record-keeping app. It takes no bets and offers no real-money play. Not affiliated with any casino or poker room. 21+. If gambling is a problem for you, call 1-800-MY-RESET (national) or 1-800-GAMBLER (New Jersey).
 ```
 
-Before 1 March, "Free to start." reads "Free." (the plan's price rule).
+Before 1 March, "Free to start." reads "Free." (the plan's price rule). "Logging stays free, with no cap" holds after it
+too (owner, 2026-12-04; `lib/billing/features.js`: unlimited results and cash sessions, basic figures and import on
+every plan; the paid plans add analysis, staking and the tax report).
 
 ## What's New (first version)
 

@@ -35,6 +35,13 @@ The free tier must be useful enough to get users hooked during the critical firs
 
 ### Included (Free)
 
+> **Superseded for the bankroll (owner, 2026-12-04; `docs/catalogues/bankroll-standard` 39, "Logging is free,
+> forever, with no cap").** Every plan, Free included, logs unlimited tournament results and cash sessions, sees the
+> basic figures and imports from any tracker; the paid plans add the deeper analysis, staking and the tax report.
+> The "5 results per month" cap and the "data hostage" lever below no longer apply (`lib/billing/features.js`:
+> `results_per_month` unlimited on Free, `cash_logging`, `basic_stats` and `import` every plan's).
+
+
 - Browse full tournament schedules across all venues (WSOP, Wynn, Venetian, IPO, etc.)
 - Filter by date, buy-in range, variant, and venue
 - View event details (structure, start time, buy-in, guarantees)
@@ -187,7 +194,7 @@ The key revenue opportunity is converting summer-only users into annual subscrib
 | Filter by venue/date/buy-in/variant | Yes | Yes | Yes |
 | View event details | Yes | Yes | Yes |
 | Save events to schedule | 5 max | Unlimited | Unlimited |
-| P&L result tracking | 5/month | Unlimited | Unlimited |
+| P&L result tracking | Unlimited (2026-12-04) | Unlimited | Unlimited |
 | Calendar sync (iCal/Google) | No | Yes | Yes |
 | CSV/PDF export | No | Yes | Yes |
 | Hand replayer | No | Yes | Yes |
@@ -206,7 +213,7 @@ The key revenue opportunity is converting summer-only users into annual subscrib
 ### Gating Philosophy
 
 - **Schedule browsing is always free.** This is the acquisition funnel. Locking it behind a paywall would kill growth.
-- **Tracking and export are the core monetization levers.** Once a player has entered 5 results and hits the cap, they are emotionally invested in the data. The upgrade friction is minimal.
+- ~~**Tracking and export are the core monetization levers.**~~ Superseded 2026-12-04 (owner): logging is free and uncapped; the paid plans sell the analysis, staking and tax on top of it, never access to the player's own records.
 - **Social features are partially gated.** Seeing friends' activity is free (creates FOMO and social proof). Messaging and sharing require Pro.
 - **Power tools (table scanner, staking) justify the Pro+ premium.** These features serve a smaller, higher-willingness-to-pay segment. They also have higher server/data costs to operate.
 
