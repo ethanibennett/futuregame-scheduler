@@ -11,6 +11,8 @@ import { MoneyParts } from './SwissParts.jsx';
 import { openInResults } from '../hooks/useResultsFocus.js';
 import { FirstRun, LoadFailed } from './EmptyState.jsx';
 import { SkeletonBlocks } from './SkeletonBankroll.jsx';
+import BulkBar from './BulkEdit.jsx';
+import useDesktopLayout from '../hooks/useDesktopLayout.js';
 
 /*
  * Bankroll › Logs › All (owner, 2026-10-20: "Add 'All' to the MTT/cash dropdown and give the option to
@@ -213,6 +215,31 @@ export default function ResultsAll({ token, bk, entries, isoDay, resultNet, resu
   ].filter((it) => it.date), [entries, sessions, exchangeRates]); // eslint-disable-line react-hooks/exhaustive-deps
   const events = useMemo(() => items.map((it) => ({ date: it.date, shareCents: it.cents, game: it.game, kind: it.kind })), [items]);
   const months = useMemo(() => byMonth(items), [items]);
+  // Bulk edit on the desktop (bankroll catalogue 36): Select in Lines, a click picks a line, shift-click a run.
+  const desk = useDesktopLayout().desktop;
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const lastPick = useRef(null);
+  const keyOf = (it) => (it.kind === 'cash' ? 'cs-' + it.session.id : 'te-' + it.entry.id);
+  const order = useMemo(() => months.flatMap((g) => g.items.map(keyOf)), [months]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (key, shift) => {
+    // The run's other end, read now: the updater below runs after lastPick has moved on to this line.
+    const from = lastPick.current;
+    setPicked((cur) => {
+      const next = new Set(cur);
+      if (shift && from && order.includes(from)) {
+        const [a, b] = [order.indexOf(from), order.indexOf(key)].sort((x, y) => x - y);
+        for (const k of order.slice(a, b + 1)) next.add(k);
+      } else if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+    lastPick.current = key;
+  };
+  const bulkOn = desk && selecting && view === 'lines';
+  const afterBulk = () => {
+    setRetry((n) => n + 1);
+    try { window.dispatchEvent(new Event('fg:records-changed')); } catch { /* old browser */ }
+  };
   const toDates = useMemo(() => runningToDate(months.map((g) => g.net)), [months]);
 
   const sum = (k) => items.reduce((t, it) => t + (it.kind === k ? it.cents : 0), 0);
@@ -266,7 +293,18 @@ export default function ResultsAll({ token, bk, entries, isoDay, resultNet, resu
       ) : null) : (
         <>
         <ListBar count={items.length} view={view} onView={(v) => { setView(v); setOpenLine(null); }} />
-        <div className={'tr-months' + (view === 'lines' ? ' tr-lines' : '')}>
+        {desk && view === 'lines' && !selecting && (
+          <div className="bulk-row bulk-start">
+            <button type="button" className="bk-btn bk-w8" onClick={() => { setSelecting(true); setOpenLine(null); }}><span>Select</span></button>
+          </div>
+        )}
+        {bulkOn && (
+          <BulkBar token={token} bankrolls={[{ id: 'main', name: 'Main' }, ...((bk.bankrolls || []).filter((b) => b.id !== 'main' && !b.archived))]}
+            picked={picked} sessions={sessions}
+            onAll={() => setPicked(new Set(order))} onNone={() => setPicked(new Set())}
+            onDone={() => { setSelecting(false); setPicked(new Set()); }} onChanged={afterBulk} />
+        )}
+        <div className={'tr-months' + (view === 'lines' ? ' tr-lines' : '') + (bulkOn ? ' is-selecting' : '')}>
           {view === 'lines' && <LinesHead />}
           {months.map((g, gi) => (
             <div key={g.key} className="tr-month">
@@ -274,7 +312,7 @@ export default function ResultsAll({ token, bk, entries, isoDay, resultNet, resu
                 fmtNet={(v) => (v > 0 ? '+' : '') + formatCurrencyAmount(Math.round(v), 'USD')} noun="result" />
               {g.items.map((it) => {
                 const key = it.kind === 'cash' ? 'cs-' + it.session.id : 'te-' + it.entry.id;
-                if (view === 'lines' && openLine !== key) {
+                if (view === 'lines' && (bulkOn || openLine !== key)) {
                   const cash = it.kind === 'cash';
                   const cost = cash ? Number(it.session.buy_in) || 0 : resultCost ? resultCost(it.entry) / 100 : null;
                   return (
@@ -283,7 +321,8 @@ export default function ResultsAll({ token, bk, entries, isoDay, resultNet, resu
                       {...(cash ? { room: it.session.room || '' } : { venue: it.entry.venue, property: it.entry.property })}
                       played={cost == null ? '' : formatCurrencyAmount(Math.round(cost), cash ? it.session.currency || 'USD' : 'USD')}
                       amount={fmtSignedCents(it.cents)} label={`${it.game || ''}, ${fmtDay(it.date)}: ${fmtSignedCents(it.cents)}`}
-                      onOpen={() => (cash ? openInResults('cash', it.session.id) : setOpenLine(key))} />
+                      selected={bulkOn && picked.has(key)}
+                      onOpen={(e) => (bulkOn ? pick(key, !!(e && e.shiftKey)) : cash ? openInResults('cash', it.session.id) : setOpenLine(key))} />
                   );
                 }
                 return it.kind === 'cash'

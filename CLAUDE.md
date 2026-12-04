@@ -691,7 +691,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   Reports applies the filters and report and states the figure from its own `summaryStats` (net, hourly, ROI, played,
   cashes), which stands until a filter is changed. 30 an hour a player; a 503 without `ANTHROPIC_API_KEY` (model
   `BANKROLL_ASK_MODEL`, else quick add's). `npm run test:bankroll-ask` (ports 5170-5179; the route on a stand-in model).
-  The
+  **Bulk edit on the desktop** (same picks, 36; `components/BulkEdit.jsx`, `lib/bulk-records.js`): Bankroll > All's
+  Lines has Select (desktop only); a click picks a line, shift-click a run, All / None / Done; the bar moves the picks to
+  a bankroll (`POST /api/bankrolls/bulk-move`, one savepoint, each row's edit history, refused whole if any row is not
+  the player's or the bankroll is archived), tags cash sessions (their own PUT) and deletes behind a confirm (each
+  record's own DELETE, so Recently deleted and backers' shares follow as one at a time). Editing a line in place is not
+  built. `npm run test:bulk-records` (ports 5180-5189); guard view `results-all-select`. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

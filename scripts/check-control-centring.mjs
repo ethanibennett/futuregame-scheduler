@@ -2221,6 +2221,16 @@ function finalize(c) {
   };
   step('results-all', () => allView('Overlaid'), 1);
   step('results-all-combined', () => allView('Combined'), 1);
+  // Bulk edit (bankroll catalogue 36; desktop only): All's Lines, Select, two lines picked, the bar with its rows.
+  step('results-all-select', async () => {
+    if (!desktop) throw new Error('desktop only');
+    await allView('Overlaid');
+    await click('.ra-all .view-toggle button:has-text("Lines"), .ra-all button:has-text("Lines")', 500);
+    await click('.bulk-start button:has-text("Select")', 400);
+    await p.locator('.tr-lines .tr-line').nth(0).click({ timeout: 8000 });
+    await p.locator('.tr-lines .tr-line').nth(1).click({ timeout: 8000, modifiers: ['Shift'] });
+    await p.waitForTimeout(400);
+  }, 1);
   step('cash-bar', async () => { await cashHalf(); await openSection(p, 'MTT'); await p.waitForTimeout(600); });
   const toExpenses = async () => {
     await nav('Bankroll');

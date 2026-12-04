@@ -1,0 +1,21 @@
+/* Bulk edit (BulkEdit.jsx; bankroll catalogue 36): rows of 5r, 1r apart, on 35g: the count 11g | All 6g | None 6g |
+   Done 8g; Move to (a 17g select) | Delete 8g; the tag field 17g | Tag 8g; the confirm's question 17g | Delete 8g |
+   Cancel 8g. 1g between. */
+.bulk { margin: var(--subrow) 0 calc(var(--subrow) * 2); }
+.bulk-row { display: flex; column-gap: var(--gu); align-items: flex-start; height: calc(var(--subrow) * 5); margin-top: var(--subrow); }
+.bulk-row .bk-btn { height: calc(var(--subrow) * 5); }
+.bk-btn.bulk-w6 { width: calc(var(--gu) * 6); }
+.an-cell.an-td.bulk-count { width: calc(var(--gu) * 11); --h: 5; --p: 1.6978; flex: 0 0 auto; }
+.an-cell.an-td.bulk-ask { width: calc(var(--gu) * 17); --h: 5; --p: 1.6978; flex: 0 0 auto; }
+.bulk-move, .bulk-tag {
+  -webkit-appearance: none; appearance: none;
+  box-sizing: border-box; flex: 0 0 auto; width: calc(var(--gu) * 17); height: calc(var(--subrow) * 5); margin: 0;
+  padding: 0 var(--gu); border: 0; border-radius: var(--radius-sm);
+  background: var(--surface); box-shadow: inset 0 0 0 var(--bw-hair) var(--border);
+  color: var(--text); font-family: var(--font-condensed); font-size: var(--fs-sm);
+}
+.bulk-move:focus-visible, .bulk-tag:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.bulk-msg { margin-top: var(--subrow); }
+.tr-lines.is-selecting .tr-line { cursor: copy; }
+/* A line picked in Select mode: the brand's quiet ground and its bar, so a run of picks reads at a glance. */
+.tr-lines.is-selecting .tr-line.is-selected { background: var(--brand-quiet); box-shadow: inset var(--bw-2) 0 0 var(--brand); }
