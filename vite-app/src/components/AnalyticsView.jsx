@@ -21,8 +21,14 @@ import './analytics.css';
 const DIMENSIONS = [
   ['buyin', 'Buy-in'], ['variant', 'Game'], ['room', 'Room'],
   ['format', 'Live / online'], ['weekday', 'Weekday'], ['field', 'Field size'],
+  // By structure (docs/catalogues/bankroll-standard 12): from each result's run, the level the clock said when the
+  // player came in, the starting stack in big blinds, the flight, the bullets.
+  ['entry', 'Registered at'], ['stack', 'Starting stack'], ['flight', 'Flight'], ['bullets', 'Bullets'],
 ];
 const MISSING_NOTE = {
+  entry: (n) => `${n} event${n === 1 ? ' has' : 's have'} no level recorded at the start: a live update with the room's clock running records it.`,
+  stack: (n) => `${n} event${n === 1 ? ' has' : 's have'} no starting stack and big blind from a live update.`,
+  flight: (n) => `${n} event${n === 1 ? ' is' : 's are'} not a flight.`,
   buyin: (n) => `${n} freeroll event${n === 1 ? '' : 's'} not banded.`,
   field: (n) => `${n} event${n === 1 ? ' has' : 's have'} no recorded field size.`,
   weekday: (n) => `${n} event${n === 1 ? ' has' : 's have'} no date.`,

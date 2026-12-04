@@ -21,7 +21,7 @@ App Store review build.
 | 9 | The tax report | Shipped 2026-12-04 |
 | 10 | Results that log themselves | Shipped 2026-12-04 (09:00 ET push for yesterday's unlogged events; opens the filled form) |
 | 11 | The bust, measured | Shipped 2026-12-04 (every live update keeps the clock's level; a result shows "In at level 6 · out at level 14 (2K/4K) with 22 BB") |
-| 12 | Tournament stats by structure | To do |
+| 12 | Tournament stats by structure | Shipped 2026-12-04 (Analytics: Registered at, Starting stack, Flight, Bullets, beside buy-in and field) |
 | 13 | Your bust curve | To do (needs 11) |
 | 14 | A series is one ledger | To do |
 | 15 | Cash sessions that fill themselves | To do |

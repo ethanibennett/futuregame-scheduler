@@ -7177,6 +7177,9 @@ app.get('/api/analytics', authenticateToken, requireBankroll, async (req, res) =
     const rows = [];
     while (stmt.step()) rows.push(stmt.getAsObject());
     stmt.free();
+    // Each result's run (lib/run-facts.js), for the splits by structure (bankroll catalogue 12).
+    const runs = require('./lib/run-facts').runFacts(db, req.user.id);
+    for (const r of rows) Object.assign(r, runs.get(Number(r.tournament_id)) || {});
     const cur = String(req.query.currency || 'USD').toUpperCase();
     const currency = SUPPORTED_CURRENCIES.includes(cur) ? cur : 'USD';
     const { rates } = await fetchExchangeRates(); // cached 6 h; falls back to fixed rates offline
@@ -7197,7 +7200,8 @@ function taxEntriesFor(userId) {
     const stmt = db.prepare(`
       SELECT te.*,
              t.event_number, t.event_name, t.date, t.time, t.buyin, t.game_variant,
-             t.venue, t.property, t.is_online, t.site, vc.region
+             t.venue, t.property, t.is_online, t.site, vc.region,
+             t.currency   -- the event's own when it names one (bankroll catalogue 23: never the venue's alone)
       FROM tracking_entries te
       JOIN tournaments t ON te.tournament_id = t.id
       LEFT JOIN venue_coords vc ON vc.venue = t.venue

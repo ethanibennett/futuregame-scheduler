@@ -40,6 +40,14 @@ const { createScratch, boot, runner } = require('./helpers/scratch-server');
     await test('out at the LAST bust: its level and blinds, and the stack before it in big blinds', async () => {
       assert.deepStrictEqual([e.bust_level, e.bust_sb, e.bust_bb, e.bust_stack, e.bust_stack_bb], [12, 1500, 3000, 8000, 8]);
     });
+    await test('Analytics splits by structure: registered at, starting stack, bullets (bankroll catalogue 12)', async () => {
+      const a = (await call('GET', '/analytics', undefined, tok)).json;
+      const label = (dim) => a.breakdowns[dim].rows.map((r) => r.label);
+      assert.deepStrictEqual(label('entry'), ['Levels 3 to 5']);
+      assert.deepStrictEqual(label('stack'), ['100 to 199 BB'], '20,000 at a 200 big blind');
+      assert.deepStrictEqual(label('bullets'), ['Two']);
+      assert.strictEqual(a.breakdowns.flight.missing, 1, 'not a flight');
+    });
     await test('a level the clock cannot have said (0, 500) is not kept', async () => {
       await post({ stack: 7000, level: 500 });
       const r = (await call('GET', '/tracking', undefined, tok)).json.find((x) => x.tournament_id === tid);
