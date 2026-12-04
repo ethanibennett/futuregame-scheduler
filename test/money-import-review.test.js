@@ -61,8 +61,8 @@ async function dumpFile(file) {
   const db = new S2.Database(fs.readFileSync(file));
   const out = {};
   // Not money data, so out of the comparison: the staging table, sign-in sessions (a row per sign-in, last_seen per
-  // request) and Recently deleted (a delete's copy, lib/trash.js).
-  const t = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sqlite_sequence', 'money_import_runs', 'user_sessions', 'trash') ORDER BY name");
+  // request), Recently deleted (a delete's copy, lib/trash.js) and edit history (an edit's record, lib/edit-history.js).
+  const t = db.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sqlite_sequence', 'money_import_runs', 'user_sessions', 'trash', 'edit_history') ORDER BY name");
   for (const [name] of t[0].values) {
     const r = db.exec(`SELECT * FROM ${name} ORDER BY rowid`);
     out[name] = r.length ? { cols: r[0].columns, rows: r[0].values } : { cols: [], rows: [] };

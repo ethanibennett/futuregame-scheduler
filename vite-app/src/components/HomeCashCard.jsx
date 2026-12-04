@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import useTick from '../hooks/useTick.js';
 import { setPaused, liveStack } from '../hooks/useLiveCashSession.js';
-import { formatClock, liveElapsed, isPaused } from '../utils/cash-sessions.js';
+import { formatClock, liveElapsed, isPaused, clockIn } from '../utils/cash-sessions.js';
 import { cashCard } from '../utils/home-upnext.js';
 import { fmtMoney } from '../utils/home.js';
 import { getVenueInfo, getVenueBrandColor, CURRENCY_CONFIG, haptic } from '../utils/utils.js';
@@ -37,7 +37,7 @@ export default function HomeCashCard({ session, stacks, skew = 0, token, onOpen,
   const money = (v) => fmtMoney(v, cur);
   const venue = c.room ? getVenueInfo(c.room) : null;
   const stripColor = venue ? getVenueBrandColor(venue.abbr) : undefined;
-  const since = new Date(session.started_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const since = clockIn(session.started_at, session.tz);   // on the session's own wall clock (utils/cash-sessions.js)
   const ok = amount !== '' && Number(amount) >= 0;
   const paused = isPaused(session);
   const togglePause = async () => {

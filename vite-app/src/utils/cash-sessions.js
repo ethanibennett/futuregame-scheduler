@@ -46,10 +46,51 @@ export function localDay(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The local HH:MM of an ISO instant (for the edit form). */
-export function localTime(iso) {
+// ── Time zones (docs/catalogues/bankroll-standard 24, 2026-12-04) ──
+// A session keeps the zone it was played in (`tz`, the device's when it was logged: at the table for a live one), and
+// its times are drawn on that wall clock wherever it is read: a Las Vegas 7 to 11 PM stays 7 to 11 PM in Philadelphia,
+// with "PST" beside it when the zone is not this device's. A session from before has no tz: this device's, as before.
+
+/** This device's IANA zone, or null. */
+export function deviceZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; }
+}
+const validZone = (tz) => { if (!tz) return null; try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return null; } };
+/** Minutes `tz` is ahead of UTC at the instant `ms`. */
+function zoneOffset(ms, tz) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms));
+  const g = (t) => Number((p.find((x) => x.type === t) || {}).value);
+  return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'), g('second')) - Math.floor(ms / 1000) * 1000) / 60000;
+}
+/** The instant of a wall clock (y, m, d, h, mi) in `tz`; this device's clock without one. */
+function instantIn(y, m, d, h, mi, tz) {
+  if (!validZone(tz)) return new Date(y, m - 1, d, h, mi, 0, 0);
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  let at = guess - zoneOffset(guess, tz) * 60000;
+  const again = guess - zoneOffset(at, tz) * 60000;   // across a clock change, once more from the first answer
+  if (again !== at) at = again;
+  return new Date(at);
+}
+/** "7:00 PM", on the session's wall clock, with its zone's short name when it is not this device's. */
+export function clockIn(iso, tz) {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (Number.isNaN(d.getTime())) return '';
+  const z = validZone(tz);
+  const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(z ? { timeZone: z } : {}) });
+  if (!z || z === deviceZone()) return t;
+  const name = (new Intl.DateTimeFormat('en-US', { timeZone: z, timeZoneName: 'short' }).formatToParts(d).find((x) => x.type === 'timeZoneName') || {}).value;
+  return name ? `${t} ${name}` : t;
+}
+
+/** The HH:MM of an ISO instant on `tz`'s wall clock (this device's without one), for the edit form. */
+export function localTime(iso, tz) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const z = validZone(tz);
+  if (!z) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).formatToParts(d);
+  const g = (t) => (p.find((x) => x.type === t) || {}).value || '00';
+  return `${pad(Number(g('hour')) % 24)}:${g('minute')}`;
 }
 
 /**
@@ -57,10 +98,11 @@ export function localTime(iso) {
  * at or before the start time is the next morning (a session from 22:00 to 04:00).
  * Returns null when anything is missing or malformed.
  */
-export function sessionInstants(day, start, end) {
+export function sessionInstants(day, start, end, tz) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || !/^\d{1,2}:\d{2}$/.test(start || '') || !/^\d{1,2}:\d{2}$/.test(end || '')) return null;
   const [y, m, d] = day.split('-').map(Number);
-  const at = (hm, plusDays) => { const [h, mi] = hm.split(':').map(Number); return new Date(y, m - 1, d + plusDays, h, mi, 0, 0); };
+  // On `tz`'s wall clock (the session's zone), this device's without one.
+  const at = (hm, plusDays) => { const [h, mi] = hm.split(':').map(Number); return instantIn(y, m, d + plusDays, h, mi, tz); };
   const s = at(start, 0);
   let e = at(end, 0);
   if (e <= s) e = at(end, 1);
@@ -158,7 +200,7 @@ export function sessionDefaults(sessions) {
   if (!last) return { room: '', venueSlug: null, game: 'NLH', stakes: '', buyIn: '', start: '19:00', end: '23:00' };
   return {
     room: last.room || '', venueSlug: last.venue_slug || null, game: last.game || 'NLH', stakes: last.stakes || '',
-    buyIn: last.buy_in ? String(last.buy_in) : '', start: localTime(last.started_at) || '19:00', end: localTime(last.ended_at) || '23:00',
+    buyIn: last.buy_in ? String(last.buy_in) : '', start: localTime(last.started_at, last.tz) || '19:00', end: localTime(last.ended_at, last.tz) || '23:00',
   };
 }
 
@@ -176,10 +218,10 @@ export function endTimeAfter(start, hours) {
   return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
 }
 /** The form's local day + start time + a length in hours -> { startedAt, endedAt }, or null. */
-export function instantsFromHours(day, start, hours) {
+export function instantsFromHours(day, start, hours, tz) {
   const h = Number(hours);
   if (!Number.isFinite(h) || h <= 0 || h > 72) return null;
-  const r = sessionInstants(day, start, start);
+  const r = sessionInstants(day, start, start, tz);
   if (!r) return null;
   const s = Date.parse(r.startedAt);
   return { startedAt: r.startedAt, endedAt: new Date(s + Math.round(h * 60) * 60e3).toISOString() };

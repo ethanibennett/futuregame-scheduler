@@ -31,7 +31,7 @@ import { cssColorHex } from '../utils/live-activity.js';
 import { BANKROLL_MAIN, bankrollQuery, defaultBankrollFor } from '../utils/bankrolls.js';
 import { shareOrDownloadBlob } from '../utils/export.js';
 import {
-  CASH_GAMES, formatClock, formatHours, liveElapsed, localDay, localTime, sessionInstants, sessionGame,
+  CASH_GAMES, formatClock, formatHours, liveElapsed, localDay, localTime, sessionInstants, sessionGame, clockIn, deviceZone,
   parseTagInput, amountOrUndefined, roomSuggestions, slugForRoom, groupByMonth, monthTotals,
   sessionHourly, sessionDefaults, hoursBetweenTimes, endTimeAfter, instantsFromHours, parseHours, hoursInput,
   swingSeries, swingSummary, chartPath, isPaused,
@@ -65,7 +65,8 @@ const longDay = (day) => {
   const d = asDate(day);
   return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 };
-const clockTime = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+// On the session's own wall clock, with its zone's name when it is not this device's (utils/cash-sessions.js clockIn).
+const clockTime = (iso, tz) => clockIn(iso, tz);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function Btn({ kind = 'ghost', w = 8, h = 5, children, ...rest }) {
@@ -140,9 +141,11 @@ function Chart({ points, x = 't', className = '', label, empty, noSeries = false
 function SessionForm({ bk, rooms, sessions, session, onSave, onCancel, busy, token }) {
   const s = session || null;
   const d = useMemo(() => sessionDefaults(sessions), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The times are typed on the session's own wall clock: an edited one's zone, a new one's this device's.
+  const zone = (s && s.tz) || deviceZone();
   const [day, setDay] = useState(s ? s.session_date : localDay());
-  const [start, setStart] = useState(s ? localTime(s.started_at) : d.start);
-  const [end, setEnd] = useState(s && s.ended_at ? localTime(s.ended_at) : d.end);
+  const [start, setStart] = useState(s ? localTime(s.started_at, zone) : d.start);
+  const [end, setEnd] = useState(s && s.ended_at ? localTime(s.ended_at, zone) : d.end);
   const [hours, setHours] = useState(hoursInput(s && s.hours != null ? s.hours : hoursBetweenTimes(d.start, d.end)));
   const [room, setRoom] = useState(s ? s.room : d.room);
   const [game, setGame] = useState(s ? s.game : d.game);
@@ -165,14 +168,14 @@ function SessionForm({ bk, rooms, sessions, session, onSave, onCancel, busy, tok
   const onHours = (v) => { setHours(v); const e = endTimeAfter(start, parseHours(v)); if (e) setEnd(e); };
   const onStart = (v) => { setStart(v); const e = endTimeAfter(v, parseHours(hours)); if (e) setEnd(e); };
   const h = parseHours(hours);
-  const times = h ? instantsFromHours(day, start, h) : sessionInstants(day, start, end);
+  const times = h ? instantsFromHours(day, start, h, zone) : sessionInstants(day, start, end, zone);
   const ok = times && Number(buyIn) > 0 && cashOut !== '' && Number(cashOut) >= 0;
   const net = ok ? Number(cashOut) - Number(buyIn) - (Number(tips) || 0) - (Number(expenses) || 0) : null;
   const submit = () => onSave({
     ...times, date: day, room, venueSlug: slugForRoom(room, rooms) || (s && s.room === room ? s.venue_slug : (room === d.room ? d.venueSlug : null)),
     game, stakes, buyIn: Number(buyIn), rebuys: Number(rebuys) || 0, cashOut: Number(cashOut),
     tips: amountOrUndefined(tips) ?? 0, expenses: amountOrUndefined(expenses) ?? 0,
-    bankroll, currency: currency || bankrollCurrency, tags: parseTagInput(tags), notes, subtitle: subtitle.trim() || null,
+    bankroll, currency: currency || bankrollCurrency, tags: parseTagInput(tags), notes, subtitle: subtitle.trim() || null, tz: zone,
   });
   return (
     <section className="cs-form" aria-label={s ? 'Edit session' : 'Add a session'}>
@@ -227,7 +230,7 @@ function StartForm({ bk, rooms, sessions, onStart, onCancel, busy }) {
   const [buyIn, setBuyIn] = useState(d.buyIn);
   const [bankroll, setBankroll] = useState(defaultBankrollFor(bk.selected, bk.bankrolls));
   const submit = () => onStart({
-    room, venueSlug: slugForRoom(room, rooms) || (room === d.room ? d.venueSlug : null), game, stakes, buyIn: Number(buyIn), bankroll, date: localDay(),
+    room, venueSlug: slugForRoom(room, rooms) || (room === d.room ? d.venueSlug : null), game, stakes, buyIn: Number(buyIn), bankroll, date: localDay(), tz: deviceZone(),
   });
   return (
     <section className="cs-form" aria-label="Start a session">
@@ -270,7 +273,7 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
     <section className="cs-livescreen" aria-label="Session running">
       <p className="cs-t cs-live-what">{what || 'Cash game'}</p>
       <p className={'cs-t cs-live-clock' + (paused ? ' is-paused' : '')} role="timer">{formatClock(liveElapsed(session, Date.now(), skew))}</p>
-      <p className="cs-t cs-live-sub">{paused ? 'Paused · ' : ''}Started {clockTime(session.started_at)} · {session.rebuys ? plural(session.rebuys, 'rebuy') : 'no rebuys'}</p>
+      <p className="cs-t cs-live-sub">{paused ? 'Paused · ' : ''}Started {clockTime(session.started_at, session.tz)} · {session.rebuys ? plural(session.rebuys, 'rebuy') : 'no rebuys'}</p>
       <div className="cs-tiles">
         <div className="cs-tile"><span className="cs-t cs-tile-label">In play</span><span className="cs-t cs-tile-value">{money(session.buy_in, cur)}</span></div>
         <div className="cs-tile"><span className="cs-t cs-tile-label">Stack</span><span className="cs-t cs-tile-value">{sw.last ? money(sw.last.amount, cur) : '—'}</span></div>
@@ -333,7 +336,7 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
           <h3 className="cs-t cs-sec-title">Stack updates · {recent.length}{sw.high != null ? ` · high ${signed(sw.high, cur)}, low ${signed(sw.low, cur)}` : ''}</h3>
           {recent.slice(0, 12).map((u) => (
             <div key={u.id} className="cs-upd">
-              <span className="cs-t">{clockTime(u.at)}</span>
+              <span className="cs-t">{clockTime(u.at, session.tz)}</span>
               <span className="cs-t cs-upd-amt">{money(u.amount, cur)}</span>
               <span className={'cs-t cs-upd-amt' + tone(u.result)}>{signed(u.result, cur)}</span>
               {/* An update still waiting for signal (utils/write-queue.js) has no id on the server yet to remove by. */}
@@ -587,7 +590,7 @@ function SessionDetail({ s, stacks, bk, busy, confirm, onConfirm, onDelete, toke
         <span className={'cs-t cs-hero-rate cs-r' + tone(hourly || 0)}>{perHour(hourly, cur)}</span>
       </div>
       <p className="cs-t cs-detail-what">{[sessionGame(s) || 'Cash', s.room].filter(Boolean).join(' · ')}</p>
-      <p className="cs-t cs-detail-when">{longDay(s.session_date)} · {clockTime(s.started_at)} – {clockTime(s.ended_at)} · {formatHours(s.hours)}</p>
+      <p className="cs-t cs-detail-when">{longDay(s.session_date)} · {clockTime(s.started_at, s.tz)} – {clockTime(s.ended_at, s.tz)} · {formatHours(s.hours)}</p>
       {stacks.length > 0 && (
         <>
           <h3 className="cs-t cs-sec-title">Stack over the session · {plural(stacks.length, 'update')}</h3>

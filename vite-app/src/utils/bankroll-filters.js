@@ -91,10 +91,23 @@ function stakesOrder(s) {
  * `localHour(iso)` is injectable for tests; the default reads the Date in the page's zone.
  */
 export function prepareFacts(facts, { localHour } = {}) {
-  const lh = localHour || ((iso) => { const t = new Date(iso); return isNaN(t.getTime()) ? null : t.getHours(); });
+  // A session with its zone (2026-12-04, docs/catalogues/bankroll-standard 24) is read on that wall clock: a Las Vegas
+  // 7 PM start is a 7 PM start wherever the report is opened.
+  const inZone = (iso, tz) => {
+    try {
+      const h = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).find((x) => x.type === 'hour');
+      return h ? Number(h.value) % 24 : null;
+    } catch { return null; }
+  };
+  const lh = localHour || ((iso, tz) => {
+    const t = new Date(iso);
+    if (isNaN(t.getTime())) return null;
+    if (tz) { const h = inZone(iso, tz); if (h != null) return h; }
+    return t.getHours();
+  });
   return (facts || []).map((f) => {
     const kind = kindOf(f);
-    const hour = kind === 'cash' ? (f.started_at ? lh(f.started_at) : null) : kind === 'tournament' ? (f.hour == null ? null : Number(f.hour)) : null;
+    const hour = kind === 'cash' ? (f.started_at ? lh(f.started_at, f.tz) : null) : kind === 'tournament' ? (f.hour == null ? null : Number(f.hour)) : null;
     let stakesKey = null, stakesLabel = '', stakesOrd = 0;
     if (kind === 'cash' && f.stakes) { stakesKey = 'cs:' + f.stakes; stakesLabel = f.stakes; stakesOrd = stakesOrder(f.stakes); }
     if (kind === 'tournament') {

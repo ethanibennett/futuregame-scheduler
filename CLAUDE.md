@@ -586,7 +586,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   a cash session and an expense take `snapshot()` before their UPDATEs and `record()` after, which keeps only the
   changed fields (before and after) in `edit_history`; `GET /api/history/:kind/:id` (result | cash-session |
   transaction) reads them, and a result's open card and a session's page show "Edited N times". A new edit path for
-  these records should do the same. `npm run test:edit-history` (ports 5050-5059). The
+  these records should do the same. `npm run test:edit-history` (ports 5050-5059).
+  **Time zones** (same picks, 24): a cash session keeps the IANA zone it was played in (`cash_sessions.tz`, the
+  device's when it was logged, so a live one's is the table's), and its times are typed and drawn on that wall clock
+  (`clockIn`, `localTime(iso, tz)`, `sessionInstants(day, start, end, tz)` in utils/cash-sessions.js), with the
+  zone's short name when it is not the viewer's; Reports read a session's hour of day there. A session past midnight
+  was already on its starting day, and hours already came from real instants (clock changes). Note: fetch refuses
+  port 5060 (SIP), so no test range starts there. `npm run test:session-zone` (ports 5070-5079). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).
