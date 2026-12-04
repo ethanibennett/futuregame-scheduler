@@ -28,8 +28,20 @@ wsop-console side and verified against both live services.
   paragraph under "The whole Bankroll, every player's" and its own `npm run test:*`.
 - **Also fixed:** the bankroll ledger test's tournaments table lacked `currency` (8 failures since 11 Nov); the
   money-import tests' "nothing written on fetch" (failing before today: the file lagged the server's memory).
-- **Order for the rest:** 23-25 (robustness), then 10-18 (only-us), 27-37, 8 (staking for every player), 38-40.
-  31 and 32 are native (the Mac's build check compiles them); 38 needs the owner's Google Play account.
+- **Later the same day, 37 of 40 in all:** 14 (a series is one ledger), 15 (cash sessions that fill themselves),
+  16 (a session's hands), 17 (friends' sweat for cash), 28 (the calendar: Month and Year), 37 (the season card), 34
+  (the Monday review push), 30 (mental game notes), 29 (rakeback, comps, promos), 39 (logging free with no cap: the plan
+  matrix), 40 (switching: the empty list opens the importer), 27 (is my win rate real), 33 (ask your bankroll), 36
+  (bulk edit, in part: no in-place line edit), 35 (benchmarks), 18 (packages to groups), 8 (staking for every player,
+  in part: the standing roster stays the console owner's). Each has its CLAUDE.md paragraph and README line.
+- **Not done:** 31 (the Watch at the table) and 32 (widgets) are native: the server halves and the Swift, compiled by
+  the Mac's build check; 38 (Android) needs the owner's Google Play account.
+- **Untried live:** 33's model call (no Anthropic key on this box): the first question on futurega.me is its first real
+  run; the route refuses anything outside the player's own lists, so a bad answer can only be an unhelpful filter.
+- **Guard fixes found on the way:** the live cash bar's tappable line is the controls guard's text link
+  (`cs-bar-link`); the Expenses & Income title had lost its p's descender; the controls guard skips a control half
+  scrolled out of an inner scroll box (`scrolledPartly`); the clipping guard skips Backers for a non-admin; the package
+  card's Copy link is whole g.
 - **Traps:** `server.js` and `vite-app/src/styles.css` carry another session's uncommitted hunks (the event-name
   cleanup, `canonicalEventName`): stage server.js with a patch that drops those hunks, never `git add server.js`.
   Expense form styles live in styles.css, so a rule for it went inline. Anything landing before Fri 11 Dec is in the
