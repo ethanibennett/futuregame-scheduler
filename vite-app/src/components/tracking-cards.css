@@ -29,7 +29,15 @@
 .tr-month-break .date-break-label { font-size: var(--fs-xl); }
 .tr-month-break .date-break-day { font-size: var(--fs-xl); }
 .tr-month-break .date-break-mon { font-size: var(--fs-sm); }
-.tr-month-break .tr-month-end { width: auto; min-width: 0; margin-right: var(--gu); column-gap: var(--gu); }
+/* To date and the month's net as two right-aligned columns (owner, 2026-12-04: "to date should be a right aligned
+   column"): the net in the lines' 8g Net column (wider only for a figure that needs it), to date ending 1g before it,
+   so both figures line up month under month. */
+.tr-month-break .tr-month-end {
+  width: auto; min-width: 0; margin-right: var(--gu);
+  display: inline-grid; grid-template-columns: auto minmax(var(--col), auto); column-gap: var(--gu);
+  justify-items: end; align-items: end;
+}
+.tr-month-break .tr-month-end > .tr-month-net { grid-column: 2; }
 .tr-month-net { font-variant-numeric: var(--num-tabular); white-space: nowrap; }
 .tr-month-break .tr-month-net.is-pos { color: var(--pos, var(--ok)); }
 .tr-month-break .tr-month-net.is-neg { color: var(--neg, var(--danger)); }
@@ -331,6 +339,9 @@
 .an-cell.tr-line-amt.is-dnp { font-family: var(--font-condensed); font-weight: var(--fw-regular); --p: 0.6978; color: var(--text-muted); }
 .tr-lines-head { display: none; }
 .tr-lines .tr-month-break { margin-bottom: 0; }
+/* The month's net ends where each line's amount ends, on the column's right edge (owner, 2026-12-04: "Monthly totals
+   should be aligned to the daily p/l"); the 1g in from it is the cards' inset, which lines do not have. */
+.tr-lines .tr-month-break .tr-month-end { margin-right: 0; }
 /* Desktop (48): a table across the pane, Date 5g | Room 9g | Game | Played 6g | Net 8g, under a 3r header
    (caps over a --bw-1 --border-strong rule) that stays at the top of the pane, under the bankroll's band
    (--bk-band-h); the month breaks stick 3r under the header. */
@@ -507,6 +518,16 @@
 .tr-head-row .tr-log-btn, .tr-head-row .filter-chip-square { height: calc(var(--subrow) * 5); border-radius: var(--radius); }
 .tr-head-row .tr-log-label { font-size: var(--fs-sm); }
 .cs-view .cs-head.tr-head-row { height: calc(var(--subrow) * 5); }
+/* Cash's row (owner, 2026-12-04: "Two buttons on the left seem to do the same thing"): Start live session and Add
+   past session in words, 15g each, in the 26g + 1g + 4g that Start and the calendar square took; the export square
+   stays. Add past is the plain button beside the filled one. */
+.cs-head.tr-head-row .tr-log-btn.cs-start-btn { width: calc(var(--gu) * 15); }
+.cs-head.tr-head-row .cs-past-btn {
+  flex: 0 0 auto; width: calc(var(--gu) * 15); height: calc(var(--subrow) * 5); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; gap: var(--subrow);
+  padding: 0 var(--gu); border-radius: var(--radius); color: var(--text);
+}
+.cs-head.tr-head-row .cs-past-btn svg { width: calc(var(--subrow) * 2); height: calc(var(--subrow) * 2); flex: 0 0 auto; }
 .tx-sec .tx-head { height: calc(var(--subrow) * 4); }
 .tx-sec .tx-head .bk-head-btn, .tx-sec .bk-actions .bk-btn {
   height: calc(var(--subrow) * 4); border-radius: var(--radius);

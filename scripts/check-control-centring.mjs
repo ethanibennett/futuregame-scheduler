@@ -2151,7 +2151,7 @@ function finalize(c) {
   step('cash-sessions', () => cashHalf(csBack), 2);
   step('cash-sessions-stats', () => cashHalf(csBack, '.cs-stats-launch'), 1);
   step('cash-sessions-detail', () => cashHalf(csBack, '[data-cash-row]'), 2);
-  step('cash-sessions-forms', () => cashHalf(csBack, '.cs-head button[title="Add a past session"]', '.cs-form-foot button'), 3);
+  step('cash-sessions-forms', () => cashHalf(csBack, '.cs-head .cs-past-btn', '.cs-form-foot button'), 3);
   // The Backers block (components/BackerNotify.jsx, the Notify tap; the owner's, so CHECK_TOKEN must
   // be the owner's: CONSOLE_OWNER_USER_ID on a scratch server) under a tournament result's edit
   // form, on a cash session's page and on its edit screen: previewed (the server's own answer for
