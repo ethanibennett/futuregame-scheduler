@@ -718,13 +718,15 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   group and the phone's username menu for `bankrollOn`; StakingView's `standing` prop (admins) shows the Standing tab.
   `npm run test:staking-players` (ports 5200-5209: two players, neither sees or changes the other's); test:gates and the
   settlement suite hold the new gate.
-  **The Watch at the table, server half** (same picks, 31; `lib/watch.js`): any registered account can pair a Watch
-  (the hand routes keep quick add's admins, `handsAdmin`); `GET /api/watch/cash` and `POST /api/watch/cash/stack |
-  rebuy | pause | resume | end` run the player's live cash session through the app's own /api/cash-sessions routes with
-  a 2-minute token for that player (server.js passes `signToken` and `port`, as the MCP mount), so every check and side
-  effect applies; a rebuy with no amount is the first buy-in again. Settings › Apple Watch stays the admins' until the
-  Watch app's cash screen ships (a Watch that can only say hands would 403 for a player). `npm run test:watch-cash`
-  (ports 5210-5219). The
+  **The Watch at the table** (same picks, 31; `lib/watch.js`, `ios/App/FuturegameWatch/`): any registered account pairs
+  a Watch (Settings › Apple Watch, "Your Watch at the table"; the hand routes keep quick add's admins, `handsAdmin`, and
+  the Watch hides its hands where they 403). The Watch's list leads with Cash: the running session's clock (counting up,
+  standing still while paused), and its screen: what is in, the last stack, Stack and Cash out (an amount said or
+  written), Rebuy (the first buy-in again), Pause or Resume. `GET /api/watch/cash` and `POST /api/watch/cash/stack |
+  rebuy | pause | resume | end` go through the app's own /api/cash-sessions routes with a 2-minute token for that player
+  (server.js passes `signToken` and `port`, as the MCP mount), so every check and side effect applies. Built and
+  archived by the Mac's build check before master (run 47420266993). The complication is not built (it needs a watchOS
+  widget target). `npm run test:watch-cash` (ports 5210-5219). The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
