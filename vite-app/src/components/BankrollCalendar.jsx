@@ -1,18 +1,26 @@
 import React, { useMemo, useState } from 'react';
 import Icon from './Icon.jsx';
 import {
-  dayNets, monthGrid, monthSpan, openingMonth, shiftMonth, cellMoney, monthTitle, shortDay,
+  dayNets, monthGrid, monthSpan, openingMonth, shiftMonth, cellMoney, monthTitle, shortDay, yearGrid, monthShort,
 } from '../utils/bankroll-calendar.js';
+import { Segmented } from './BankrollOverview.jsx';
 import './bankroll-calendar.css';
 
 /**
- * The Overview's calendar (docs/catalogues/bankroll-standard 28): a month at a time, each played day
- * coloured by its result (green up, red down, stronger with the size of the day against the month's
- * biggest), its figure in the cell. ‹ and › walk the months from the first played to today; a played
- * day opens its results under the grid. Every figure is the ledger's display currency (amount_display),
+ * The Overview's calendar (docs/catalogues/bankroll-standard 28): Month, each played day coloured by its
+ * result (green up, red down, stronger with the size of the day against the month's biggest), its figure
+ * in the cell, ‹ and › walking the months from the first played to today, a played day opening its
+ * results under the grid; or Year, the twelve months as squares on the year's own scale, a month opening
+ * as Month. Every figure is the ledger's display currency (amount_display),
  * from the same rows as the graph and the tables, so a month's total is the By month table's games.
  * Arithmetic: utils/bankroll-calendar.js (tested).
  */
+const store = {
+  get(k, d, ok) { try { const v = localStorage.getItem(k); return ok(v) ? v : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const VIEWS = [['month', 'Month'], ['year', 'Year']];
+const toneOf = (c) => (!c.played ? '' : c.net > 0 ? ' is-up' : c.net < 0 ? ' is-down' : ' is-even') + (c.played ? ' is-l' + c.level : '');
 const WEEKDAYS = [['S', 'Sunday'], ['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['T', 'Thursday'], ['F', 'Friday'], ['S', 'Saturday']];
 
 export default function BankrollCalendar({ entries, today, cfg, signed, fmtDate, busy }) {
@@ -26,17 +34,80 @@ export default function BankrollCalendar({ entries, today, cfg, signed, fmtDate,
   const go = (delta) => { setMonth(shiftMonth(key, delta)); setPicked(null); };
   const sel = picked && picked.startsWith(key) ? days.get(picked) : null;
   const money = (v) => cellMoney(v, cfg);
+  const [view, setViewState] = useState(() => store.get('bankrollCalView', 'month', (v) => v === 'month' || v === 'year'));
+  const setView = (v) => { setViewState(v); store.set('bankrollCalView', v); };
+  const [yearPicked, setYear] = useState(null);
+  const yFirst = Number(span.first.slice(0, 4)), yLast = Number(span.last.slice(0, 4));
+  const year = Math.min(yLast, Math.max(yFirst, yearPicked == null ? Number(key.slice(0, 4)) : yearPicked));
+  const y = useMemo(() => (view === 'year' ? yearGrid(year, days) : null), [view, year, days]);
+  const tone = (v) => (v > 0 ? ' an-pos' : v < 0 ? ' an-neg' : '');
+
+  const head = (
+    <div className="bd-cal-head">
+      <h3 className="an-cell an-sec" id="bd-cal-h">Calendar</h3>
+      <Segmented className="bd-mode bd-cal-mode" label="Calendar" options={VIEWS} value={view}
+        onChange={(v) => { if (v === 'year') setYear(Number(key.slice(0, 4))); setView(v); }} />
+    </div>
+  );
+
+  if (view === 'year') {
+    const played = y.months.filter((m) => m.played);
+    const best = played.reduce((b, m) => (m.total > 0 && (!b || m.total > b.total) ? m : b), null);
+    const worst = played.reduce((b, m) => (m.total < 0 && (!b || m.total < b.total) ? m : b), null);
+    return (
+      <section className={'bd-section bd-cal' + (busy ? ' is-busy' : '')} aria-labelledby="bd-cal-h" aria-busy={busy ? 'true' : undefined}>
+        {head}
+        <div className="bd-cal-nav">
+          <button type="button" className="bk-btn ctl bd-cal-step" onClick={() => setYear(year - 1)} disabled={year <= yFirst} aria-label="Previous year">
+            <Icon.chevronLeft />
+          </button>
+          <div className="bd-cal-title">
+            <span className="an-cell an-td an-clip">{year}</span>
+            <span className={'an-cell an-note an-clip' + tone(y.total)}>
+              {y.played ? `${signed(y.total)} · ${y.played} ${y.played === 1 ? 'day' : 'days'}` : 'Nothing played'}
+            </span>
+          </div>
+          <button type="button" className="bk-btn ctl bd-cal-step" onClick={() => setYear(year + 1)} disabled={year >= yLast} aria-label="Next year">
+            <Icon.chevronRight />
+          </button>
+        </div>
+        <div className="bd-cal-year">
+          {y.months.map((m) => (
+            <div className="bd-cal-ym" key={m.key}>
+              <span className={'an-cell an-lbl an-lbl-2 an-clip' + (m.played ? '' : ' bd-cal-quiet')}>{monthShort(m.key)}</span>
+              <button type="button" className="bd-cal-mini"
+                aria-label={`${monthTitle(m.key)}: ${m.played ? `${signed(m.total)}, ${m.played} ${m.played === 1 ? 'day' : 'days'} played` : 'nothing played'}`}
+                onClick={() => { setMonth(m.key); setPicked(null); setView('month'); }}>
+                {m.weeks.map((w, wi) => (
+                  <span className="bd-cal-mrow" key={wi}>
+                    {w.map((c, i) => <span key={i} className={'bd-cal-sq' + (c.inMonth ? toneOf(c) : ' is-out') + (c.date === today ? ' is-today' : '')} />)}
+                  </span>
+                ))}
+              </button>
+            </div>
+          ))}
+        </div>
+        {y.played > 0 && (
+          <p className="an-cell an-note an-clip bd-cal-sum">
+            {[`${y.up} up`, `${y.down} down`, y.even ? `${y.even} even` : null,
+              best ? `best ${monthShort(best.key)} ${signed(best.total)}` : null,
+              worst ? `worst ${monthShort(worst.key)} ${signed(worst.total)}` : null].filter(Boolean).join(' · ')}
+          </p>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className={'bd-section bd-cal' + (busy ? ' is-busy' : '')} aria-labelledby="bd-cal-h" aria-busy={busy ? 'true' : undefined}>
-      <h3 className="an-cell an-sec" id="bd-cal-h">Calendar</h3>
+      {head}
       <div className="bd-cal-nav">
         <button type="button" className="bk-btn ctl bd-cal-step" onClick={() => go(-1)} disabled={key <= span.first} aria-label="Previous month">
           <Icon.chevronLeft />
         </button>
         <div className="bd-cal-title">
           <span className="an-cell an-td an-clip">{monthTitle(key)}</span>
-          <span className={'an-cell an-note an-clip' + (g.total > 0 ? ' an-pos' : g.total < 0 ? ' an-neg' : '')}>
+          <span className={'an-cell an-note an-clip' + tone(g.total)}>
             {g.played ? `${signed(g.total)} · ${g.played} ${g.played === 1 ? 'day' : 'days'}` : 'Nothing played'}
           </span>
         </div>
@@ -52,8 +123,7 @@ export default function BankrollCalendar({ entries, today, cfg, signed, fmtDate,
           <div className="bd-cal-row" role="row" key={wi}>
             {w.map((c, i) => {
               if (!c.inMonth) return <span key={i} role="gridcell" className="bd-cal-cell is-out" />;
-              const tone = !c.played ? '' : c.net > 0 ? ' is-up' : c.net < 0 ? ' is-down' : ' is-even';
-              const cls = 'bd-cal-cell' + tone + (c.played ? ' is-l' + c.level : '') + (c.date === today ? ' is-today' : '') + (picked === c.date ? ' is-picked' : '');
+              const cls = 'bd-cal-cell' + toneOf(c) + (c.date === today ? ' is-today' : '') + (picked === c.date ? ' is-picked' : '');
               const label = fmtDate(c.date) + (c.played ? `: ${signed(c.net)}, ${c.n} ${c.n === 1 ? 'result' : 'results'}` : ', nothing played');
               return c.played ? (
                 <button key={i} type="button" role="gridcell" className={cls + ' ctl'} aria-label={label} aria-pressed={picked === c.date}

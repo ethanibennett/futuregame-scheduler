@@ -688,6 +688,13 @@ function scan(rootSel) {
     // Every section closed: the headers carry their headline figures.
     await sections(false);
     await runSheet('bankroll dashboard overview (sections closed)');
+    // The calendar as Year (bankroll catalogue 28), then back to Month (the choice is kept per device).
+    if (await p.locator('.bd-inline .bd-cal-mode').count()) {
+      await p.locator('.bd-inline .bd-cal-mode button:has-text("Year")').click({ timeout: 4000 });
+      await p.waitForTimeout(400);
+      await runSheet('bankroll overview, the calendar by year');
+      await p.locator('.bd-inline .bd-cal-mode button:has-text("Month")').click({ timeout: 4000 });
+    }
     await p.locator('.bd-inline .bd-mode button:has-text("Profit")').click({ timeout: 4000 });
     await p.locator('.bd-inline .bd-range button:has-text("YTD")').click({ timeout: 4000 });
     // Reports: every report's table, scrolled through the sheet; then the filter sheet with a

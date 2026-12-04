@@ -7,7 +7,19 @@
    centred in it, the figure kept (unseen) on a day not played so the
    day numbers sit level across the row. The ground is inset g/8 by a
    clear border, so neighbouring days read apart.
+   The head is 4r: the heading 23g | Month and Year 12g (the graph's
+   Profit | Balance switch). The Year view is four months to a row,
+   each 7g of 1g x 1r squares, 2g apart (34g), its name 2r over its 6r
+   of weeks; a month is one button (its squares, no text: its name is
+   the heading above it) that opens it as Month.
    ================================================================== */
+
+.bd-cal-head {
+  display: grid;
+  grid-template-columns: calc(var(--gu) * 23) calc(var(--gu) * 12);
+  height: calc(var(--subrow) * 4);
+  margin-bottom: var(--subrow);
+}
 
 .bd-cal-nav {
   display: grid;
@@ -50,24 +62,56 @@ button.bd-cal-cell { cursor: pointer; }
 .bd-cal-fig { font-size: var(--fs-xs); font-weight: var(--fw-bold); white-space: nowrap; }
 .bd-cal-fig.is-none { visibility: hidden; }
 
-.bd-cal-cell.is-up.is-l1   { background-color: color-mix(in srgb, var(--pos) 16%, transparent); }
-.bd-cal-cell.is-up.is-l2   { background-color: color-mix(in srgb, var(--pos) 28%, transparent); }
-.bd-cal-cell.is-up.is-l3   { background-color: color-mix(in srgb, var(--pos) 42%, transparent); }
-.bd-cal-cell.is-up.is-l4   { background-color: color-mix(in srgb, var(--pos) 58%, transparent); }
-.bd-cal-cell.is-down.is-l1 { background-color: color-mix(in srgb, var(--neg) 16%, transparent); }
-.bd-cal-cell.is-down.is-l2 { background-color: color-mix(in srgb, var(--neg) 28%, transparent); }
-.bd-cal-cell.is-down.is-l3 { background-color: color-mix(in srgb, var(--neg) 42%, transparent); }
-.bd-cal-cell.is-down.is-l4 { background-color: color-mix(in srgb, var(--neg) 58%, transparent); }
-.bd-cal-cell.is-even       { background-color: color-mix(in srgb, var(--text-muted) 16%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-up.is-l1   { background-color: color-mix(in srgb, var(--pos) 16%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-up.is-l2   { background-color: color-mix(in srgb, var(--pos) 28%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-up.is-l3   { background-color: color-mix(in srgb, var(--pos) 42%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-up.is-l4   { background-color: color-mix(in srgb, var(--pos) 58%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-down.is-l1 { background-color: color-mix(in srgb, var(--neg) 16%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-down.is-l2 { background-color: color-mix(in srgb, var(--neg) 28%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-down.is-l3 { background-color: color-mix(in srgb, var(--neg) 42%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-down.is-l4 { background-color: color-mix(in srgb, var(--neg) 58%, transparent); }
+:is(.bd-cal-cell, .bd-cal-sq).is-even       { background-color: color-mix(in srgb, var(--text-muted) 16%, transparent); }
 .bd-cal-cell.is-l3 .bd-cal-day, .bd-cal-cell.is-l4 .bd-cal-day { color: var(--text); }
 
 .bd-cal-cell.is-today { box-shadow: inset 0 0 0 var(--bw-hair) var(--text-muted); }
 .bd-cal-cell.is-picked { box-shadow: var(--focus-ring-inset); }
 
+.bd-cal-year {
+  display: grid;
+  grid-template-columns: repeat(4, calc(var(--gu) * 7));
+  column-gap: calc(var(--gu) * 2);
+  row-gap: var(--subrow);
+  margin-top: var(--subrow);
+}
+.bd-cal-quiet { opacity: var(--state-past); }
+.bd-cal-mini {
+  display: block;
+  box-sizing: border-box;
+  width: calc(var(--gu) * 7);
+  height: calc(var(--subrow) * 6);
+  margin: 0; padding: 0; border: 0;
+  background: none;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+.bd-cal-mini:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.bd-cal-mrow { display: flex; height: var(--subrow); }
+.bd-cal-sq {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: var(--gu);
+  height: var(--subrow);
+  border: calc(var(--gu) * 0.1) solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.bd-cal-sq.is-out { background: none; }
+.bd-cal-sq.is-today { box-shadow: inset 0 0 0 var(--bw-hair) var(--text-muted); }
+
 .bd-cal-sum { margin-top: var(--subrow); }
 .bd-cal-list { margin-top: var(--subrow); }
 
-.bd-cal.is-busy .bd-cal-grid, .bd-cal.is-busy .bd-cal-title, .bd-cal.is-busy .bd-cal-sum {
+.bd-cal.is-busy .bd-cal-grid, .bd-cal.is-busy .bd-cal-year, .bd-cal.is-busy .bd-cal-title, .bd-cal.is-busy .bd-cal-sum {
   opacity: var(--state-past);
   transition-delay: var(--dur-fast);
 }

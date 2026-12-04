@@ -1931,6 +1931,8 @@ function finalize(c) {
   };
   step('bankroll-dashboard', async () => { await dash(null); await sections(true); }, 12);
   step('bankroll-dashboard-closed', async () => { await dash(null); await sections(false); }, 3);
+  // The Overview's calendar as Year (bankroll catalogue 28): twelve months of squares, each month a button.
+  step('bankroll-calendar-year', async () => { await dash(null); await click('.bd-cal-mode button:has-text("Year")', 600); }, 12);
   step('bankroll-rules', () => dash('Rules'), 2);
   step('bankroll-goals', () => dash('Goals'), 1);
   // Locations: the range and sort strips and the cards; a card open on its results (the first room

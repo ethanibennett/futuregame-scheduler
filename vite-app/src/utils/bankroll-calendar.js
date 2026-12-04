@@ -59,7 +59,7 @@ export function openingMonth(days, today) {
  * month's largest swing, either way, so the colour reads within the month: a day at a quarter of the
  * biggest or less is 1, at the biggest 4. A break-even day is played with level 0.
  */
-export function monthGrid(key, days) {
+export function monthGrid(key, days, { max: scale = null } = {}) {
   const [y, m] = key.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -69,6 +69,7 @@ export function monthGrid(key, days) {
     const v = days.get(`${key}-${pad(d)}`);
     if (v) max = Math.max(max, Math.abs(v.net));
   }
+  if (scale != null) max = scale; // the year view: every month on the year's own scale
   const sum = { total: 0, played: 0, up: 0, down: 0, even: 0, best: null, worst: null };
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push({ inMonth: false });
@@ -108,10 +109,36 @@ export function cellMoney(v, { symbol = '$', pos = 'pre' } = {}) {
   return pos === 'suf' ? `${sign}${num} ${symbol}` : `${sign}${symbol}${num}`;
 }
 
+/**
+ * A year at a glance: its twelve months laid out as monthGrid lays one, every day's level on the YEAR's
+ * biggest swing (so a strong day in a quiet month is not as dark as the year's best), with the year's
+ * sums. `years` is the span the year view walks: the first played year to today's (or the last played).
+ */
+export function yearGrid(year, days) {
+  const y = String(year);
+  let max = 0;
+  for (const [d, v] of days) if (d.startsWith(y + '-')) max = Math.max(max, Math.abs(v.net));
+  const months = [];
+  const sum = { total: 0, played: 0, up: 0, down: 0, even: 0 };
+  for (let m = 1; m <= 12; m++) {
+    const g = monthGrid(`${y}-${pad(m)}`, days, { max });
+    months.push(g);
+    sum.total += g.total; sum.played += g.played; sum.up += g.up; sum.down += g.down; sum.even += g.even;
+  }
+  sum.total = Math.round(sum.total * 100) / 100;
+  return { year: Number(y), months, ...sum };
+}
+
 /** "Nov 27" (the month's summary line, where the year is the calendar's). */
 export function shortDay(day) {
   const [y, m, d] = String(day).split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+/** "Dec" (a month of the year view). */
+export function monthShort(key) {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
 }
 
 /** "December 2026". */

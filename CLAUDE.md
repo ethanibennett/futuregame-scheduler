@@ -642,7 +642,10 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   5g, weeks of 5r), each day's tournaments and cash sessions summed from the ledger (`amount_display`, every range, not
   the range picker's), green or red at four strengths by the day's share of the month's biggest swing, its figure in
   three figures at most (`cellMoney`). ‹ › walk from the first played month to today's; it opens on the latest played;
-  a played day is a button that lists its results under the grid. `bankroll-calendar.test.mjs` in `npm test`. The
+  a played day is a button that lists its results under the grid. **Year** (the head's Month | Year, kept as
+  `localStorage.bankrollCalView`): twelve months of 1g x 1r squares, four to a row, every day on the YEAR's biggest swing
+  (`yearGrid`); a month is one button with no text (its name is the heading over it), which opens it as Month. Guards:
+  controls `bankroll-calendar-year`, clipping's Overview pass. `bankroll-calendar.test.mjs` in `npm test`. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

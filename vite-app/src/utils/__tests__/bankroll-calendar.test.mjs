@@ -1,7 +1,7 @@
 // The Overview's calendar (utils/bankroll-calendar.js; docs/catalogues/bankroll-standard 28).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayNets, monthGrid, monthSpan, openingMonth, shiftMonth, cellMoney, monthTitle, shortDay } from '../bankroll-calendar.js';
+import { dayNets, monthGrid, monthSpan, openingMonth, shiftMonth, cellMoney, monthTitle, shortDay, yearGrid, monthShort } from '../bankroll-calendar.js';
 
 const E = (date, amount, source = 'tournaments', kind) => ({ date, amount_display: amount, source, kind });
 const entries = [
@@ -73,4 +73,16 @@ test("a day's figure fits its cell", () => {
   assert.equal(cellMoney(250, { symbol: '€', pos: 'suf' }), '+250 €');
   assert.equal(monthTitle('2026-12'), 'December 2026');
   assert.equal(shortDay('2026-11-27'), 'Nov 27');
+});
+
+test("the year: twelve months on the year's scale, and its sums", () => {
+  const days = dayNets(entries);
+  const y = yearGrid(2026, days);
+  assert.equal(y.months.length, 12);
+  assert.deepEqual([y.total, y.played, y.up, y.down, y.even], [3250, 5, 3, 1, 1]);
+  const cell = (k, d) => y.months[k].weeks.flat().find((c) => c.date === d);
+  assert.equal(cell(10, '2026-11-20').level, 4);
+  assert.equal(cell(11, '2026-12-02').level, 1); // 150 of the year's 4,000, though December's biggest
+  assert.equal(monthGrid('2026-12', days).weeks.flat().find((c) => c.date === '2026-12-02').level, 4);
+  assert.equal(monthShort('2026-12'), 'Dec');
 });
