@@ -85,6 +85,7 @@
     "test:result-prompts": "node test/result-prompts.test.js",
     "test:run-facts": "node test/run-facts.test.js",
     "test:linked-hands": "node test/linked-hands.test.js",
+    "test:mental-notes": "node test/mental-notes.test.js",
     "test:weekly-review": "node test/weekly-review.test.js",
     "test:cash-share": "node test/cash-share.test.js",
     "test:onboarding": "node test/onboarding.test.js && cd vite-app && node --test src/utils/__tests__/onboarding.test.mjs src/utils/__tests__/live-only-defaults.test.mjs",

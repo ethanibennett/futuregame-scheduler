@@ -39,6 +39,17 @@ const CATEGORY_LABELS = {
 };
 const catLabel = (c) => CATEGORY_LABELS[c] || (c ? c[0].toUpperCase() + c.slice(1).replace(/_/g, ' ') : 'Other');
 
+// Mental game notes (lib/mental-notes.js; bankroll catalogue 30): each scale's three levels, the good end first.
+export const MIND_SCALES = [
+  { key: 'focus', label: 'Focus', levels: ['Sharp', 'OK', 'Off'] },
+  { key: 'tilt', label: 'Tilt', levels: ['Calm', 'Some', 'Tilted'] },
+  { key: 'sleep', label: 'Sleep', levels: ['Rested', 'OK', 'Tired'] },
+];
+const mindGroup = (scale) => (f) => {
+  const v = Number(f[scale.key]);
+  return v >= 1 && v <= 3 ? { key: String(v), label: scale.levels[v - 1], order: v } : null;
+};
+
 /**
  * The reports, in picker order. kinds: which facts a report reads. group(f) → { key, label, order }
  * or null (the fact has no value: counted as `missing`). ordered: rows keep `order`; otherwise
@@ -61,6 +72,8 @@ export const REPORTS = [
   { key: 'month', label: 'Month', kinds: [...PLAYED, 'expenses'], ordered: true,
     group: (f) => f.month && { key: f.month, label: monthLabel(f.month), order: -Number(f.month.replace('-', '')) } },
   { key: 'category', label: 'Expenses', kinds: ['expenses'], group: (f) => ({ key: f.category || 'other', label: catLabel(f.category) }) },
+  // How the player felt (the session's page and the result's card): only what they noted; the rest is `missing`.
+  ...MIND_SCALES.map((sc) => ({ key: sc.key, label: sc.label, kinds: PLAYED, ordered: true, group: mindGroup(sc) })),
 ];
 const REPORT = new Map(REPORTS.map((r) => [r.key, r]));
 export { DAYPARTS, BUYIN_BANDS };

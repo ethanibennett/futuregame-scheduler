@@ -655,7 +655,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   Settings > Notifications; ref `week:<monday>`): "Last week: +$1,100", then events, cash sessions and hours, the best
   and the worst, and up to two of their all-bankroll goals to the end of the week ("December profit goal: $1,100 of
   $2,000."), every figure the ledger's in the Main bankroll's currency. A tap opens the Overview (`/?view=bankroll`).
-  Nobody who played nothing hears anything. `npm run test:weekly-review` (ports 5140-5149). The
+  Nobody who played nothing hears anything. `npm run test:weekly-review` (ports 5140-5149).
+  **Mental game notes** (same picks, 30; `lib/mental-notes.js`, `components/MentalNotes.jsx`): "How you played" on a cash
+  session's page and a result's open card, three rows of three taps (Focus: Sharp, OK, Off; Tilt: Calm, Some, Tilted;
+  Sleep: Rested, OK, Tired; 1 the good end), each saved at once, the level on tapped again to clear it (`mental_notes`,
+  keyed `cs:<id>` / `te:<id>`, the player's own; it outlives a delete so Put back finds it). Reports' facts carry
+  `focus`, `tilt`, `sleep`, and Focus, Tilt and Sleep are reports (`MIND_SCALES` in utils/bankroll-reports.js), so the
+  hourly when tired is the Sleep report's Tired row. Custom scales are not built. `npm run test:mental-notes` (ports
+  5150-5159). The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

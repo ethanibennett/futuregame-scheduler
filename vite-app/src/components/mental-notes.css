@@ -1,0 +1,16 @@
+/* Mental game notes (MentalNotes.jsx; bankroll catalogue 30): a 3r label, then a 4r row a scale: its name 7g | three
+   joined 6g buttons (the dashboard's segmented strip, 18g), 1r apart. 25g in all, so it fits the session page and a
+   result's open card alike. */
+.mn { margin-top: calc(var(--subrow) * 2); }
+.mn-row {
+  display: grid;
+  grid-template-columns: calc(var(--gu) * 7) calc(var(--gu) * 18);
+  height: calc(var(--subrow) * 4);
+  margin-top: var(--subrow);
+}
+.mn-label { min-width: 0; }
+.bd-seg.mn-seg[data-n="3"] {
+  width: calc(var(--gu) * 18);
+  height: calc(var(--subrow) * 4);
+  grid-template-columns: repeat(3, calc(var(--gu) * 6));
+}

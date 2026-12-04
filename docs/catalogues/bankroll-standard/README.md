@@ -39,7 +39,7 @@ App Store review build.
 | 27 | Is my win rate real? | To do |
 | 28 | A calendar heat map | Shipped 2026-12-04 (the Overview: Month, a played day listing its results, or Year, the twelve months as squares) |
 | 29 | Rakeback, comps and promos | To do |
-| 30 | Mental game notes | To do |
+| 30 | Mental game notes | Shipped 2026-12-04 (focus, tilt and sleep on a session's page and a result's card; Reports by each. Custom scales not built) |
 | 31 | The Apple Watch at the table | To do (Mac build) |
 | 32 | Home-screen widgets | To do (Mac build) |
 | 33 | Ask your bankroll | To do |

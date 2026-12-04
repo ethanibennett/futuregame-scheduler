@@ -197,7 +197,7 @@ test('empty input and availability', () => {
   const cashOnly = F.filter((f) => f.kind === 'cash');
   const a = reportAvailability(cashOnly);
   assert.deepEqual([a.room, a.stakes, a.buyin, a.length, a.category], [true, true, false, true, false]);
-  assert.equal(REPORTS.length, 9);
+  assert.equal(REPORTS.length, 12);
   assert.throws(() => buildReport(F, 'nope'));
 });
 
@@ -280,4 +280,20 @@ test('summaryStats: cash bb/hr over the filtered facts; null without cash', () =
 test('reports: the old shape (no native_profit) simply has no bb/hr', () => {
   const facts = prepareFacts([C(1, '2026-10-01', { game: 'NLH', stakes: '2/5', hours: 4, profit: 500 })], { localHour });
   assert.deepEqual(buildReport(facts, 'room').rows[0].bbhr, { bb: null, BB: null });
+});
+
+test('mental game notes: hourly by sleep, only what was noted, the rest missing', () => {
+  const facts = prepareFacts([
+    C(11, '2026-11-02', { profit: 600, hours: 4, sleep: 1, focus: 1 }),
+    C(12, '2026-11-03', { profit: 200, hours: 4, sleep: 1 }),
+    C(13, '2026-11-04', { profit: -900, hours: 6, sleep: 3, tilt: 3 }),
+    C(14, '2026-11-05', { profit: 100, hours: 2 }),
+  ], { localHour });
+  const r = buildReport(facts, 'sleep');
+  assert.equal(r.rateKind, 'hourly');
+  assert.deepEqual(r.rows.map((x) => [x.label, x.count, x.profit]), [['Rested', 2, 800], ['Tired', 1, -900]]);
+  assert.deepEqual(r.rows.map((x) => x.rate), [100, -150]);
+  assert.equal(r.missing, 1);
+  assert.deepEqual(buildReport(facts, 'tilt').rows.map((x) => x.label), ['Tilted']);
+  assert.equal(reportAvailability(F).focus, false);
 });
