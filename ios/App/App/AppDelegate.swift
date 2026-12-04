@@ -11,6 +11,10 @@ import ActivityKit
 import AppIntents
 import Security
 #endif
+#if canImport(WidgetKit) && !targetEnvironment(macCatalyst)
+import WidgetKit
+import Security
+#endif
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -1034,6 +1038,81 @@ public class AttributionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// ── Home-screen widgets (bankroll catalogue 32, 2026-12-04) ──────────────────
+// The widget (FuturegameWidgets/BankrollWidget.swift) asks futurega.me itself for this month's games, the roll and
+// the running cash session (GET /api/widget), as the account. The app hands it what it needs in ONE Keychain item
+// both targets can read (the access group both list in keychain-access-groups, named by Info.plist's
+// FGWidgetKeychainGroup): the token, the API, Hide money (the device's own setting) and the theme's colours, then
+// has every widget read again (utils/widget-sync.js calls this at sign-in, on a theme change and as the app goes to
+// the background). Sign-out clears it. Not on the Mac: no widget is embedded there.
+#if canImport(WidgetKit) && !targetEnvironment(macCatalyst)
+enum WidgetShare {
+    static let service = "me.futurega.widget"
+    static let account = "settings"
+
+    /// "<team prefix>app.futurega.me.beta.shared", from Info.plist; nil where the build named none.
+    static var group: String? {
+        guard let g = Bundle.main.object(forInfoDictionaryKey: "FGWidgetKeychainGroup") as? String,
+              g.contains("."), !g.hasPrefix(".") else { return nil }
+        return g
+    }
+
+    private static func base() -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account]
+        if let g = group { q[kSecAttrAccessGroup as String] = g }
+        return q
+    }
+
+    static func save(_ obj: [String: Any]) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: obj) else { return false }
+        clear()
+        var q = base()
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func clear() { SecItemDelete(base() as CFDictionary) }
+}
+#endif
+
+@objc(WidgetsPlugin)
+public class WidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "WidgetsPlugin"
+    public let jsName = "Widgets"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise)
+    ]
+
+    /// { token, api, hideMoney, palette }: kept for the widget, then every widget reads again. -> { saved }.
+    @objc func sync(_ call: CAPPluginCall) {
+        #if canImport(WidgetKit) && !targetEnvironment(macCatalyst)
+        guard let token = call.getString("token"), !token.isEmpty,
+              let api = call.getString("api"), api.hasPrefix("https://") else {
+            call.reject("token and api are required")
+            return
+        }
+        var obj: [String: Any] = ["token": token, "api": api, "hideMoney": call.getBool("hideMoney") ?? false]
+        if let p = call.getObject("palette") { obj["palette"] = p.compactMapValues { $0 as? String } }
+        let ok = WidgetShare.save(obj)
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve(["saved": ok])
+        #else
+        call.resolve(["saved": false])
+        #endif
+    }
+
+    @objc func clear(_ call: CAPPluginCall) {
+        #if canImport(WidgetKit) && !targetEnvironment(macCatalyst)
+        WidgetShare.clear()
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        call.resolve()
+    }
+}
+
 // ── Root view controller: registers the app-local plugin ─────────────────────
 // Capacitor only auto-registers its built-ins and the PACKAGE plugins listed in
 // capacitor.config.json's packageClassList (registerPlugins() reads that file; it
@@ -1053,6 +1132,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LiveActivityPlugin())
         bridge?.registerPluginInstance(InAppReviewPlugin())
         bridge?.registerPluginInstance(AttributionPlugin())
+        bridge?.registerPluginInstance(WidgetsPlugin())
         bridge?.registerPluginInstance(safeArea)
     }
 

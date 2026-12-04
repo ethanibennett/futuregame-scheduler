@@ -3,6 +3,7 @@ import useBackToClose from './hooks/useBackToClose.js';
 import { tabHash, viewFromHash } from './utils/tab-address.js';
 import { applyStoredCardBack, CARD_BACKS_UNLOCKED_KEY } from './utils/card-back.js';
 import { clearLiveActivityAuth } from './utils/live-activity.js';
+import { syncWidgets, installWidgetSync } from './utils/widget-sync.js';
 import AppLockVeil from './components/AppLockVeil.jsx';
 import { applyMoneyMask, installRevealOnHold } from './utils/hide-money.js';
 import './components/features.css';
@@ -2065,9 +2066,10 @@ function App() {
       try {
         const url = new URL(u);
         /* The Live Activity's own links (futurega.me://dashboard; 2026-11-29): Home, and with act=stack the stack entry
-           of the session (s=) or run (t=) it shows, since a number cannot be typed on the lock screen. */
+           of the session (s=) or run (t=) it shows, since a number cannot be typed on the lock screen. The Bankroll
+           widget's (2026-12-04): futurega.me://bankroll, or Home's cash card while a session runs. */
         if (url.protocol === 'futurega.me:') {
-          setCurrentView('dashboard');
+          setCurrentView(url.hostname === 'bankroll' ? 'bankroll' : 'dashboard');
           if (url.searchParams.get('act') === 'stack') {
             const t = Number(url.searchParams.get('t'));
             setTimeout(() => window.dispatchEvent(t
@@ -2214,6 +2216,15 @@ function App() {
   // player is told once.
   const tokenRef = useRef(token);
   tokenRef.current = token;
+  // The Bankroll widget (utils/widget-sync.js): the account, Hide money and the theme's colours, at sign-in, on a theme
+  // change (after it is painted, so the colours read are the new theme's) and as the app goes to the background.
+  const isGuestRef = useRef(isGuest);
+  isGuestRef.current = isGuest;
+  useEffect(() => {
+    const id = requestAnimationFrame(() => syncWidgets(token, { guest: isGuest }));
+    return () => cancelAnimationFrame(id);
+  }, [token, isGuest, theme]);
+  useEffect(() => installWidgetSync(() => ({ token: tokenRef.current, guest: isGuestRef.current })), []);
   const waitingWrites = useWaitingWrites();
   useEffect(() => { startWriteQueue(() => tokenRef.current); }, []);
   // A saved hand opened from a session's page or a result's card: Hands, on the replayer, with that hand.
