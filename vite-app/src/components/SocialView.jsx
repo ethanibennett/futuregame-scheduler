@@ -7,7 +7,7 @@ import Icon from './Icon.jsx';
 import { API_URL } from '../utils/api.js';
 import { tokenClaims } from '../utils/session-claims.js';
 import { withoutDnpMarkers } from '../utils/didnt-play.js';
-import { getVenueInfo, getVenueBrandColor, normaliseDate, getToday, formatBuyin, formatLiveUpdate, parseTournamentTime } from '../utils/utils.js';
+import { getVenueInfo, getVenueBrandColor, normaliseDate, getToday, formatBuyin, formatLiveUpdate, parseTournamentTime, formatCurrencyAmount, MINUS } from '../utils/utils.js';
 import MessageSheet from './MessageSheet.jsx';
 import { plansInCommon } from '../utils/plans-in-common.js';
 import { useFriendsBreaks, BreaksTimeline } from './FriendsBreaks.jsx';
@@ -600,9 +600,37 @@ function GroupDetailView({
 }
 
 
+// ── Friends at the cash tables (docs/catalogues/bankroll-standard 17, 2026-12-04) ──
+// The connections who share their running cash session (CashSessions' "Friends can follow" switch): where, what, since
+// when, and the last stack they posted against what they have in. Nothing when nobody shares one.
+function FriendsCash({ buddies, cash, displayName, section, count }) {
+  const rows = (buddies || []).filter((b) => cash && cash[b.id]).map((b) => ({ b, c: cash[b.id] }));
+  if (!rows.length) return null;
+  const since = (c) => { const d = new Date(c.startedAt); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(c.tz ? { timeZone: c.tz } : {}) }); };
+  return (
+    <>
+      {section('At the cash tables', count(rows.length), 'social-section-gap')}
+      {rows.map(({ b, c }) => {
+        const swing = c.stack != null ? c.stack - c.buyIn : null;
+        return (
+          <div key={b.id} className="social-cash-row">
+            <span className="social-cash-name">{displayName(b)}</span>
+            <span className="social-cash-what">{[c.room, [c.game, c.stakes].filter(Boolean).join(' '), since(c) ? `since ${since(c)}` : '', c.paused ? 'on a break' : '', c.rebuys ? `${c.rebuys} rebuy${c.rebuys === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span>
+            {c.stack != null && (
+              <span className={'social-cash-stack' + (swing > 0 ? ' is-pos' : swing < 0 ? ' is-neg' : '')}>
+                {formatCurrencyAmount(c.stack, c.currency)}{swing ? ` (${swing > 0 ? '+' : MINUS}${formatCurrencyAmount(Math.abs(swing), c.currency)})` : ''}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 // ── Social View (main export) ───────────────────────────────
 export default function SocialView({
-  shareBuddies, buddyLiveUpdates, displayName, myGroups, activeGroupId, setActiveGroupId,
+  shareBuddies, buddyLiveUpdates, buddyCash = {}, displayName, myGroups, activeGroupId, setActiveGroupId,
   groupFeed, groupSchedule, fetchGroupFeed, fetchGroupSchedule, fetchMyGroups,
   token, onRemoveBuddy, fetchShareBuddies,
   // Requests waiting for an answer, and the answers (UX pick 42).
@@ -1243,6 +1271,8 @@ export default function SocialView({
           {playing.map(friendCard)}
         </>
       )}
+      {/* Friends at the cash tables who share their sessions (bankroll catalogue 17). */}
+      <FriendsCash buddies={shareBuddies} cash={buddyCash} displayName={displayName} section={section} count={count} />
 
       {section(playing.length ? 'Friends' : 'Connections',
         hasBuddies && others.length ? count(others.length) : null, 'social-section-gap')}

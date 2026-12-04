@@ -525,6 +525,8 @@ function App() {
   // Live Updates
   const [myActiveUpdates, setMyActiveUpdates] = useState([]);
   const [buddyLiveUpdates, setBuddyLiveUpdates] = useState({});
+  // Friends' running cash sessions, for those who share them (bankroll catalogue 17).
+  const [buddyCash, setBuddyCash] = useState({});
 
   // Groups
   const [myGroups, setMyGroups] = useState([]);
@@ -1127,6 +1129,7 @@ function App() {
       }
       setBuddyEvents(events);
       setBuddyLiveUpdates(data.buddyLiveUpdates || {});
+      setBuddyCash(data.buddyCash || {});
     } catch {}
   };
 
@@ -2896,6 +2899,7 @@ function App() {
                 onRejectRequest={handleRejectRequest}
                 shareBuddies={shareBuddies}
                 buddyLiveUpdates={buddyLiveUpdates}
+                buddyCash={buddyCash}
                 tournaments={tournaments}
                 myActiveUpdates={myActiveUpdates}
                 displayName={displayName}

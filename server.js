@@ -5821,7 +5821,9 @@ app.get('/api/share-buddies', authenticateToken, (req, res) => {
       luStmt.free();
     }
 
-    res.json({ buddies, pendingIncoming, pendingOutgoing, lastSeenShares, buddyEvents, buddyLiveUpdates });
+    // Friends' sweat for cash games (bankroll catalogue 17): the running cash session of each connection who shares it.
+    const buddyCash = cashSessions.friendsCash(db, buddies.map((b) => b.id));
+    res.json({ buddies, pendingIncoming, pendingOutgoing, lastSeenShares, buddyEvents, buddyLiveUpdates, buddyCash });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Something went wrong. Please try again.' });

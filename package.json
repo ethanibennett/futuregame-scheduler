@@ -85,6 +85,7 @@
     "test:result-prompts": "node test/result-prompts.test.js",
     "test:run-facts": "node test/run-facts.test.js",
     "test:linked-hands": "node test/linked-hands.test.js",
+    "test:cash-share": "node test/cash-share.test.js",
     "test:onboarding": "node test/onboarding.test.js && cd vite-app && node --test src/utils/__tests__/onboarding.test.mjs src/utils/__tests__/live-only-defaults.test.mjs",
     "test:backer-page": "node test/backer-page.test.js && node test/backer-notes.test.js && cd vite-app && node --test src/utils/__tests__/backer-page.test.mjs src/utils/__tests__/theme.test.mjs src/utils/__tests__/bb-hr.test.mjs",
     "test:standing": "node --test test/standing.test.js test/classify.test.js",

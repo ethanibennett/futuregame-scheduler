@@ -631,7 +631,12 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   /api/hands/linked?session=` lists the hands a player saved during a cash session (to an hour after its end, or now
   while it runs), `?tournament=` the hands tagged with that event (`hand_data.event.tournamentId`); a session's page and
   a result's open card list them, and a tap fires `fg:open-hand`, which App turns into Hands on the replayer with that
-  hand (`openHandId` on HandReplayerView). `npm run test:linked-hands` (ports 5120-5129). The
+  hand (`openHandId` on HandReplayerView). `npm run test:linked-hands` (ports 5120-5129).
+  **Friends' sweat for cash games** (same picks, 17): a player who turns on Share (the live screen; `cash_share`, `GET/PUT
+  /api/cash-sessions/share`, off by default) lets their connections follow their running cash session: `GET
+  /api/share-buddies` adds `buddyCash` (`friendsCash` in lib/cash-sessions.js: room, game, stakes, since, rebuys, the
+  last stack, the zone), and Social lists them under "At the cash tables" (`FriendsCash`). `npm run test:cash-share`
+  (ports 5130-5139). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

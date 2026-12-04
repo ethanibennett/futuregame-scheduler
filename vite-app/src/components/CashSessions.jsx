@@ -269,7 +269,7 @@ function StartForm({ bk, rooms, sessions, onStart, onCancel, busy, suggestion = 
 }
 
 // ── The running session, focused ────────────────────────────────────────────
-function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, onEnd, onPause, endAt = null }) {
+function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, onEnd, onPause, endAt = null, share = null, onShare = null }) {
   useTick(true);
   const [panel, setPanel] = useState(endAt ? 'end' : null); // null | 'rebuy' | 'end'
   // The home's Cash out (its cash card) opens this screen with the cash-out panel open.
@@ -350,6 +350,14 @@ function LiveScreen({ session, stacks, skew, busy, onStack, onUnstack, onRebuy, 
         )}
       </div>
 
+      {/* Friends' sweat (bankroll catalogue 17): whether connections can follow this session in Social. One switch for
+          every session, off until turned on. */}
+      {share != null && onShare && (
+        <div className="cs-share">
+          <Btn w={8} aria-pressed={share} kind={share ? 'brand' : undefined} onClick={() => onShare(!share)}>{share ? 'Shared' : 'Share'}</Btn>
+          <p className="cs-t cs-note cs-share-note">{share ? 'Your friends can follow this session in Social: where, the stakes and your last stack.' : 'Let your friends follow this session in Social.'}</p>
+        </div>
+      )}
       {recent.length > 0 && (
         <div className="cs-upds">
           <h3 className="cs-t cs-sec-title">Stack updates · {recent.length}{sw.high != null ? ` · high ${signed(sw.high, cur)}, low ${signed(sw.low, cur)}` : ''}</h3>
@@ -674,6 +682,21 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   const side = useBankrollSide(true);
   const [selId, setSelId] = useState(null);
   const [twin, setTwin] = useState(null);   // { body, dup }: the session the server says is logged already
+  // Friends' sweat (bankroll catalogue 17): the player's one switch, read once.
+  const [share, setShare] = useState(null);
+  useEffect(() => {
+    let on = true;
+    fetch(`${API_URL}/cash-sessions/share`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (on && j) setShare(!!j.on); }).catch(() => {});
+    return () => { on = false; };
+  }, [token]);
+  const setShareOn = async (next) => {
+    setShare(next);
+    try {
+      const r = await fetch(`${API_URL}/cash-sessions/share`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: next }) });
+      if (!r.ok) throw new Error();
+    } catch { setShare(!next); toast.error('That did not save. Try again.'); }
+  };
 
   const call = useCallback(async (method, path, body) => {
     const res = await fetch(`${API_URL}/cash-sessions${path}`, {
@@ -872,7 +895,7 @@ export default function CashSessionsView({ token, bk, intent = null, onIntentDon
   if (shown === 'live' && live) {
     head = <>{back}<h2 className="cs-t cs-title cs-title--live"><span className="cs-dot" aria-hidden="true">●</span> Live</h2></>;
     body = <LiveScreen key={live.id} session={live} stacks={liveStacks || []} skew={skew} busy={busy}
-      onStack={stackUpdate} onUnstack={unstack} onRebuy={rebuy} onEnd={end} onPause={pause} endAt={endAt} />;
+      onStack={stackUpdate} onUnstack={unstack} onRebuy={rebuy} onEnd={end} onPause={pause} endAt={endAt} share={share} onShare={setShareOn} />;
   } else if (shown === 'add' || shown === 'start' || editId) {
     head = <>{back}<h2 className="cs-t cs-title">{shown === 'start' ? 'Start a session' : editId ? 'Edit session' : 'Add a session'}</h2></>;
     body = shown === 'start'

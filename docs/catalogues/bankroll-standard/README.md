@@ -26,7 +26,7 @@ App Store review build.
 | 14 | A series is one ledger | Shipped 2026-12-04 (a Travel Day item's cost books itself as travel or lodging; a trip ends "Worth it: up $X after $Y of travel and stay". Backers' shares wait for 8) |
 | 15 | Cash sessions that fill themselves | Shipped 2026-12-04 (Start offers "Nearest running: Parx Casino (1.7 mi) · NLH 2/5 · 3 tables", Use it) |
 | 16 | A session's hands | Shipped 2026-12-04 (a session's page and a result's card list the hands saved during it / tagged with it; a tap opens one in Hands) |
-| 17 | Friends' sweat for cash games too | To do |
+| 17 | Friends' sweat for cash games too | Shipped 2026-12-04 (a Share switch on the live screen, off by default; Social's "At the cash tables") |
 | 18 | Packages shared to your groups | To do |
 | 19 | Logging with no signal | Shipped 2026-12-04 (starting a session still needs signal) |
 | 20 | Exchange rates by date | Shipped 2026-12-04 |

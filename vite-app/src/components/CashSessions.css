@@ -439,3 +439,6 @@
 /* What Start offers (bankroll catalogue 15): the nearest room running a game, its stakes and tables, then Use it. */
 .cs-suggest { display: flex; align-items: center; gap: var(--gu); margin-bottom: calc(var(--subrow) * 2); }
 .cs-suggest-what { flex: 1 1 auto; min-width: 0; height: auto; color: var(--text); }
+/* Friends' sweat (bankroll catalogue 17): the switch, then what it lets friends see. */
+.cs-share { display: flex; align-items: center; gap: var(--gu); margin-top: calc(var(--subrow) * 3); }
+.cs-share-note { flex: 1 1 auto; min-width: 0; height: auto; }

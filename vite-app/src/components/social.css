@@ -156,3 +156,14 @@
 /* A group fills the pane: its tabs, its feed and the message box at the foot. */
 .dk-side-social > .soc-pane-group { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .soc-pane-group > .group-detail-view { flex: 1 1 auto; min-height: 0; height: auto; }
+/* Friends at the cash tables (SocialView FriendsCash; bankroll catalogue 17): one row a friend, their name in the
+   card's bold face, where and what under it, the last stack and its swing on the right in the money colours. */
+.social-cash-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gu); align-items: end;
+  padding-block: var(--subrow); box-shadow: inset 0 calc(var(--bw-hair) * -1) 0 var(--border);
+}
+.social-cash-name { grid-column: 1; font-family: var(--font-condensed); font-weight: var(--fw-bold); font-size: var(--fs-sm); color: var(--text); line-height: calc(var(--subrow) * 3); }
+.social-cash-what { grid-column: 1; font-family: var(--font-condensed); font-size: var(--fs-xs); color: var(--text-muted); line-height: calc(var(--subrow) * 2); overflow-wrap: anywhere; }
+.social-cash-stack { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--font-condensed); font-weight: var(--fw-bold); font-size: var(--fs-sm); font-variant-numeric: var(--num-tabular); white-space: nowrap; }
+.social-cash-stack.is-pos { color: var(--pos, var(--ok)); }
+.social-cash-stack.is-neg { color: var(--neg, var(--danger)); }
