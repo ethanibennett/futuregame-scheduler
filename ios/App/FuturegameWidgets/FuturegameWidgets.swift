@@ -23,6 +23,8 @@
 // from the expanded island and the lock screen, without opening the app. Each is a LiveActivityIntent declared here
 // and, field for field, in the App target (AppDelegate.swift), whose copy iOS runs in the app's process; the perform
 // here does nothing. Stack opens the app at the stack entry (a number cannot be typed here).
+// Since 2026-12-04 the intent buttons are OUT of ActionRow (below): with any of them the expanded island drew blank and
+// a long press opened the app. Only the links are drawn until they are debugged on a branch.
 
 import WidgetKit
 import SwiftUI
@@ -248,51 +250,29 @@ private struct ActionFace: View {
     }
 }
 
-/// The row of buttons: a cash session's Pause or Resume, Rebuy and Stack; a run's Stack and Re-enter (while another
-/// entry is open). Before iOS 17 there are no intents to run, so only Stack, which opens the app.
+/// The row of buttons: Stack, which opens the app at the stack entry of the session or run; a run not started yet,
+/// Open (Home). Each is a Link.
 private struct ActionRow: View {
     let a: PlayingAttributes
     let s: PlayingAttributes.ContentState
     let fill: Color
     let ink: Color
 
+    /* Links only, for now (owner, 2026-12-04, on the phone: holding the island "opens the app anyway"). Every state
+       with a Button(intent:) drew its expanded island blank, in the simulator's pictures of 30 Nov and on the phone,
+       and a long press then opened the app; the one state with only a Link (reg closed: Stack) drew. As agreed on
+       30 Nov, the intent buttons (Pause / Resume, Rebuy, Re-enter, I'm playing) are out until they are debugged on a
+       branch; the intents above and the App target's copies stay declared for that. */
     var body: some View {
         HStack(spacing: 8) {
-          if isWaiting(s) {
-            // A run not started: the one button says so (2026-11-30); before iOS 17 it opens Home.
-            if #available(iOS 17.0, *) {
-                if let tid = a.tournamentId {
-                    Button(intent: IslandStartIntent(tournamentId: tid, startingChips: a.startingChips ?? 0)) {
-                        ActionFace(label: "I'm playing", fill: fill, ink: ink)
-                    }.buttonStyle(.plain)
+            if isWaiting(s) {
+                // A run not started: Home, where Start Event is.
+                if let url = URL(string: "futurega.me://dashboard") {
+                    Link(destination: url) { ActionFace(label: "Open", fill: fill, ink: ink) }
                 }
-            } else if let url = URL(string: "futurega.me://dashboard") {
-                Link(destination: url) { ActionFace(label: "Open", fill: fill, ink: ink) }
-            }
-          } else {
-            if #available(iOS 17.0, *) {
-                if let id = a.sessionId {
-                    Button(intent: IslandPauseIntent(sessionId: id, pause: !isPaused(s))) {
-                        ActionFace(label: isPaused(s) ? "Resume" : "Pause", fill: fill, ink: ink)
-                    }.buttonStyle(.plain)
-                    if let amt = a.rebuyAmount, amt > 0 {
-                        Button(intent: IslandRebuyIntent(sessionId: id, amount: amt)) {
-                            ActionFace(label: rebuyLabel(a), fill: fill, ink: ink)
-                        }.buttonStyle(.plain)
-                    }
-                }
-            }
-            if let url = stackURL(a) {
+            } else if let url = stackURL(a) {
                 Link(destination: url) { ActionFace(label: "Stack", fill: fill, ink: ink) }
             }
-            if #available(iOS 17.0, *) {
-                if let tid = a.tournamentId, s.canReenter == true {
-                    Button(intent: IslandReenterIntent(tournamentId: tid, bullet: max(1, s.bullet ?? 1), startingChips: a.startingChips ?? 0)) {
-                        ActionFace(label: "Re-enter", fill: fill, ink: ink)
-                    }.buttonStyle(.plain)
-                }
-            }
-          }
         }
     }
 }

@@ -1034,6 +1034,10 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     from `lib/feature-mounts.js`); every hours figure leaves pauses out (the session's shape, the ledger, Bankroll's
     reports, a backer's notice, the owner API, `liveElapsed` for every clock), and Home's card and the live screen have
     Pause / Resume. The Mac compiles the native half (`ios-build-check`); the activity's new fields are optional.
+    **The intent buttons are out of the island for now** (owner, 2026-12-04, on the phone: holding the island "opens the
+    app anyway"): with any `Button(intent:)` in `ActionRow` the expanded island drew blank (the simulator's pictures of
+    30 Nov showed it first) and a long press opened the app. `ActionRow` draws links only: Stack, and Open (Home) for a run
+    not started. The intents and `IslandActions` stay in both targets, to be debugged on a branch with `island-shots`.
     **Its pictures** (owner, 2026-11-30): the build check photographs the activity as iOS draws it, in the simulator
     (`scripts/island-shots.sh`, artifact `island-shots`, not a gate): the Debug app starts a made-up one at launch
     (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact
@@ -1720,7 +1724,9 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
     (`restoreTabScroll`), since a tab press is a transition.
 - **The App Store screenshots** (`scripts/app-store-shots.mjs`, 2026-11-30): the listing's nine screens staged on a scratch
   server from sample data (the repo's public feeds ingested, made-up accounts, plans, results, friends and a hand, all through
-  the app's routes; the page's clock at one moment, Thu 3 Dec 2026 1:20 PM in Las Vegas, `--place philly` for Philadelphia),
+  the app's routes; the page's clock at one moment, Fri 4 Dec 2026 1:20 PM in Las Vegas, `--place philly` for Philadelphia;
+  the feed drops an event about 30 hours after its start, so a moment and the events it picks (`ev`, by date and name) are
+  re-chosen from the feed when it has moved past them: the 4 Dec capture, for the submission, was the second),
   shot in WebKit as an iPhone 6.9-inch and an iPad 13-inch, then set under the captions (`CAPTIONS`) with a drawn status bar
   and "Sample data", into the gitignored `app-store-shots/`. Re-run on capture day with a fresh build; results come from feed
   rows written with their own source tag, since the feed keeps a past event only 14 days. Its first run found the plan badge's

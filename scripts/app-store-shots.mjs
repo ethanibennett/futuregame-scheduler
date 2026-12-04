@@ -38,11 +38,13 @@ const PLACE = opt('--place', 'vegas');
 const PORTS = [4830, 4839];
 
 const PLACES = {
-  vegas: { label: 'Las Vegas, NV', lat: 36.1147, lng: -115.1728, tz: 'America/Los_Angeles', at: '2026-12-03T13:20:00-08:00', state: 'NV' },
-  philly: { label: 'Philadelphia, PA', lat: 39.9526, lng: -75.1652, tz: 'America/New_York', at: '2026-12-03T13:20:00-05:00', state: 'PA' },
+  vegas: { label: 'Las Vegas, NV', lat: 36.1147, lng: -115.1728, tz: 'America/Los_Angeles', at: '2026-12-04T13:20:00-08:00', state: 'NV' },
+  philly: { label: 'Philadelphia, PA', lat: 39.9526, lng: -75.1652, tz: 'America/New_York', at: '2026-12-04T13:20:00-05:00', state: 'PA' },
 };
 const P = PLACES[PLACE] || PLACES.vegas;
 const SHOT_AT = new Date(P.at);
+// The iPad's status bar shows the day ("Fri Dec 4"), in the place's own time.
+const SHOT_DAY = new Intl.DateTimeFormat('en-US', { timeZone: P.tz, weekday: 'short', month: 'short', day: 'numeric' }).format(SHOT_AT).replace(',', '');
 
 export const CAPTIONS = {
   1: 'Every live series. One schedule.',
@@ -139,12 +141,12 @@ async function main() {
     console.log(`feed: ${rows.length} rows`);
 
     const ev = PLACE === 'philly' ? null : {
-      venA: find((t) => series(t, /DeepStack Extravaganza IV/) && at3(t, '2026-12-03') && /Flight A/.test(t.event_name), 'Venetian Flight A'),
-      venB: find((t) => series(t, /DeepStack Extravaganza IV/) && at3(t, '2026-12-03') && /Flight B/.test(t.event_name), 'Venetian Flight B'),
-      wynnA: find((t) => series(t, /WPT World Championship/) && at3(t, '2026-12-03') && /Flight A/.test(t.event_name), 'Wynn Flight A'),
-      toe: find((t) => series(t, /Orleans Winter Open/) && at3(t, '2026-12-03') && /TOE/.test(t.event_name), 'Orleans TOE'),
-      horse: find((t) => series(t, /WPT World Championship/) && at3(t, '2026-12-04') && /HORSE/.test(t.event_name), 'Wynn HORSE'),
-      plo: find((t) => series(t, /Orleans Winter Open/) && at3(t, '2026-12-04') && /PLO/.test(t.event_name), 'Orleans PLO'),
+      venA: find((t) => series(t, /DeepStack Extravaganza IV/) && at3(t, '2026-12-04') && /Flight C/.test(t.event_name), 'Venetian Flight C'),
+      venB: find((t) => series(t, /DeepStack Extravaganza IV/) && at3(t, '2026-12-04') && /Flight D/.test(t.event_name), 'Venetian Flight D'),
+      wynnA: find((t) => series(t, /WPT World Championship/) && at3(t, '2026-12-04') && /^NLH Flight B/.test(t.event_name), 'Wynn Flight B'),
+      toe: find((t) => series(t, /Orleans Winter Open/) && at3(t, '2026-12-04') && /^NLH Monster Stack/.test(t.event_name), 'Orleans Monster Stack'),
+      horse: find((t) => series(t, /WPT World Championship/) && at3(t, '2026-12-07') && /^HORSE$/.test(t.event_name), 'Wynn HORSE'),
+      plo: find((t) => series(t, /Aria Poker Open/) && at3(t, '2026-12-05') && /^PLO$/.test(t.event_name), 'Aria PLO'),
       orlMain: rows.filter((t) => series(t, /Orleans Winter Open/) && /Main Event/.test(t.event_name) && /Flight/.test(t.event_name) && !/Satellite/.test(t.event_name))
         .sort((a, b) => (a.iso + a.time).localeCompare(b.iso + b.time)),
     };
@@ -305,10 +307,11 @@ const SHOTS = {
   2: async (p, { desktop, ev }) => {
     await mySchedule(p, desktop);
     const scope = desktop ? '.dk-pane:not(.dk-pane-list) ' : '.tab-panel[data-tab="schedule"] ';
-    const row = vis(p, `${scope}.cal-event-row:has-text("Flight B") .cal-event-bar`).first();
+    const flight = (ev.venB.event_name.match(/Flight \w+/) || [ev.venB.event_name])[0];   // the if-bust flight
+    const row = vis(p, `${scope}.cal-event-row:has-text("${flight}") .cal-event-bar`).first();
     await row.scrollIntoViewIfNeeded(); await row.click(); await p.waitForTimeout(1200);
   },
-  3: async (p, { desktop }) => { await nav(p, desktop, 'Schedule'); await openCard(p, 'Black Chip Bounty'); },
+  3: async (p, { desktop }) => { await nav(p, desktop, 'Schedule'); await openCard(p, 'PLO Championship'); },
   4: async (p, { desktop }) => {
     await nav(p, desktop, 'Schedule'); await tap(p, '.filter-chip-square', 1000);
     await vis(p, 'input[placeholder^="Search events"]').first().fill('Orleans Main Event');
@@ -382,7 +385,7 @@ async function compose(browser, at) {
         font-family: 'UB', sans-serif; font-size: ${sbFont}px; color: #f4f1ea; letter-spacing: 0.01em; }
     </style></head><body>
       <div class="head"><div class="cap">${phone ? CAPTIONS[n].replace(/\. (?=\S)/, '.<br>') : CAPTIONS[n]}</div><div class="sample">Sample data</div></div>
-      <div class="screen"><img src="data:image/png;base64,${img}"><div class="sb"><span>${phone ? '9:41' : '9:41 Thu Dec 3'}</span>${icons}</div></div>
+      <div class="screen"><img src="data:image/png;base64,${img}"><div class="sb"><span>${phone ? '9:41' : '9:41 ' + SHOT_DAY}</span>${icons}</div></div>
     </body></html>`;
     await page.setContent(html, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);

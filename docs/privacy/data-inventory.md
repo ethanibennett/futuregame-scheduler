@@ -203,4 +203,40 @@ splash-screen and status-bar (`vite-app/package.json`).
 - User-initiated deletes exist per item: avatar, schedule entries, tracking (one or all),
   live updates, hands, games, share link, buddy, group, push subscription.
 - **No account-deletion route exists yet.** `DELETE /api/account` is being built (grep finds no
-  `/api/account` in `server.js` or `vite-app/src`).
+  `/api/account` in `server.js` or `vite-app/src`). *(Superseded: see §15.)*
+
+## 15. Since this inventory was written (checked 2026-12-04, for the App Store submission)
+
+What opened or arrived after 8 Oct and changes the answers above. The rows above keep their October line numbers;
+the code named here is current.
+
+- **Account deletion** exists: `DELETE /api/account` (server.js) clears every table in `USER_TABLES`
+  (`lib/feature-mounts.js`); Settings and Search reach it.
+- **Hands is every account's** (owner, 2026-11-05): saved hands (which may name other players, with their stacks and
+  cards) and hand links, for any registered account. A guest's hand link (`POST /api/hand-links`) is stored with no
+  sharer. Study, the trainer, quick add (typing or saying a hand) and the Watch stay with admins (`lib/quick-add.js`
+  admin gate, `lib/watch.js`).
+- **Pushes reach every player** who turns them on (`lib/player-push.js`, Settings › Notifications): the APNs token or
+  web-push subscription is stored per account, with per-kind switches (`notification_prefs`) and a delivery log
+  (`player_push_log`).
+- **The Cash tab and cash sessions are every player's** (2026-11-24, 2026-12-01): a player's Cash location is kept
+  exactly (`cash_locations`, `lib/cash-locations.js`); the set of points, rounded to 0.1 degree with no id, goes to
+  the operator's cash watcher. Cash sessions hold buy-ins, rebuys, stack updates, cash-outs, notes and pauses
+  (`lib/cash-sessions.js`). The Schedule places of active accounts go to the operator's MTT watcher the same way,
+  rounded, with no id or label (`lib/player-places.js`).
+- **Travel Days** keep flights, stays and rental cars in `travel_details`, readable only by their owner
+  (`lib/travel-details.js`).
+- **Account security** (`lib/account-security.js`): `user_sessions` (one row per sign-in: a session id, a device
+  label, times, revoked), `email_changes` (a new address waits for the link sent to it). Sign in with Apple gives a
+  name and an email address (possibly Apple's relay).
+- **Safety** (`lib/safety.js`): blocks and reports; a report's text goes to the operator's moderation inbox.
+- **Invite links and QR codes** (`/i/<token>`), a calendar feed (`/cal/<token>.ics`): revocable tokens, no new data.
+- **Install attribution** (`utils/attribution.js`, native plugin in every build since 30 Nov): once after sign-in the
+  app posts AdServices' token to `POST /api/growth/apple-ads`; the server asks Apple for the campaign, ad group and
+  keyword ids and keeps them in `growth_events` (linked to the account). SKAdNetwork conversion values are set on the
+  device; Apple's postback copies (`attribution_postbacks`) are anonymous. The ratings prompt asks iOS to show its
+  sheet and stores nothing.
+- **On the device only**: the App lock (Face ID through LocalAuthentication, a `UserDefaults` flag), the Live
+  Activity's sign-in token (Keychain), hide money, display preferences.
+- **Table Scanner**: a Home section for registered accounts, off until switched on in Edit home
+  (`utils/home-layout.js`); images go to Anthropic as before (§3).

@@ -17,9 +17,14 @@ Submission target: Fri 11 Dec 2026, manual release, for Tue 5 Jan 2027.
 - **Feature set (plan action 2): decided 2026-11-05.** Hands (the replayer) opens to everyone, so the keywords keep
   `replayer,hand`, and screenshot 9 and the third preview are in. Typing or saying a hand stays closed until its
   parser eval passes, so screenshot 9's caption has to change: "Type the hand. Watch it play." describes that.
-- **Right before submitting** (not earlier: TestFlight builds are the same binary):
-  `webContentsDebuggingEnabled: false` in `capacitor.config.json`, and the display name
-  `futurega.me β` becomes `futurega.me`. The bundle id stays `app.futurega.me.beta`.
+- **Store-build switches: done on master 2026-12-04** (owner: "Yes" to doing them now), so every TestFlight build
+  from then on is the store binary: `webContentsDebuggingEnabled: false` in `capacitor.config.json`, and the display
+  name `futurega.me β` is `futurega.me` (`capacitor.config.json` appName, `ios/App/App/Info.plist`
+  CFBundleDisplayName). The bundle id stays `app.futurega.me.beta`. Safari's Web Inspector no longer attaches to any
+  build, a Debug one included (the Capacitor xcframeworks are built Release, so Capacitor's own `#if DEBUG` default
+  never applies here): set it back to `true` on a branch to inspect one.
+- **App Privacy answers:** `docs/privacy/app-store-privacy-labels.md` (version 2, 2026-12-04), to enter in App
+  Store Connect as written.
 
 ## Fields
 

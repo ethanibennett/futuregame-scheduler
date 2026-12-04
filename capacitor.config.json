@@ -1,6 +1,6 @@
 {
   "appId": "app.futurega.me.beta",
-  "appName": "futurega.me β",
+  "appName": "futurega.me",
   "webDir": "public-vite",
   "server": {
     "allowNavigation": ["futurega.me"]
@@ -9,7 +9,7 @@
     "contentInset": "never",
     "backgroundColor": "#111111",
     "preferredContentMode": "mobile",
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   },
   "android": {
     "backgroundColor": "#111111"
