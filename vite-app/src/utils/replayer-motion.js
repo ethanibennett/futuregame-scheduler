@@ -1222,12 +1222,27 @@ function shipClip(layer, L, B, holes) {
  * wagers are swept in first, once the last of them has landed on the pile and faded. The same
  * number in render (the plaque's gold is timed from it) and in the moment.
  */
-export function shipStartAfterSweep(set, rate = 1, nWagers = 0) {
+/** When the sweep's last wager lands in the pot (ms after the sweep starts): its stagger and the arm spring
+    (planSweep). 0 with nothing to sweep. */
+export function sweepLandsAt(set, rate = 1, nWagers = 0) {
   if (!nWagers) return 0;
   const st = stageOf(set);
   const stagger = nWagers > 1 ? Math.min(st.sweepStagger, st.sweepCap / (nWagers - 1)) : 0;
-  const lastArrive = ((nWagers - 1) * stagger + timeTo(tierOf(set, 'arm'), 0.98)) / rate;   // the sweep's spring (planSweep)
-  return lastArrive + (st.arrivalFade + (st.shipAfterSweep || 0)) / rate;
+  return ((nWagers - 1) * stagger + timeTo(tierOf(set, 'arm'), 0.98)) / rate;
+}
+
+/** When the next street is dealt after a sweep of nWagers (owner, 2026-12-04: "a small beat of time between the last
+    betting action and the next street"): the bets land, then dealAfterSweep. 0 with nothing to sweep (the press, or
+    autoplay's own wait, is the beat). */
+export function dealAfterSweepAt(set, rate = 1, nWagers = 0) {
+  if (!nWagers) return 0;
+  return sweepLandsAt(set, rate, nWagers) + (stageOf(set).dealAfterSweep || 0) / rate;
+}
+
+export function shipStartAfterSweep(set, rate = 1, nWagers = 0) {
+  if (!nWagers) return 0;
+  const st = stageOf(set);
+  return sweepLandsAt(set, rate, nWagers) + (st.arrivalFade + (st.shipAfterSweep || 0)) / rate;
 }
 
 /**

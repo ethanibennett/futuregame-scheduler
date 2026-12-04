@@ -47,6 +47,9 @@ export const SPRING_SETS = {
       cardLag: 30,                       // row -> the new card is placed
       boardWaitMax: 90,                  // the board waits at most this long for a chip to cross
                                          // it; past that the chip flies over the moving board
+      dealAfterSweep: 220,               // the last swept wager lands -> the next street is dealt (owner,
+                                         // 2026-12-04: "a small beat of time between the last betting action
+                                         // and the next street"; the board went out with the bets still flying)
       shipAfterSweep: 0,                 // the last swept wager's arrival -> the pot leaves for
                                          // the winner (plus the ghost's arrival fade)
       // A card is placed, not dissolved: opaque in two frames, entering its drop already moving.
@@ -95,6 +98,7 @@ export const SPRING_SETS = {
     stage: {
       sweepStagger: 25, sweepCap: 120,
       place: 40, beat: 140, midLag: 25, yieldAfterSweep: 25, cardLag: 20, boardWaitMax: 60, shipAfterSweep: 0,
+      dealAfterSweep: 220,   // the bets land in the pot, a beat, then the next street (set A's note)
       // Calmer (owner, 2026-11-19: "Some of the replayer animations are still too violent"): things fade in over
       // 60-70ms, not 33-40 (they popped), and a card enters its landing at half the speed it did (5 progress a second).
       // Twice that since 2026-11-21 ("Every single animation should be ultra smooth"): a 60-70ms fade is four frames,

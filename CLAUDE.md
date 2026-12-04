@@ -1554,6 +1554,13 @@ read-only check of a deploy (futurega.me by default). Each feature's own `test:*
   - **One press runs a decided board out** (14, `runOutTo`): all in, nothing left to act on, one board, springs on;
     Back still steps a street at a time. A hand opened on its first step plays its opening (antes, blinds, the dealer
     button); Play from the first step deals the hand first. Exports skip action moments and open on their title card.
+  - **A beat between the betting and the next street** (owner, 2026-12-04: "There should be a small beat of time between
+    the last betting action and the next street of a hand"): a street's press sweeps the bets in, and the board is
+    dealt only once the last swept wager has landed in the pot plus `dealAfterSweep` (220ms at 1x, both spring sets;
+    `dealAfterSweepAt` in utils/replayer-motion.js, beside `sweepLandsAt`, which the ship uses too). A run-out waits
+    the same before its first street; autoplay adds it to the wait before the new street's first action. Nothing to
+    sweep (checked round): the board goes out at once. Measured on NLH#4 at 1x: the flop showed 239ms after the press
+    with the bets landing at 730ms; now the bets land at 725ms and the flop shows at 987ms.
   - Sampled figures (a stack counting down) are `MotionRegistry.sample`; under an export `seek()` places them.
 - **No card moves up or down on its own** (owner, 2026-11-21: "cards in the replayer are STILL sliding up and down.
   STOP IT"): `CARD_LIFTS` and `RING_CLOSES` in HandReplayerView are off beside `SHOWDOWN_SLIDES` (no made-hand lift,

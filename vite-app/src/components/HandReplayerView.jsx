@@ -43,7 +43,7 @@ import { loadCardImages, ensureExportFonts } from '../utils/export.js';
 import {
   MotionRegistry, SPRINGS_FLAG_KEY, readSpringsFlag, springSetFor, rateFor,
   prefersReducedMotion as springsReducedMotion,
-  dealBoard, yieldBoard, pushOut, emergeTimes, planSweep, sweepWagers, shipPot, shipFirstArrival, shipStartAfterSweep,
+  dealBoard, yieldBoard, pushOut, emergeTimes, planSweep, sweepWagers, shipPot, shipFirstArrival, shipStartAfterSweep, dealAfterSweepAt,
   settlePile, fadePileOut, emptyPile, seatLanding, clearPush, rayToRect, centreOf, unionRect,
   collectAtResult, potShown,
 } from '../utils/replayer-motion.js';
@@ -8686,11 +8686,18 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
     const allowance = (rSettings.animateDeal && streetBreak ? 650 : 0) + (resultBreak ? HELD_BEAT_MS : 0);
     // The deal and the opening's forced bets (Replayer animations 1, 26-28) finish before the first action.
     const openHold = springOn && streetIdx === 0 && actionIdx < 0 ? motion.extentMs() + 150 : 0;
+    /* A street just dealt waits for its own beat too (owner, 2026-12-04): the board now goes out once the previous
+       street's bets have landed in the pot and a beat has passed (dealAfterSweepAt), so the first action of the new
+       street keeps its usual distance from the deal. The wagers swept: the seats that put chips in on the street before. */
+    const prevActs = streetIdx > 0 ? (hand.streets[streetIdx - 1]?.actions || []) : [];
+    const nSwept = new Set(prevActs.filter(a => Number(a.amount) > 0).map(a => a.player)).size;
+    const streetHold = springOn && rSettings.animateChips && actionIdx < 0 && streetIdx > 0 && nSwept
+      ? dealAfterSweepAt(springSet, rateFor(speed) * REPLAYER_PACE, nSwept) : 0;
     // The tempo slows with the motions (REPLAYER_PACE), so a slower moment is not overlapped by the next step.
-    const delayMs = Math.max(120, (speed + actBeat + allowance * scale) / REPLAYER_PACE, openHold);
+    const delayMs = Math.max(120, (speed + actBeat + allowance * scale) / REPLAYER_PACE + streetHold, openHold);
     const t = setTimeout(() => stepForwardRef.current?.(), delayMs);
     return () => clearTimeout(t);
-  }, [playing, tabHidden, speed, streetIdx, actionIdx, showResult, currentActions.length, totalStreets, rSettings.animateDeal]);
+  }, [playing, tabHidden, speed, streetIdx, actionIdx, showResult, currentActions.length, totalStreets, rSettings.animateDeal, rSettings.animateChips, springOn, springSet, hand]);
 
   useEffect(() => { if (showResult && playing) setPlaying(false); }, [showResult, playing]);
   /* A note stops the replay where it was written (owner, 2026-11-28: "when a note shows up, the hand should pause, and
@@ -11792,9 +11799,16 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
            as a dealer collects before he deals: the board waits until it has cleared the board's
            far edge, but never more than boardWaitMax; past that the chip flies over it, lifted. */
         const cleared = plan ? Math.max(0, ...plan.filter(p => p.crosses).map(p => p.clear)) : 0;
-        const tBoard = (base) => (plan ? Math.min(Math.max(base, cleared), Math.max(base, S.boardWaitMax / rate)) : 0);
+        /* A beat between the betting and the street (owner, 2026-12-04: "There should be a small beat of time between
+           the last betting action and the next street of a hand. Currently they happen pretty much at the same
+           time"): the board waited only for a chip crossing it (boardWaitMax, 60-90ms), so the flop went out with the
+           bets still flying in. Now every swept wager lands in the pot, then dealAfterSweep, then the deal; a chip
+           can no longer be over the board as it moves. With nothing swept (checked round) the press is the beat. */
+        const nSwept = sweepPlan ? sweepPlan.length : 0;
+        const dealAt = plan ? dealAfterSweepAt(set, rate, nSwept) : 0;
+        const tBoard = (base) => (plan ? Math.max(base, dealAt, cleared) : 0);
         // What the last street press decided, for a measuring harness.
-        motion.lastStreet = { board: boardRect, cleared, crossing: plan ? plan.filter(p => p.crosses).length : 0, ghosts: plan ? plan.length : 0 };
+        motion.lastStreet = { board: boardRect, cleared, crossing: plan ? plan.filter(p => p.crosses).length : 0, ghosts: plan ? plan.length : 0, dealAt };
         writes.push(() => {
           sweep(plan);
           if (!boardOn || !added.length) return;
@@ -11806,7 +11820,8 @@ function HandReplayerReplayView({ hand: enteredHand, token, onEdit, onBack, card
             if (jump > 1) {
               const sizes = [];
               for (let si = stepPrev.s + 1; si <= streetIdx; si++) sizes.push(parseCardNotation(hand.streets[si]?.cards.board || '').length);
-              const times = runOutTimes(set, sizes);
+              // The bets go in and land, a beat, then the board runs out (the same beat as one street).
+              const times = runOutTimes(set, sizes).map((t) => t + (plan ? dealAfterSweepAt(set, 1, nSwept) : 0));
               const groups = [];
               let k = 0;
               sizes.forEach((n, gi) => { groups.push({ cards: added.slice(k, k + n).map(el => ({ el, rect: rectOf(el) })), t: Math.max(0, times[gi] - late * rate) }); k += n; });
