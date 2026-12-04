@@ -124,7 +124,7 @@ export default function HomeLastResult({ results, rates, isAdmin, token, canLog 
   // A milestone is claimed only when every earlier result converts into one currency.
   const milestone = useMemo(() => {
     if (!last || last.kind !== 'tournament') return null;
-    const value = (r, f) => convertMoney(resultMoney(r)[f], nativeCurrency(r.venue, r.currency), 'USD', rates);
+    const value = (r, f) => convertMoney(resultMoney(r)[f], nativeCurrency(r.venue, r.currency), 'USD', rates, isoDay(r.date));
     return receiptMilestone(results, last.row, value);
   }, [last, results, rates]);
 

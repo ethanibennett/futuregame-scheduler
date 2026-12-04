@@ -2208,9 +2208,12 @@ export function formatCurrencyAmount(val, currCode) {
   return cfg.pos === 'suf' ? sign + num + ' ' + cfg.symbol : sign + cfg.symbol + num;
 }
 
-export function convertAmount(amount, fromCurr, toCurr, rates) {
+// `day` (YYYY-MM-DD, optional): the amount's own date. With rates that carry the history (utils/fx.js), the amount goes
+// into USD at that day's rate and on to the display currency at today's, as the server books it (2026-12-04).
+export function convertAmount(amount, fromCurr, toCurr, rates, day) {
   if (!amount || !rates || fromCurr === toCurr) return amount;
-  const inUSD = fromCurr === 'USD' ? amount : amount / (rates[fromCurr] || 1);
+  const then = day && typeof rates.on === 'function' ? (rates.on(day) || rates) : rates;
+  const inUSD = fromCurr === 'USD' ? amount : amount / (then[fromCurr] || 1);
   return toCurr === 'USD' ? inUSD : inUSD * (rates[toCurr] || 1);
 }
 

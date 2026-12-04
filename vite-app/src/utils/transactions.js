@@ -55,11 +55,12 @@ export const signedAmount = (t) => (t && t.kind === 'expense' ? -1 : 1) * (Numbe
 export const OUTSIDE_ROLL_LABEL = 'Paid outside the roll';
 export const isOutsideRoll = (t) => !!t && t.affects_balance !== undefined && t.affects_balance !== null && Number(t.affects_balance) === 0;
 
-// A transaction's amount in `target`, via convert(amount, from, to). Same currency: as is.
-function inTarget(amount, currency, target, convert) {
+// A transaction's amount in `target`, via convert(amount, from, to, day). Same currency: as is. `day` is the amount's
+// own date, for a convert that counts it at that day's rate (utils/fx.js, 2026-12-04).
+function inTarget(amount, currency, target, convert, day) {
   const cur = currency || 'USD';
   if (cur === target || typeof convert !== 'function') return Number(amount) || 0;
-  const v = convert(Number(amount) || 0, cur, target);
+  const v = convert(Number(amount) || 0, cur, target, day);
   return Number.isFinite(v) ? v : 0;
 }
 
@@ -74,7 +75,7 @@ export function totalsByCategory(transactions, { currency = 'USD', convert } = {
     if (!t || !acc[t.kind]) continue;
     const m = acc[t.kind];
     const prev = m.get(t.category) || { c: 0, count: 0 };
-    prev.c += toC(inTarget(t.amount, t.currency, currency, convert));
+    prev.c += toC(inTarget(t.amount, t.currency, currency, convert, t.occurred_on));
     prev.count++;
     m.set(t.category, prev);
   }
@@ -119,21 +120,22 @@ export function inYear(transactions, year) {
 export function tripPnl(data, { currency = 'USD', convert, nativeCurrency } = {}) {
   let unconverted = 0;
   const conv = typeof convert === 'function'
-    ? (v, from, to) => { const x = convert(v, from, to); if (!Number.isFinite(x)) unconverted++; return x; }
+    ? (v, from, to, day) => { const x = convert(v, from, to, day); if (!Number.isFinite(x)) unconverted++; return x; }
     : convert;
   let buy = 0, cash = 0, cashes = 0, events = 0, bullets = 0;
   for (const e of (data && data.results) || []) {
     const from = typeof nativeCurrency === 'function' ? nativeCurrency(e.venue, e.currency) : 'USD';
     const units = Math.max(1, Number(e.num_entries) || 1);
     const cost = (Number(e.buyin) || 0) * units;
-    buy += toC(inTarget(cost, from, currency, conv));
-    if (e.cashed && Number(e.cash_amount) > 0) { cash += toC(inTarget(e.cash_amount, from, currency, conv)); cashes++; }
+    const day = /^\d{4}-\d{2}-\d{2}/.test(String(e.date || '')) ? String(e.date).slice(0, 10) : undefined;
+    buy += toC(inTarget(cost, from, currency, conv, day));
+    if (e.cashed && Number(e.cash_amount) > 0) { cash += toC(inTarget(e.cash_amount, from, currency, conv, day)); cashes++; }
     events++;
     bullets += units;
   }
   let cashC = 0, timedC = 0, sessions = 0, hours = 0;
   for (const s of (data && data.cash_sessions) || []) {
-    const c = toC(inTarget(Number(s.amount) || 0, s.currency, currency, conv));
+    const c = toC(inTarget(Number(s.amount) || 0, s.currency, currency, conv, s.session_date || s.date));
     cashC += c;
     sessions++;
     if (Number(s.hours) > 0) { hours += Number(s.hours); timedC += c; }

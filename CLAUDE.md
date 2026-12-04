@@ -560,7 +560,17 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   keeps the first answer against (user, ref) for 30 days (`client_refs`) and answers a resend with it, so nothing is
   made twice. The times go with the write (a stack's `at`, the cash-out's `endedAt`, pause/resume and a live update's
   `at`, which the routes now take), so a write sent late keeps its own moment. Starting a session still needs signal.
-  Tests: `npm run test:write-queue` (ports 5020-5029), `write-queue.test.mjs` in `npm test`. The
+  Tests: `npm run test:write-queue` (ports 5020-5029), `write-queue.test.mjs` in `npm test`.
+  **Exchange rates by date** (same picks, 20; `lib/fx-history.js`, `utils/fx.js`): a result, session or expense in
+  another currency counts at its own day's rate. The ECB's daily rates (api.frankfurter.dev, no key) are kept in
+  `fx_daily` from 2018, fetched in full once and topped up every 12 h where RENDER is set (`FX_HISTORY=1|0`; boot logs
+  `[fx] rate history is ON|OFF`). Every rates object `fetchExchangeRates()` hands out carries a non-enumerable
+  `on(day)`, and `convert(amount, from, to, rates, day)` (lib/analytics.js) and the app's `convertAmount` /
+  `convertMoney` take the day: into USD at that day's rate, on to the display currency at today's. The ledger books an
+  entry into its bankroll at the entry's day and shows the books at today's rate (what the balance is worth now).
+  The app gets the player's own days from `GET /api/exchange-rates/history` (`loadRates`); a preparer's tax link carries
+  them as `fx`. The CSV import keeps a row's own currency (the Personal event's `currency`) instead of converting at the
+  import's day. Tests: `npm run test:fx-history`, `fx.test.mjs` in `npm test`. The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

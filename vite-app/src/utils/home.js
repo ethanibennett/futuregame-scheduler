@@ -30,13 +30,15 @@ export function resultMoney(row) {
  * yet, or no rate for either side. utils.js convertAmount reads a missing rate as 1, which
  * silently counts a euro as a dollar; a total built from this never does.
  */
-export function convertMoney(amount, from, to, rates) {
+export function convertMoney(amount, from, to, rates, day) {
   const a = Number(amount) || 0;
   const f = from || 'USD', t = to || 'USD';
   if (f === t || a === 0) return a;
   if (!rates) return null;
-  const rate = (c) => (c === 'USD' ? 1 : Number(rates[c]));
-  const rf = rate(f), rt = rate(t);
+  // Into USD at the amount's own day's rate when the rates carry the history (utils/fx.js), on at today's.
+  const then = day && typeof rates.on === 'function' ? (rates.on(day) || rates) : rates;
+  const rate = (c, rs) => (c === 'USD' ? 1 : Number(rs[c]));
+  const rf = rate(f, then), rt = rate(t, rates);
   if (!(rf > 0) || !(rt > 0)) return null;
   return (a / rf) * rt;
 }
@@ -68,8 +70,10 @@ export function tournamentTotals(rows, opts = {}) {
     bullets += m.units;
     if (Number(row && row.cashed)) cashes += 1;
     const from = currencyOf(row) || 'USD';
-    const c = convertMoney(m.cost, from, currency, rates);
-    const w = convertMoney(m.cash, from, currency, rates);
+    // Each at its own day's rate (utils/fx.js, 2026-12-04), as the server books it.
+    const day = isoDay(row && row.date);
+    const c = convertMoney(m.cost, from, currency, rates, day);
+    const w = convertMoney(m.cash, from, currency, rates, day);
     if (c == null || w == null) { unconverted += 1; continue; }
     cost += c;
     cash += w;

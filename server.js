@@ -69,7 +69,15 @@ const SUPPORTED_CURRENCIES = ['USD','EUR','GBP','CAD','AUD','JPY','CHF','SEK','D
 const RATE_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
 const exchangeRateCache = { rates: null, base: 'USD', fetchedAt: 0, stale: false };
 const FALLBACK_RATES = { EUR:0.91, GBP:0.79, CAD:1.36, AUD:1.53, JPY:149.5, CHF:0.88, SEK:10.3, DKK:6.8, NOK:10.5, CZK:23.1, PLN:4.0, HKD:7.8, SGD:1.34, BRL:5.0, MXN:17.2, INR:83.1, CNY:7.24, USD:1 };
+// Every rates object handed out carries the ECB history as rates.on(day) (lib/fx-history.js, 2026-12-04), so
+// lib/analytics.js convert(…, rates, day) counts a dated amount at its own day's rate. Not enumerable: never in JSON.
+const fxHistory = require('./lib/fx-history');
 async function fetchExchangeRates() {
+  const out = await fetchCurrentRates();
+  if (out && out.rates) fxHistory.attach(out.rates);
+  return out;
+}
+async function fetchCurrentRates() {
   if (exchangeRateCache.rates && Date.now() - exchangeRateCache.fetchedAt < RATE_CACHE_TTL) {
     return exchangeRateCache;
   }
@@ -92,7 +100,7 @@ async function fetchExchangeRates() {
       exchangeRateCache.stale = true;
       return exchangeRateCache;
     }
-    exchangeRateCache.rates = FALLBACK_RATES;
+    exchangeRateCache.rates = { ...FALLBACK_RATES };
     exchangeRateCache.fetchedAt = 0;
     exchangeRateCache.stale = true;
     return exchangeRateCache;
@@ -6858,6 +6866,19 @@ app.get('/api/exchange-rates', async (req, res) => {
     fetchedAt: cache.fetchedAt ? new Date(cache.fetchedAt).toISOString() : null,
     stale: cache.stale
   });
+});
+
+// The ECB rates of the days the caller's own records need (docs/catalogues/bankroll-standard 20): each non-USD
+// currency they have used, from its first date, as { days: [...], rates: { CUR: [...] } }. Empty for a player who has
+// only ever played in USD. The app attaches it to the current rates as on(day) (vite-app/src/utils/fx.js).
+app.get('/api/exchange-rates/history', authenticateToken, requireRegistered, (req, res) => {
+  try {
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.json(fxHistory.historyFor(db, req.user.id, require('./lib/analytics').nativeCurrency));
+  } catch (error) {
+    console.error('[fx]', error);
+    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
 });
 
 // ── Bankrolls ── lib/bankrolls.js; docs/bankrolls.md for the ?bankroll= filter.
@@ -15132,6 +15153,14 @@ initDatabase().then(() => {
     console.log(`Server running on port ${PORT}`);
     // Players' cash locations to the watcher: once a few seconds after boot, then hourly (lib/cash-locations.js).
     cashPlayerSync.start();
+    // The ECB's daily rates, for counting a dated amount at its own day's rate (lib/fx-history.js): fetched in full
+    // once, then topped up every 12 hours. On where RENDER is set (FX_HISTORY=1|0 overrides), so a scratch server
+    // never calls out (FX_HISTORY=1 keeps a copy anywhere else). Without it, every conversion is at today's rate.
+    {
+      const fxOn = process.env.FX_HISTORY ? process.env.FX_HISTORY === '1' : !!process.env.RENDER;
+      console.log(`[fx] rate history is ${fxOn ? 'ON' : 'OFF'} (${process.env.FX_HISTORY ? 'FX_HISTORY' : process.env.RENDER ? 'RENDER is set' : 'not production'}); ${fxHistory.daysHeld()} days held`);
+      if (fxOn) fxHistory.schedule(() => db, { currencies: SUPPORTED_CURRENCIES, saveDatabase });
+    }
     // Weekly backer email digest — Sunday 18:00 ET.
     try {
       cron.schedule('0 18 * * 0', () => { sendBackerWeeklyDigests(); }, { timezone: CONSOLE_TZ });

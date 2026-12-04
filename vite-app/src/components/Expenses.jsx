@@ -349,7 +349,7 @@ function TripDetail({ api, toast, tripId, bankrolls, rates, onAdd, onOpen, onBac
   const trip = data.trip;
   const scopeRoll = trip.bankroll === BANKROLL_ALL ? null : bankrolls.find((b) => b.id === trip.bankroll);
   const cur = scopeRoll ? scopeRoll.currency : 'USD';
-  const convert = (v, from, to) => convertAmount(v, from, to, rates);
+  const convert = (v, from, to, day) => convertAmount(v, from, to, rates, day);
   const p = tripPnl(data, { currency: cur, convert, nativeCurrency });
   const scopeName = trip.bankroll === BANKROLL_ALL ? 'All bankrolls' : (scopeRoll ? scopeRoll.name : 'Main');
   const update = async (body) => {
@@ -440,7 +440,7 @@ function useTripNets(api, trips, bankrolls, rates, on, version) {
     Promise.all(trips.map((t) => api('GET', `/trips/${t.id}`).then((data) => {
       const roll = data.trip.bankroll === BANKROLL_ALL ? null : bankrolls.find((b) => b.id === data.trip.bankroll);
       const cur = roll ? roll.currency : 'USD';
-      const p = tripPnl(data, { currency: cur, convert: (v, from, to) => convertAmount(v, from, to, rates), nativeCurrency });
+      const p = tripPnl(data, { currency: cur, convert: (v, from, to, day) => convertAmount(v, from, to, rates, day), nativeCurrency });
       return [t.id, { net: p.net, cur }];
     }).catch(() => [t.id, null]))).then((list) => { if (live) setNets(Object.fromEntries(list)); });
     return () => { live = false; };
@@ -529,7 +529,7 @@ export default function ExpensesSection({ token, bankroll = BANKROLL_ALL, bankro
 
   const selectedRoll = bankrolls.find((b) => b.id === bankroll);
   const cur = selectedRoll ? selectedRoll.currency : 'USD';
-  const convert = useCallback((v, from, to) => convertAmount(v, from, to, rates), [rates]);
+  const convert = useCallback((v, from, to, day) => convertAmount(v, from, to, rates, day), [rates]);
   const year = getToday().slice(0, 4);
   const yearTotals = useMemo(() => totalsByCategory(inYear(list || [], year), { currency: cur, convert }), [list, year, cur, convert]);
   const nameOf = useCallback((id) => {

@@ -11,6 +11,7 @@ import {
   CURRENCY_CONFIG, splitEventStage,
 } from '../utils/utils.js';
 import { API_URL } from '../utils/api.js';
+import { loadRates } from '../utils/fx.js';
 import PayLadder from './PayLadder.jsx';
 import { syncLiveActivity, cashPlay } from '../utils/live-activity.js';
 import { homeCurrency, playingEnded } from '../utils/home.js';
@@ -204,11 +205,9 @@ export default function DashboardView({
   const dashCurrency = useMemo(() => homeCurrency(storedCurrency, Object.keys(CURRENCY_CONFIG)), [storedCurrency]);
   const [dashRates, setDashRates] = useState(null);
   useEffect(() => {
-    fetch(API_URL + '/exchange-rates')
-      .then(r => r.json())
-      .then(data => { setDashRates(data.rates); })
-      .catch(() => { setDashRates({ EUR:0.91, GBP:0.79, CAD:1.36, AUD:1.53, JPY:149.5, USD:1 }); });
-  }, []);
+    // Today's rates with this player's history (utils/fx.js): a past result counts at its own day's rate.
+    loadRates(token).then(({ rates }) => { setDashRates(rates || { EUR:0.91, GBP:0.79, CAD:1.36, AUD:1.53, JPY:149.5, USD:1 }); });
+  }, [token]);
   const rebuyingRef = useRef(false);
   const [bustMenuEventId, setBustMenuEventId] = useState(null);
 

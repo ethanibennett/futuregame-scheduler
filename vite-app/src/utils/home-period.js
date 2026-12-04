@@ -216,8 +216,8 @@ export function resultStats(rows, w, opts = {}) {
 export function tripStats(data, opts = {}) {
   const currency = opts.currency || 'USD';
   const currencyOf = opts.currencyOf || (() => 'USD');
-  const convert = (v, from, to) => {
-    const x = convertMoney(v, from || 'USD', to, opts.rates || null);
+  const convert = (v, from, to, day) => {
+    const x = convertMoney(v, from || 'USD', to, opts.rates || null, day);
     return x == null ? NaN : x;
   };
   const p = tripPnl(data, { currency, convert, nativeCurrency: (venue) => currencyOf({ venue }) });

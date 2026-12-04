@@ -202,11 +202,12 @@ export default function ResultsAll({ token, bk, entries, isoDay, resultNet, resu
     return () => { on = false; };
   }, [token, q, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toUsdCents = (amount, cur) => Math.round(convertAmount(Number(amount) || 0, cur || 'USD', 'USD', exchangeRates) * 100);
+  // At the session's own day's rate (utils/fx.js, 2026-12-04), as the server books it.
+  const toUsdCents = (amount, cur, day) => Math.round(convertAmount(Number(amount) || 0, cur || 'USD', 'USD', exchangeRates, day) * 100);
   const items = useMemo(() => [
     ...entries.map((e) => ({ kind: 'mtt', date: isoDay(e.date), cents: resultNet(e), entry: e, game: e.event_name || null })),
     ...sessions.filter((s) => s.session_date && s.net != null).map((s) => ({
-      kind: 'cash', date: s.session_date, cents: toUsdCents(s.net, s.currency), session: s,
+      kind: 'cash', date: s.session_date, cents: toUsdCents(s.net, s.currency, s.session_date), session: s,
       game: [s.game, s.room].filter(Boolean).join(' · ') || null,
     })),
   ].filter((it) => it.date), [entries, sessions, exchangeRates]); // eslint-disable-line react-hooks/exhaustive-deps

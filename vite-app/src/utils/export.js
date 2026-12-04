@@ -1879,7 +1879,7 @@ export function computeScorecardData(trackingDataIn, venueName, tournaments, { r
   // What a player posts matches the app (App improvements 211): every result in US dollars, converted as the
   // MTT tab's stats are (a euro cash was added to dollars), and in date order by the day, not the date text
   // ("April 30 - September 1" for a span from December to November).
-  const usd = (v, e) => Math.round(convertAmount(Number(v) || 0, nativeCurrency(e.venue, e.currency), 'USD', rates));
+  const usd = (v, e) => Math.round(convertAmount(Number(v) || 0, nativeCurrency(e.venue, e.currency), 'USD', rates, normaliseDate(e.date) || undefined));
   const trackingData = (trackingDataIn || []).map((e) => (e ? { ...e, buyin: usd(e.buyin, e), cash_amount: usd(e.cash_amount, e), _day: normaliseDate(e.date) || '' } : e));
   // Cumulative P&L, for the curve on the card. The walk below already sorts
   // chronologically for the streak, so this is one accumulator, not a pass.

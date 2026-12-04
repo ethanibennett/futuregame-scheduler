@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './TaxReportView.css';
 import { API_URL } from '../utils/api.js';
+import { loadRates, withHistory } from '../utils/fx.js';
 import { setAsideView } from '../utils/money-homes.js';
 import TaxQuarters from './TaxQuarters.jsx';
 import { getToday, nativeCurrency, getVenueInfo } from '../utils/utils.js';
@@ -141,18 +142,20 @@ export default function TaxReportView({ token, onClose, bankrollId = null, prepa
     let live = true;
     // A preparer's link (Features 19): the one year, read-only, from the link alone.
     if (preparer) {
-      fetch(`${API_URL}/tax-link/${encodeURIComponent(preparer.token)}`)
-        .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
-        .then(({ ok, j }) => {
-          if (!live) return;
-          if (!ok) { setError(j.error || 'This link does not open.'); return; }
-          yearChosen.current = true;
-          setYearRaw(Number(j.year));
-          setEntries(j.entries || []);
-          setTransactions(j.transactions || []);
-          setTaxPct(j.taxSetAsidePct);
-        }).catch(() => { if (live) setError('No connection. Try again.'); });
-      fetch(`${API_URL}/exchange-rates`).then((r) => r.json()).then((j) => { if (live) setRates(j.rates || null); }).catch(() => {});
+      // The link carries the player's rate history (fx), so its figures are the player's (utils/fx.js).
+      Promise.all([
+        fetch(`${API_URL}/tax-link/${encodeURIComponent(preparer.token)}`).then((r) => r.json().then((j) => ({ ok: r.ok, j }))),
+        loadRates(null),
+      ]).then(([{ ok, j }, { rates }]) => {
+        if (!live) return;
+        if (!ok) { setError(j.error || 'This link does not open.'); return; }
+        yearChosen.current = true;
+        setYearRaw(Number(j.year));
+        setEntries(j.entries || []);
+        setTransactions(j.transactions || []);
+        setTaxPct(j.taxSetAsidePct);
+        setRates(rates ? withHistory({ ...rates }, j.fx) : null);
+      }).catch(() => { if (live) setError('No connection. Try again.'); });
       return () => { live = false; };
     }
     fetch(`${API_URL}/tax-report/entries`, { headers: { Authorization: 'Bearer ' + token } })
@@ -163,7 +166,8 @@ export default function TaxReportView({ token, onClose, bankrollId = null, prepa
       .then((r) => (r.ok ? r.json() : { transactions: [] }))
       .then((j) => { if (live) setTransactions(j.transactions || []); })
       .catch(() => {});
-    fetch(`${API_URL}/exchange-rates`).then((r) => r.json()).then((j) => { if (live) setRates(j.rates || null); }).catch(() => {});
+    // Today's rates with this player's history (utils/fx.js): a past result counts at its own day's rate.
+    loadRates(token).then(({ rates }) => { if (live) setRates(rates); });
     // Phase 10: the set-aside rate (money_settings.taxSetAsidePct, the dashboard's 30% default).
     fetch(`${API_URL}/bankrolls/money/homes`, { headers: { Authorization: 'Bearer ' + token } }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j) { setTaxPct(j.taxSetAsidePct); setTaxPaid(j.taxPaid || {}); } }).catch(() => {});
     return () => { live = false; };

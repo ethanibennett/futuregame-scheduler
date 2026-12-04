@@ -8,6 +8,7 @@ import { SkeletonBlocks } from './SkeletonBankroll.jsx';
 import ShareMenu from './ShareMenu.jsx';
 import WrapUpViewer from './WrapUpViewer.jsx';
 import { API_URL } from '../utils/api.js';
+import { loadRates } from '../utils/fx.js';
 import { tournamentPreviewQuery } from '../utils/standing-ui.js';
 import {
   getToday, getNow, currencySymbol, nativeCurrency,
@@ -284,7 +285,8 @@ function TrackingEntryRow({ entry, onEdit, onDelete, isEditing, onUpdate, onCanc
   useOpenSpring(open, rowRef, '.cal-event-detail');
   const from = nativeCurrency(entry.venue, entry.currency);
   const to = displayCurrency === 'NATIVE' ? from : displayCurrency;
-  const cv = (val) => convertAmount(val, from, to, exchangeRates);
+  // At the result's own day's rate (utils/fx.js, 2026-12-04), as the server books it.
+  const cv = (val) => convertAmount(val, from, to, exchangeRates, isoDay(entry.date));
   const fmt = (val) => formatCurrencyAmount(val, to);
   const fmtSigned = (val) => { const c = cv(val); return (c >= 0 ? '+' : '') + formatCurrencyAmount(c, to); };
 
@@ -575,11 +577,12 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
   const [ratesStale, setRatesStale] = useState(false);
 
   useEffect(() => {
-    fetch(API_URL + '/exchange-rates')
-      .then(r => r.json())
-      .then(data => { setExchangeRates(data.rates); setRatesStale(data.stale); })
-      .catch(() => { setExchangeRates({ EUR:0.91, GBP:0.79, CAD:1.36, AUD:1.53, JPY:149.5, USD:1 }); setRatesStale(true); });
-  }, []);
+    // Today's rates with this player's history (utils/fx.js): a past result counts at its own day's rate.
+    loadRates(token).then(({ rates, stale }) => {
+      if (rates) { setExchangeRates(rates); setRatesStale(stale); }
+      else { setExchangeRates({ EUR:0.91, GBP:0.79, CAD:1.36, AUD:1.53, JPY:149.5, USD:1 }); setRatesStale(true); }
+    });
+  }, [token]);
 
   // Bankrolls (beta, admins only): App's useBankrolls, shared with the home (one summary). For
   // everyone else `bk.selected` is 'all', the filter is the identity, and `formBankrolls` is null
@@ -632,8 +635,9 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       // (which fmtStat labels it).
       const to = displayCurrency === 'NATIVE' ? 'USD' : displayCurrency;
       const cost = (e.buyin || 0) * (e.num_entries || 1);
-      totalBuyins += convertAmount(cost, from, to, exchangeRates);
-      if (e.cashed) { totalCashes += convertAmount(e.cash_amount || 0, from, to, exchangeRates); eventsCashed++; }
+      const day = isoDay(e.date);   // each at its own day's rate (utils/fx.js)
+      totalBuyins += convertAmount(cost, from, to, exchangeRates, day);
+      if (e.cashed) { totalCashes += convertAmount(e.cash_amount || 0, from, to, exchangeRates, day); eventsCashed++; }
       if (isPOYEligible(e)) {
         const pts = calculatePOYPoints(e.buyin, e.finish_place, e.total_entries, !!e.cashed, e.event_name);
         if (pts !== null) poyScores.push(pts);
@@ -715,7 +719,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
   const chartEvents = useMemo(() => trackingData
     .map((e) => ({
       date: isoDay(e.date),
-      shareCents: Math.round(convertAmount(resultMoney(e).net, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates) * 100),
+      shareCents: Math.round(convertAmount(resultMoney(e).net, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates, isoDay(e.date)) * 100),
       game: e.event_name || null,
     }))
     .filter((e) => e.date), [trackingData, exchangeRates]);
@@ -729,7 +733,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       let g = out[out.length - 1];
       if (!g || g.key !== key) { g = { key, items: [], net: 0 }; out.push(g); }
       g.items.push(it);
-      if (it.entry) g.net += convertAmount(resultMoney(it.entry).net, nativeCurrency(it.entry.venue), netCode, exchangeRates);
+      if (it.entry) g.net += convertAmount(resultMoney(it.entry).net, nativeCurrency(it.entry.venue, it.entry.currency), netCode, exchangeRates, isoDay(it.entry.date));
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1008,8 +1012,8 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
       ) : cashOn && resultsKind === 'all' ? (
         <Suspense fallback={null}>
           <ResultsAll token={token} bk={bk} entries={trackingData} isoDay={isoDay} exchangeRates={exchangeRates} onLog={onLog}
-            resultNet={(e) => Math.round(convertAmount(resultMoney(e).net, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates) * 100)}
-            resultCost={(e) => Math.round(convertAmount(resultMoney(e).cost, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates) * 100)}
+            resultNet={(e) => Math.round(convertAmount(resultMoney(e).net, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates, isoDay(e.date)) * 100)}
+            resultCost={(e) => Math.round(convertAmount(resultMoney(e).cost, nativeCurrency(e.venue, e.currency), 'USD', exchangeRates, isoDay(e.date)) * 100)}
             renderEntry={(entry, opts = {}) => (
               <TrackingEntryRow
                 defaultOpen={!!opts.defaultOpen}
@@ -1193,7 +1197,7 @@ export default function TrackingView({ trackingData: allTrackingData, tournament
               <MonthBreak monthKey={g.key} count={g.items.length} net={g.net} fmtNet={fmtMonthNet} toDate={monthsToDate[gi]} />
               {g.items.map(({ entry, dnp }) => (bankrollOn && listView === 'lines' && entry && (mttSplit || openLine !== entry.id)) ? (() => {
                 const m = resultMoney(entry);
-                const conv = (v) => convertAmount(v, nativeCurrency(entry.venue, entry.currency), netCode, exchangeRates);
+                const conv = (v) => convertAmount(v, nativeCurrency(entry.venue, entry.currency), netCode, exchangeRates, isoDay(entry.date));
                 return (
                   <ResultLine key={'l' + entry.id} date={fmtDay(isoDay(entry.date))} venue={entry.venue} property={entry.property}
                     game={entry.event_name} tone={m.net} played={formatCurrencyAmount(Math.round(conv(m.cost)), netCode)}
