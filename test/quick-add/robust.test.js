@@ -247,3 +247,34 @@ test('a cash game\'s third number is its straddle: "$2/2/5" is $2/$2 with a $5 s
   const mtt = normalizeDraft({ ...ownerPlo(), gameMode: 'mtt', currency: null, blinds: { stakes: '25/50/50' } }, {}).hand.blinds;
   assert.equal(mtt.straddle, undefined);
 });
+
+/* "J44hxx" (owner, 2026-12-04: "that means that the suits of the 44 are not hearts. It's fine to assign a random suit to
+   them but it needs to not change the texture of the board"): an x is a suit the token does not name, the suits filled
+   in keep the board as typed, and a suit the model gave that the letters rule out is dropped. */
+const flopHand = (flop, turn = '9c', river = '2d') => ({
+  gameType: 'NLH', gameMode: 'cash', currency: '$', blinds: { sb: 1, bb: 2 }, tableSize: 6, othersFolded: true,
+  players: [{ position: 'BTN', isHero: true }, { position: 'BB', isHero: false }],
+  streets: [
+    { name: 'Preflop', cards: [{ player: 0, cards: 'AhKd' }], actions: [{ player: 0, action: 'raise', toAmount: 6 }, { player: 1, action: 'call' }] },
+    { name: 'Flop', board: flop, actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+    { name: 'Turn', board: turn, actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+    { name: 'River', board: river, actions: [{ player: 1, action: 'check' }, { player: 0, action: 'check' }] },
+  ],
+});
+const J44_TEXT = 'I open AhKd on the button, bb calls. Flop J44hxx, x x. Turn 9c x x. River 2d x x.';
+test('"J44hxx" is a flop with one heart: the 4s take two other suits, whatever the model wrote', () => {
+  const suits = (b) => b.match(/../g).map((c) => c[1]);
+  for (const flop of ['J44hxx', 'Jh4x4x', 'Jh4h4x', 'Jx4h4x', 'Jh4h4d', 'J44']) {
+    const board = normalizeDraft(flopHand(flop), { text: J44_TEXT }).hand.streets.slice(1).map((s) => s.cards.board).join('');
+    assert.match(board, /^Jh4[sdc]4[sdc]9c2d$/, flop);
+    // Rainbow through the turn: the 4s avoid the turn's club as well as the heart.
+    assert.equal(new Set(suits(board.slice(0, 8))).size, 4, flop + ' ' + board);
+  }
+  // With no text the board as the model wrote it still fills to no new flush draw: never a second heart.
+  assert.equal(normalizeDraft(flopHand('Jh4x4x'), {}).hand.streets[1].cards.board, 'Jh4s4d');
+  // A holding's x's likewise: "AAK5ssxx" stays single suited when the model gave the x's one suit.
+  const plo = { ...flopHand('Jh4x4x'), gameType: 'PLO' };
+  plo.streets[0] = { ...plo.streets[0], cards: [{ player: 0, cards: 'AsAdKs5d' }] };
+  const hero = normalizeDraft(plo, { text: 'I open AAK5ssxx on the button. Flop J44hxx' }).hand.streets[0].cards.hero;
+  assert.match(hero, /^AsAdKs5[hc]$|^AsA[hc]Ks5d$/, hero);
+});

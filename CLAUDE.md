@@ -869,7 +869,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   `parseStakes` reads stakes with words around them ("1/2k bba", "NL200"). **Typed cards win** (2026-11-19, the owner's "QQJ4shsh" and
   "AQ5hch" came back Qd Qs Jh 4h and Ac Qh 5s: the model turned the letters into counts): `normalizeDraft(draft, { text })`
   reads every card token of a typed description in code (`cardsAsTyped`) and a holding or a street's board with those
-  ranks takes its suits; "AAK5ssxx" is As Ax Ks 5x (`parseCards`). **A hand run twice or three times is stored**
+  ranks takes its suits; "AAK5ssxx" is As Ax Ks 5x (`parseCards`). An x is a suit those cards do not name, and no
+  two x's of one token share a suit (owner, 2026-12-04: "J44hxx" means "the suits of the 44 are not hearts … it needs to
+  not change the texture of the board"): a suit the model gave that the letters rule out is dropped, and a board card
+  given by rank alone takes the suit least on the board at its street, then at each later street (`pickSuits`), so
+  "J44hxx" with a turn 9c is Jh 4s 4d. **A hand run twice or three times is stored**
   (`runs`, `runsFrom` = the street after the last action, a later run's cards as `board2`/`board3`); a run's card nobody
   named ("brick brick") is dealt face down on the felt (`runRows` in `poker-engine.js`); a later run's row holds only its
   own cards, under run 1's, and each run's winner tag sits beside its cards, never on a card or a seat (`placeRunTags`);
