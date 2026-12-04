@@ -662,7 +662,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   keyed `cs:<id>` / `te:<id>`, the player's own; it outlives a delete so Put back finds it). Reports' facts carry
   `focus`, `tilt`, `sleep`, and Focus, Tilt and Sleep are reports (`MIND_SCALES` in utils/bankroll-reports.js), so the
   hourly when tired is the Sleep report's Tired row. Custom scales are not built. `npm run test:mental-notes` (ports
-  5150-5159). The
+  5150-5159).
+  **Rakeback, comps and promos** (same picks, 29): Comps and Promos are income kinds beside Rakeback (lib/bankroll-
+  transactions.js CATEGORIES; `PLAY_EXTRAS` in utils/transactions.js), and an income row can name its `room`
+  (`bankroll_transactions.room`, on Reports' facts, so a room filter keeps that room's extras). The income form, for
+  those three, asks the Room (offering the rooms of the month's cash) and a rate Per hour played, and Fill in puts the
+  rate times the hours logged there that month in the amount. Reports shows **Per hour with rakeback** beside Cash per
+  hour (`summaryStats(facts, { extras })`: the extras under the same filters but the type). `npm run test:play-extras`
+  (ports 5160-5169); guards: controls `income-extras`, clipping's expenses pass. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

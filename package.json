@@ -85,6 +85,7 @@
     "test:result-prompts": "node test/result-prompts.test.js",
     "test:run-facts": "node test/run-facts.test.js",
     "test:linked-hands": "node test/linked-hands.test.js",
+    "test:play-extras": "node test/play-extras.test.js",
     "test:mental-notes": "node test/mental-notes.test.js",
     "test:weekly-review": "node test/weekly-review.test.js",
     "test:cash-share": "node test/cash-share.test.js",

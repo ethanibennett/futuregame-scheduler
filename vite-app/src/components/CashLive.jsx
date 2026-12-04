@@ -136,7 +136,9 @@ export function LiveCashBar({ enabled, token, currentView, onOpen }) {
   const line = stopLine(st, session);
   return (
     <div className={'cs-bar' + (st && st.reached ? ' is-at-stop' : '')} role="status" aria-label="Cash session running">
-      <button type="button" className="cs-t cs-bar-text cs-bar-tap" onClick={() => setStopOpen(true)} aria-label="Your stop">
+      {/* The bar's own line, tappable to Your stop: text read with the bar, not a pill (cs-bar-link: the controls guard's
+          text link, never centred in a box). */}
+      <button type="button" className="cs-t cs-bar-text cs-bar-tap cs-bar-link" onClick={() => setStopOpen(true)} aria-label="Your stop">
         <span className="cs-dot" aria-hidden="true">●</span>{' '}
         <b className="cs-bar-clock">{formatClock(liveElapsed(session, Date.now(), skew))}</b>
         {line ? ` · ${line}` : `${what ? ` · ${what}` : ''} · ${formatCurrencyAmount(session.buy_in, session.currency)} in`}

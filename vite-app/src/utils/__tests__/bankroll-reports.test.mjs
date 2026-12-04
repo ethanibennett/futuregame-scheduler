@@ -8,7 +8,7 @@ import {
   clearAll, activeCount, summaryParts, fixedLabel, rangeWindow, rangeLabel, yearOptions, weekdayOf, daypartOf,
   hourLabel, buyinBand, kindOf,
 } from '../bankroll-filters.js';
-import { buildReport, summaryStats, barLayout, rateKindFor, reportAvailability, REPORTS } from '../bankroll-reports.js';
+import { buildReport, summaryStats, barLayout, rateKindFor, reportAvailability, REPORTS, isPlayExtra } from '../bankroll-reports.js';
 
 // The local hour of a cash session's start is read in the viewer's zone; the tests fix it by
 // reading the hour straight out of the ISO string.
@@ -296,4 +296,19 @@ test('mental game notes: hourly by sleep, only what was noted, the rest missing'
   assert.equal(r.missing, 1);
   assert.deepEqual(buildReport(facts, 'tilt').rows.map((x) => x.label), ['Tilted']);
   assert.equal(reportAvailability(F).focus, false);
+});
+
+test('rakeback, comps and promos: the cash hourly with them, from the extras passed or the facts', () => {
+  const facts = prepareFacts([
+    C(21, '2026-11-02', { profit: 300, hours: 5 }),
+    C(22, '2026-11-03', { profit: -100, hours: 5 }),
+    X(21, '2026-11-30', { type: 'income', profit: 60, category: 'comps', room: 'Parx' }),
+    X(22, '2026-11-30', { type: 'income', profit: 40, category: 'rakeback' }),
+    X(23, '2026-11-30', { type: 'income', profit: 500, category: 'staking' }),   // not money a room gave back
+  ], { localHour });
+  const s = summaryStats(facts);
+  assert.deepEqual([s.cash.hourly, s.cash.extras, s.cash.hourlyWith], [20, 100, 30]);
+  const cashOnly = facts.filter((f) => f.kind === 'cash');
+  assert.equal(summaryStats(cashOnly).cash.hourlyWith, null);
+  assert.equal(summaryStats(cashOnly, { extras: facts.filter(isPlayExtra) }).cash.hourlyWith, 30);
 });

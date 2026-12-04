@@ -3,7 +3,7 @@ import { formatCurrencyAmount, MINUS, getToday } from '../utils/utils.js';
 import {
   prepareFacts, applyFilters, normaliseFilters, emptyFilters, activeCount, summaryParts, fixedLabel, optionsFor, clearAll,
 } from '../utils/bankroll-filters.js';
-import { REPORTS, buildReport, summaryStats, barLayout, reportAvailability } from '../utils/bankroll-reports.js';
+import { REPORTS, buildReport, summaryStats, barLayout, reportAvailability, isPlayExtra } from '../utils/bankroll-reports.js';
 import { bbColumn, bbFigures, bbBasis } from '../utils/bb-hr.js';
 import BankrollFilters, { Chip } from './BankrollFilters.jsx';
 import { LoadFailed } from './EmptyState.jsx';
@@ -160,7 +160,10 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
   const names = useMemo(() => new Map([['main', 'Main'], ...(bk.bankrolls || []).filter((b) => b.id !== 'main').map((b) => [String(b.id), b.name])]), [bk.bankrolls]);
   const facts = state.facts;
   const shown = useMemo(() => applyFilters(facts, filters, today), [facts, filters, today]);
-  const stats = useMemo(() => summaryStats(shown), [shown]);
+  // Rakeback, comps and promos (bankroll catalogue 29) under the same filters but the type, so "Cash" alone still
+  // shows the cash hourly with what the rooms gave back.
+  const extras = useMemo(() => applyFilters(facts, { ...filters, types: [] }, today).filter(isPlayExtra), [facts, filters, today]);
+  const stats = useMemo(() => summaryStats(shown, { extras }), [shown, extras]);
   const avail = useMemo(() => reportAvailability(shown), [shown]);
   const rep = useMemo(() => buildReport(shown, report), [shown, report]);
 
@@ -216,6 +219,10 @@ export default function BankrollReports({ bk, bankrollKey, currency }) {
               note={[t.n && `${t.n} events`, c.n && `${c.n} sessions`].filter(Boolean).join(' · ') || 'Nothing played'} />
             <Stat label="Cash per hour" value={c.hourly == null ? '—' : signed(c.hourly)} tone={tone(c.hourly)}
               note={c.n ? `${c.hours.toFixed(1)} h · ${c.wins} of ${c.n} up` : 'No cash sessions'} />
+            {c.hourlyWith != null && (
+              <Stat label="Per hour with rakeback" value={signed(c.hourlyWith)} tone={tone(c.hourlyWith)}
+                note={`${signed(c.extras)} rakeback, comps and promos`} />
+            )}
             {bbTiles}
             <Stat label="Tournament ROI" value={pct(t.roi)} tone={tone(t.roi)}
               note={t.n ? `${signed(t.profit)} on ${money(t.cost)}` : 'No tournaments'} />

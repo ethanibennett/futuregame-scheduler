@@ -35,7 +35,7 @@ function lengthBand(h) {
 
 const CATEGORY_LABELS = {
   travel: 'Travel', lodging: 'Lodging', food: 'Food', entry_fees: 'Entry fees', coaching: 'Coaching', software: 'Software',
-  tips: 'Tips', equipment: 'Equipment', fees: 'Fees', other: 'Other', rakeback: 'Rakeback', bonus: 'Bonus', staking: 'Staking', sponsorship: 'Sponsorship',
+  tips: 'Tips', equipment: 'Equipment', fees: 'Fees', other: 'Other', rakeback: 'Rakeback', comps: 'Comps', promos: 'Promos', bonus: 'Bonus', staking: 'Staking', sponsorship: 'Sponsorship',
 };
 const catLabel = (c) => CATEGORY_LABELS[c] || (c ? c[0].toUpperCase() + c.slice(1).replace(/_/g, ' ') : 'Other');
 
@@ -165,11 +165,17 @@ export function reportAvailability(facts) {
  * net: everything (expenses included). Tournaments: events, bullets, cost, profit, roi, itm.
  * Cash: sessions, hours, profit, hourly, bbhr ({ bb, BB }, null with no cash). Expenses: rows, net (income less spend).
  */
-export function summaryStats(facts) {
+// The income a room gives back for playing (rakeback, comps, promos; utils/transactions.js PLAY_EXTRAS), as facts.
+const EXTRA_CATS = new Set(['rakeback', 'comps', 'promos']);
+export const isPlayExtra = (f) => f.type === 'income' && EXTRA_CATS.has(f.category);
+
+export function summaryStats(facts, { extras = null } = {}) {
   const s = {
     net: 0, played: 0,
     tournament: { n: 0, bullets: 0, cost: 0, profit: 0, cashes: 0, roi: null },
-    cash: { n: 0, hours: 0, profit: 0, hourly: null, wins: 0, bbhr: null },
+    // extras / hourlyWith (bankroll catalogue 29): rakeback, comps and promos over the same filters but the type,
+    // and the cash hourly with them added; null when there are none.
+    cash: { n: 0, hours: 0, profit: 0, hourly: null, wins: 0, bbhr: null, extras: 0, hourlyWith: null },
     expenses: { n: 0, net: 0 },
   };
   const bb = bbAccumulator();
@@ -190,6 +196,9 @@ export function summaryStats(facts) {
   s.tournament.roi = s.tournament.cost > 0 ? s.tournament.profit / s.tournament.cost : null;
   s.cash.hourly = s.cash.hours > 0 ? s.cash.profit / s.cash.hours : null;
   if (s.cash.n) s.cash.bbhr = bb.result();
+  for (const f of extras || facts.filter(isPlayExtra)) s.cash.extras += f.profit || 0;
+  s.cash.extras = Math.round(s.cash.extras * 100) / 100;
+  if (s.cash.extras !== 0 && s.cash.hours > 0) s.cash.hourlyWith = (s.cash.profit + s.cash.extras) / s.cash.hours;
   return s;
 }
 

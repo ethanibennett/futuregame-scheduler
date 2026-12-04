@@ -134,7 +134,7 @@ const EXPENSE_LABELS = {
 // the rake paid, business income or other income), nor on a staking settlement's character. The
 // report says so rather than guessing.
 const INCOME_LABELS = {
-  rakeback: 'Rakeback', bonus: 'Bonus / promotion', staking: 'Staking settlement received',
+  rakeback: 'Rakeback', comps: 'Comps', promos: 'Promotions', bonus: 'Bonus / promotion', staking: 'Staking settlement received',
   sponsorship: 'Prop / sponsorship', coaching: 'Coaching income', other: 'Other income',
 };
 

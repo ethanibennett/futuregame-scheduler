@@ -38,7 +38,7 @@ App Store review build.
 | 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |
 | 27 | Is my win rate real? | To do |
 | 28 | A calendar heat map | Shipped 2026-12-04 (the Overview: Month, a played day listing its results, or Year, the twelve months as squares) |
-| 29 | Rakeback, comps and promos | To do |
+| 29 | Rakeback, comps and promos | Shipped 2026-12-04 (Comps and Promos beside Rakeback, each naming its room; a rate per hour fills the amount; Reports' hourly with and without) |
 | 30 | Mental game notes | Shipped 2026-12-04 (focus, tilt and sleep on a session's page and a result's card; Reports by each. Custom scales not built) |
 | 31 | The Apple Watch at the table | To do (Mac build) |
 | 32 | Home-screen widgets | To do (Mac build) |

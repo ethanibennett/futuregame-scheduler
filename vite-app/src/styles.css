@@ -17308,7 +17308,11 @@
     }
     .tx-title {
       flex: 1 1 auto;
-      height: calc(var(--subrow) * 3);
+      /* 3r, plus 1r below for the descenders' paint (overflow: hidden for the ellipsis), cancelled by an equal
+         negative margin: "Expenses" lost its p's tail by 3px where text-box-trim is not honoured (2026-12-04). */
+      height: calc(var(--subrow) * 4);
+      padding-bottom: var(--subrow);
+      margin-bottom: calc(var(--subrow) * -1);
       padding-top: calc(var(--subrow) * 2 - 1cap);
       font-family: var(--font-condensed);
       font-weight: var(--fw-bold);

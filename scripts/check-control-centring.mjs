@@ -2216,6 +2216,16 @@ function finalize(c) {
   };
   step('expenses', toExpenses);
   step('expense-add', async () => { await toExpenses(); await click('.tx-sec .bk-head-btn', 800); });
+  // Comps in the income form (bankroll catalogue 29): Room, Per hour played, and Fill in once the room has hours.
+  step('income-extras', async () => {
+    await toExpenses(); await click('.tx-sec .bk-head-btn', 800);
+    await click('.tx-sheet .tx-seg2 button:has-text("Income")', 300);
+    await click('.tx-sheet .tx-chip:has-text("Comps")', 300);
+    const room = await p.evaluate(() => { const o = document.querySelector('#tx-rooms option'); return o ? o.value : ''; });
+    await p.locator('.tx-sheet .bk-field:has-text("Room") input').fill(room || 'Parx Casino');
+    await p.locator('.tx-sheet .bk-field:has-text("Per hour played") input').fill('2');
+    await p.waitForTimeout(600);
+  });
   step('expenses-all', async () => { await toExpenses(); await p.locator('.tx-sec .bk-actions .bk-btn').nth(1).click({ timeout: 8000 }); await p.waitForTimeout(800); });
   step('trip', async () => {
     await toExpenses();

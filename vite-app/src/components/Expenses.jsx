@@ -16,6 +16,7 @@ import TicketsCard from './TicketsCard.jsx';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useHideBankrollFab } from '../hooks/useBankrollFab.js';
+import './play-extras.css';
 import { FirstRun, LoadFailed } from './EmptyState.jsx';
 import { Bone } from './SkeletonBankroll.jsx';
 import { useToast } from '../contexts/ToastContext.jsx';
@@ -24,7 +25,7 @@ import { CURRENCY_CONFIG, convertAmount, nativeCurrency, getToday, normaliseDate
 import { BANKROLL_ALL, BANKROLL_MAIN, bankrollQuery, entryBankrollKey } from '../utils/bankrolls.js';
 import {
   EXPENSE_CATEGORIES, INCOME_CATEGORIES, categoryLabel, totalsByCategory, inYear, tripPnl, isOutsideRoll, OUTSIDE_ROLL_LABEL,
-  transactionsToCsv, parseAmount, shortDay, tripRange, signedAmount,
+  transactionsToCsv, parseAmount, shortDay, tripRange, signedAmount, PLAY_EXTRAS,
 } from '../utils/transactions.js';
 
 const CURRENCIES = Object.keys(CURRENCY_CONFIG);
@@ -153,6 +154,30 @@ function TxSheet({ api, toast, tx, preset, bankrolls, trips, events, onSaved, on
   const [note, setNote] = useState(start.note || '');
   const [busy, setBusy] = useState(false);
   const parsed = parseAmount(amount);
+  // Rakeback, comps and promos (bankroll catalogue 29): the room they came from, and a rate per hour played there that
+  // fills the amount in from the hours of cash logged at that room in the entry's month (Reports' facts).
+  const [room, setRoom] = useState(start.room || '');
+  const [rate, setRate] = useState('');
+  const extra = kind === 'income' && PLAY_EXTRAS.has(category);
+  const month = String(date || '').slice(0, 7);
+  const [monthCash, setMonthCash] = useState(null);
+  useEffect(() => {
+    if (!extra || !/^\d{4}-\d{2}$/.test(month)) return undefined;
+    let live = true;
+    const [y, m] = month.split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    setMonthCash(null);
+    api('GET', `/reports?bankroll=all&currency=USD&from=${month}-01&to=${month}-${String(last).padStart(2, '0')}`)
+      .then((j) => { if (live) setMonthCash((j.facts || []).filter((f) => f.type === 'cash')); })
+      .catch(() => { if (live) setMonthCash([]); });
+    return () => { live = false; };
+  }, [extra, month, api]);
+  const monthRooms = useMemo(() => [...new Set((monthCash || []).map((f) => String(f.room || '').trim()).filter(Boolean))], [monthCash]);
+  const roomKey = room.trim().toLowerCase();
+  const roomHours = monthCash && roomKey ? monthCash.filter((f) => String(f.room || '').trim().toLowerCase() === roomKey).reduce((h, f) => h + (Number(f.hours) || 0), 0) : null;
+  const rateN = parseAmount(rate);
+  const fill = rateN && roomHours > 0 ? Math.round(rateN * roomHours * 100) / 100 : null;
+  const monthName = /^\d{4}-\d{2}$/.test(month) ? new Date(month + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) : '';
   const cats = kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   const pickKind = (k) => {
@@ -179,7 +204,7 @@ function TxSheet({ api, toast, tx, preset, bankrolls, trips, events, onSaved, on
       kind, category, amount: parsed, currency, date, bankroll,
       tripId: tripId === '' ? null : Number(tripId),
       tournamentId: tournamentId === '' ? null : Number(tournamentId),
-      series, note, ...(again === true ? { allowDuplicate: true } : {}),
+      series, note, room: extra ? room.trim() || null : null, ...(again === true ? { allowDuplicate: true } : {}),
     };
     try {
       if (editing) await api('PUT', `/transactions/${tx.id}`, body);
@@ -237,6 +262,26 @@ function TxSheet({ api, toast, tx, preset, bankrolls, trips, events, onSaved, on
           </button>
         ))}
       </div>
+      {extra && (
+        <>
+          <div className="bk-fields tx-fields">
+            <Field label="Room"><input value={room} maxLength={80} list="tx-rooms" placeholder="Where it came from" onChange={(e) => setRoom(e.target.value)} /></Field>
+            <Field label="Per hour played"><input value={rate} inputMode="decimal" placeholder="Optional" onChange={(e) => setRate(e.target.value)} /></Field>
+          </div>
+          <datalist id="tx-rooms">{monthRooms.map((r) => <option key={r} value={r} />)}</datalist>
+          <p className="tx-line tx-rate-line">
+            {!roomKey ? 'Name the room to fill it in from a rate'
+              : roomHours == null ? 'Reading your hours there'
+                : roomHours > 0 ? `${Math.round(roomHours * 10) / 10} h of cash at ${room.trim()} in ${monthName}`
+                  : `No cash logged at ${room.trim()} in ${monthName}`}
+          </p>
+          {fill != null && (
+            <div className="bk-actions tx-rate-actions">
+              <button type="button" className="bk-btn tx-rate-fill" onClick={() => setAmount(String(fill))}><span>{`Fill in ${money(fill, currency)}`}</span></button>
+            </div>
+          )}
+        </>
+      )}
       <div className="bk-fields tx-fields">
         <Field label="Note" wide><input value={note} maxLength={200} placeholder="Optional" onChange={(e) => setNote(e.target.value)} /></Field>
         <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>

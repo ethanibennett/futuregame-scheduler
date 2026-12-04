@@ -24,6 +24,9 @@ export const EXPENSE_CATEGORIES = [
 ];
 export const INCOME_CATEGORIES = [
   { key: 'rakeback', label: 'Rakeback' },
+  // A casino's comps and a room's or site's promotions (2026-12-04, docs/catalogues/bankroll-standard 29).
+  { key: 'comps', label: 'Comps' },
+  { key: 'promos', label: 'Promos' },
   { key: 'bonus', label: 'Bonus' },
   { key: 'staking', label: 'Staking' },
   { key: 'sponsorship', label: 'Sponsor' },
@@ -33,8 +36,12 @@ export const INCOME_CATEGORIES = [
 // Longer names where there is room (lists, CSV, the tax report).
 const LONG = {
   expense: { entry_fees: 'Entry / registration fees', software: 'Software / subscriptions', tips: 'Dealer tips' },
-  income: { bonus: 'Bonus / promotion', staking: 'Staking settlement received', sponsorship: 'Prop / sponsorship', coaching: 'Coaching income', other: 'Other income' },
+  income: { promos: 'Promotions', bonus: 'Bonus / promotion', staking: 'Staking settlement received', sponsorship: 'Prop / sponsorship', coaching: 'Coaching income', other: 'Other income' },
 };
+
+// The money a room gives back for playing there: counted beside the cash hourly in Reports ("with rakeback"), and the
+// income kinds that name a room and can be filled in from a rate per hour played there.
+export const PLAY_EXTRAS = new Set(['rakeback', 'comps', 'promos']);
 
 export function categoriesFor(kind) {
   return kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;

@@ -1006,6 +1006,14 @@ function scan(rootSel) {
       await p.waitForTimeout(400);
     };
     await sheet('expense add', () => p.locator('.tx-sec .bk-head-btn').first().click({ timeout: 4000 }));
+    // Comps in the income form (bankroll catalogue 29): its Room, the rate and the hours line, a long room named.
+    await sheet('income, comps from a rate', async () => {
+      await p.locator('.tx-sec .bk-head-btn').first().click({ timeout: 4000 });
+      await p.locator('.tx-sheet .tx-seg2 button:has-text("Income")').click({ timeout: 4000 });
+      await p.locator('.tx-sheet .tx-chip:has-text("Comps")').click({ timeout: 4000 });
+      await p.locator('.tx-sheet .bk-field:has-text("Room") input').fill("Harrah's Philadelphia Casino and Racetrack Poker Room");
+      await p.locator('.tx-sheet .bk-field:has-text("Per hour played") input').fill('2');
+    });
     await sheet('expenses all', () => p.locator('.tx-sec .bk-actions .bk-btn').nth(1).click({ timeout: 4000 }));
     await sheet('trips', () => p.locator('.tx-sec .bk-actions .bk-btn').nth(0).click({ timeout: 4000 }));
     await sheet('trip', async () => {

@@ -1,0 +1,12 @@
+/* Rakeback, comps and promos in the income form (Expenses.jsx TxSheet; bankroll catalogue 29): Room 17g | Per hour
+   played 17g in the form's own field grid, the hours line under them, and Fill in, 17g, under that. The line keeps one
+   row: a long room name ends in an ellipsis, its descenders' room from 1r of padding cancelled by an equal negative
+   margin (CLAUDE.md, the clipping guard). */
+.bk-btn.tx-rate-fill { width: calc(var(--gu) * 17); }
+.tx-line.tx-rate-line {
+  box-sizing: border-box;
+  height: calc(var(--subrow) * 4);
+  padding-bottom: var(--subrow);
+  margin-bottom: calc(var(--subrow) * -1);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
