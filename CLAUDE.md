@@ -614,7 +614,9 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   blinds left out come from the clock. `GET /api/tracking` adds each result's run from the player's own updates:
   `entry_level`, `entry_bb`, `start_stack` (the first), `bust_level`, `bust_sb`, `bust_bb` (the last bust), `bust_stack`,
   `bust_stack_bb` (the update before it); the result card reads "In at level 6 · out at level 14 (2K/4K) with 22 BB".
-  `npm run test:run-facts` (ports 5110-5119). The
+  `npm run test:run-facts` (ports 5110-5119). Analytics reads the same run facts (12, 13): splits by Registered at,
+  Starting stack (BB), Flight and Bullets (`DIMENSIONS` in lib/analytics.js), and `bustCurve` ("Where your
+  tournaments end", by level or by big blinds left, beside the cashes; AnalyticsView `BustCurve`). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

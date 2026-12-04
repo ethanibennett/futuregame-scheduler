@@ -153,6 +153,43 @@ function Edge({ a }) {
   );
 }
 
+/*
+ * The bust curve (docs/catalogues/bankroll-standard 13): where the player's tournaments end, by the level and by the
+ * big blinds left, each band a bar against the busiest, with the cashes beside them. Nothing until a bust has a level
+ * or a stack recorded (a live update with the room's clock running).
+ */
+function BustCurve({ c }) {
+  const [by, setBy] = useState('level');
+  if (!c || c.busts - c.unknown <= 0) return null;
+  const bands = by === 'level' ? c.byLevel : c.byBB;
+  const max = Math.max(1, ...bands.map((b) => b.n));
+  return (
+    <section className="an-section" aria-labelledby="an-bust">
+      <h3 className="an-cell an-sec" id="an-bust">Where your tournaments end</h3>
+      <div className="an-chips" role="group" aria-label="Count busts by">
+        {[['level', 'By level'], ['bb', 'By big blinds']].map(([k, l]) => (
+          <button key={k} type="button" className="an-cell an-chip" aria-pressed={by === k} onClick={() => setBy(k)}>{l}</button>
+        ))}
+      </div>
+      <div className="an-bust" role="table" aria-label={by === 'level' ? 'Busts by level' : 'Busts by big blinds left'}>
+        {bands.map((b) => (
+          <div key={b.label} className="an-bust-row" role="row">
+            <span className="an-cell an-bust-lbl" role="cell">{b.label}</span>
+            <span className="an-bust-track" role="cell" aria-label={`${b.n}`}><span className="an-bust-bar" style={{ width: `${(b.n / max) * 100}%` }} /></span>
+            <span className="an-cell an-bust-n" role="cell">{b.n}</span>
+          </div>
+        ))}
+        <div className="an-bust-row is-cash" role="row">
+          <span className="an-cell an-bust-lbl" role="cell">In the money</span>
+          <span className="an-bust-track" role="cell" aria-label={`${c.cashes}`}><span className="an-bust-bar" style={{ width: `${Math.min(100, (c.cashes / max) * 100)}%` }} /></span>
+          <span className="an-cell an-bust-n" role="cell">{c.cashes}</span>
+        </div>
+      </div>
+      {c.unknown > 0 && <p className="an-p an-note">{c.unknown} bust{c.unknown === 1 ? ' has' : 's have'} no level or stack recorded: a live update with the room&rsquo;s clock running records it.</p>}
+    </section>
+  );
+}
+
 function Breakdowns({ a, money }) {
   const [dim, setDim] = useState('buyin');
   const b = a.breakdowns[dim];
@@ -242,6 +279,7 @@ export default function AnalyticsView({ onClose, bankroll = 'all' }) {
               <Overview a={a} money={money} />
               <Edge a={a} />
               <Breakdowns a={a} money={money} />
+              <BustCurve c={a.bustCurve} />
             </>
           )}
         </div>

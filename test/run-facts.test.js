@@ -47,6 +47,11 @@ const { createScratch, boot, runner } = require('./helpers/scratch-server');
       assert.deepStrictEqual(label('stack'), ['100 to 199 BB'], '20,000 at a 200 big blind');
       assert.deepStrictEqual(label('bullets'), ['Two']);
       assert.strictEqual(a.breakdowns.flight.missing, 1, 'not a flight');
+      // The bust curve (catalogue 13): out at level 12 with 8 BB, nothing cashed.
+      const c = a.bustCurve;
+      assert.deepStrictEqual([c.busts, c.cashes, c.unknown], [1, 0, 0]);
+      assert.deepStrictEqual(c.byLevel.filter((b) => b.n).map((b) => [b.label, b.n]), [['Levels 10-12', 1]]);
+      assert.deepStrictEqual(c.byBB.filter((b) => b.n).map((b) => [b.label, b.n]), [['Under 10 BB', 1]]);
     });
     await test('a level the clock cannot have said (0, 500) is not kept', async () => {
       await post({ stack: 7000, level: 500 });

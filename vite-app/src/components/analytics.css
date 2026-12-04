@@ -203,3 +203,14 @@
 .tab-panel[data-tab="tracking"] .an-lbl.an-lbl-2 { --p: 0.9574; }
 .tab-panel[data-tab="tracking"] .an-lbl.an-lbl-3 { --p: 1.9574; }
 .tab-panel[data-tab="tracking"] .an-lbl.an-lbl-3b { --p: 0; }
+/* The bust curve (AnalyticsView BustCurve; docs/catalogues/bankroll-standard 13): one 3r row a band, its label 10g,
+   a bar on a hairline track against the busiest band, the count right-aligned in 3g; the cashes last, in the
+   positive colour. */
+.an-bust { display: grid; row-gap: var(--subrow); }
+.an-bust-row { display: grid; grid-template-columns: calc(var(--gu) * 10) minmax(0, 1fr) calc(var(--gu) * 3); column-gap: var(--gu); align-items: center; height: calc(var(--subrow) * 3); }
+.an-bust-lbl { font-family: var(--font-condensed); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
+.an-bust-n { font-family: var(--font-condensed); font-size: var(--fs-sm); font-weight: var(--fw-bold); text-align: right; font-variant-numeric: var(--num-tabular); }
+.an-bust-track { position: relative; height: calc(var(--subrow) * 1.5); border-radius: var(--radius-xs); box-shadow: inset 0 0 0 var(--bw-hair) var(--border); overflow: hidden; }
+.an-bust-bar { position: absolute; inset: 0 auto 0 0; background: var(--text-muted); border-radius: var(--radius-xs); }
+.an-bust-row.is-cash .an-bust-bar { background: var(--pos, var(--ok)); }
+.an-bust-row.is-cash .an-bust-lbl { color: var(--pos, var(--ok)); }
