@@ -1035,9 +1035,13 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
     reports, a backer's notice, the owner API, `liveElapsed` for every clock), and Home's card and the live screen have
     Pause / Resume. The Mac compiles the native half (`ios-build-check`); the activity's new fields are optional.
     **The intent buttons are out of the island for now** (owner, 2026-12-04, on the phone: holding the island "opens the
-    app anyway"): with any `Button(intent:)` in `ActionRow` the expanded island drew blank (the simulator's pictures of
-    30 Nov showed it first) and a long press opened the app. `ActionRow` draws links only: Stack, and Open (Home) for a run
-    not started. The intents and `IslandActions` stay in both targets, to be debugged on a branch with `island-shots`.
+    app anyway"): with any `Button(intent:)` the expanded island drew blank (the simulator's pictures of 30 Nov showed it
+    first) and a long press opened the app. The island's `ActionRow` is `linksOnly`: Stack, and Open (Home) for a run not
+    started; the lock screen keeps every button (they drew on the owner's phone). To be debugged on a branch with
+    `island-shots`. **The lock screen's card fits 160 points** (iOS clips a taller one top and bottom; the owner's photo
+    the same night lost the top of the band at about 180): with the button row it is `tight` (a band of 18, the cash
+    card's "Since" beside its name, a tournament's name on one line and its late reg and note on one line, 6-8 gaps,
+    28-point buttons); the budget is in the comment over `LockScreenCard`.
     **Its pictures** (owner, 2026-11-30): the build check photographs the activity as iOS draws it, in the simulator
     (`scripts/island-shots.sh`, artifact `island-shots`, not a gate): the Debug app starts a made-up one at launch
     (`FG_ISLAND_DEMO=cash|paused|tournament|closed`, `IslandDemo`, no account), the script backgrounds it for the compact
