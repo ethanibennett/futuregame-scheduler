@@ -46,7 +46,7 @@ struct PairView: View {
                         .frame(maxWidth: .infinity)
                     Button("Cancel", role: .cancel) { store.cancelPairing() }
                 } else {
-                    Text("Say hands here and finish them on your phone.")
+                    Text("Run your cash session from the wrist: stack, rebuy, pause and cash out.")
                         .font(.footnote)
                     if let m = store.pairMessage {
                         Text(m).font(.footnote).foregroundStyle(.orange)
@@ -78,21 +78,40 @@ struct HomeView: View {
 
     var body: some View {
         List {
-            Section {
-                if store.sending {
-                    HStack {
-                        ProgressView()
-                        Text("Reading the hand…").font(.footnote)
+            // The cash session at the table (bankroll catalogue 31): its clock here, its buttons one tap in.
+            Section("Cash") {
+                if let c = store.cash {
+                    NavigationLink {
+                        CashView()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.title).font(.footnote).lineLimit(1)
+                            CashClock(session: c).font(.caption2).foregroundStyle(.secondary)
+                        }
                     }
                 } else {
-                    TextFieldLink(prompt: Text("Say the hand, street by street")) {
-                        Label("Say a hand", systemImage: "mic.fill")
-                    } onSubmit: { said in
-                        Task { await store.send(said) }
+                    Text("No cash session running. Start one on your phone.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if store.handsAllowed {
+                Section {
+                    if store.sending {
+                        HStack {
+                            ProgressView()
+                            Text("Reading the hand…").font(.footnote)
+                        }
+                    } else {
+                        TextFieldLink(prompt: Text("Say the hand, street by street")) {
+                            Label("Say a hand", systemImage: "mic.fill")
+                        } onSubmit: { said in
+                            Task { await store.send(said) }
+                        }
                     }
                 }
             }
-            if !store.hands.isEmpty {
+            if store.handsAllowed && !store.hands.isEmpty {
                 Section("Recent") {
                     ForEach(store.hands) { hand in
                         VStack(alignment: .leading, spacing: 2) {
@@ -111,7 +130,7 @@ struct HomeView: View {
                 Button("Unpair", role: .destructive) { confirmUnpair = true }
             }
         }
-        .navigationTitle("Hands")
+        .navigationTitle(store.handsAllowed ? "futurega.me" : "Cash")
         .task { await store.refresh() }
         .sheet(item: $store.outcome) { outcome in
             OutcomeView(outcome: outcome)
@@ -153,5 +172,102 @@ struct OutcomeView: View {
                     .padding(.top, 4)
             }
         }
+    }
+}
+
+/// The cash session at the table (bankroll catalogue 31; lib/watch.js /api/watch/cash): the clock, what is in and the
+/// last stack, then Stack, Rebuy, Pause or Resume and Cash out. An amount is said or written (the system's own input).
+struct CashView: View {
+    @EnvironmentObject var store: WatchStore
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if let c = store.cash {
+                    Text(c.title).font(.headline).lineLimit(1)
+                    if let room = c.room {
+                        Text(room).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    CashClock(session: c)
+                        .font(.system(.title3, design: .rounded))
+                        .monospacedDigit()
+                    Text(figures(c)).font(.footnote).foregroundStyle(.secondary)
+                    TextFieldLink(prompt: Text("Your stack now")) {
+                        Label("Stack", systemImage: "square.stack.3d.up")
+                    } onSubmit: { said in
+                        act("stack", said)
+                    }
+                    Button {
+                        Task { await store.cashAction("rebuy") }
+                    } label: {
+                        Label("Rebuy", systemImage: "plus.circle")
+                    }
+                    Button {
+                        Task { await store.cashAction(c.paused ? "resume" : "pause") }
+                    } label: {
+                        Label(c.paused ? "Resume" : "Pause", systemImage: c.paused ? "play.fill" : "pause.fill")
+                    }
+                    TextFieldLink(prompt: Text("Cash out amount")) {
+                        Label("Cash out", systemImage: "banknote")
+                    } onSubmit: { said in
+                        act("end", said)
+                    }
+                    if store.cashBusy { ProgressView() }
+                    if let m = store.cashMessage {
+                        Text(m).font(.footnote).foregroundStyle(.orange)
+                    }
+                } else {
+                    Text(store.cashMessage ?? "No cash session running.").font(.footnote)
+                }
+            }
+        }
+        .disabled(store.cashBusy)
+        .navigationTitle("Cash")
+        .task { await store.refreshCash() }
+    }
+
+    private func act(_ action: String, _ said: String) {
+        guard let v = WatchStore.amount(from: said) else {
+            Task { @MainActor in store.cashMessage = "Say or write a number." }
+            return
+        }
+        Task { await store.cashAction(action, amount: v) }
+    }
+
+    private func figures(_ c: CashSession) -> String {
+        var parts = ["In \(CashMoney.text(c.buyIn, c.currency))"]
+        if c.rebuys > 0 { parts.append("\(c.rebuys) rebuy\(c.rebuys == 1 ? "" : "s")") }
+        if let s = c.stack { parts.append("stack \(CashMoney.text(s, c.currency))") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The session clock: counting up while it runs, standing still (and saying so) while paused.
+struct CashClock: View {
+    let session: CashSession
+
+    var body: some View {
+        if session.paused, let t = session.playedWhilePaused {
+            Text("Paused · \(CashClock.hms(t))")
+        } else if let start = session.clockStart {
+            Text(start, style: .timer)
+        } else {
+            Text("Running")
+        }
+    }
+
+    static func hms(_ t: TimeInterval) -> String {
+        let s = Int(t)
+        return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+    }
+}
+
+enum CashMoney {
+    static func text(_ v: Double, _ currency: String) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.currencyCode = currency
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: v)) ?? "\(Int(v))"
     }
 }
