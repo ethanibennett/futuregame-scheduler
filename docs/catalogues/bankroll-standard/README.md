@@ -37,7 +37,7 @@ App Store review build.
 | 25 | Your data, always yours | Shipped 2026-12-04: the monthly copy (opt-in, bankroll records only: no backer links in email). Left Pocket's and Poker Analytics' CSVs go through the column reader; named presets wait for their published columns |
 | 26 | A duplicate guard | Shipped 2026-12-04 (past cash sessions and expenses; a result was already one per event) |
 | 27 | Is my win rate real? | To do |
-| 28 | A calendar heat map | To do |
+| 28 | A calendar heat map | Shipped 2026-12-04 (the Overview, a month at a time; a played day lists its results) |
 | 29 | Rakeback, comps and promos | To do |
 | 30 | Mental game notes | To do |
 | 31 | The Apple Watch at the table | To do (Mac build) |

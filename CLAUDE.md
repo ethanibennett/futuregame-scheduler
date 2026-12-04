@@ -636,7 +636,14 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   /api/cash-sessions/share`, off by default) lets their connections follow their running cash session: `GET
   /api/share-buddies` adds `buddyCash` (`friendsCash` in lib/cash-sessions.js: room, game, stakes, since, rebuys, the
   last stack, the zone), and Social lists them under "At the cash tables" (`FriendsCash`). `npm run test:cash-share`
-  (ports 5130-5139). The
+  (ports 5130-5139).
+  **A calendar of each day's result** (same picks, 28; `components/BankrollCalendar.jsx`, `bankroll-calendar.css`,
+  `utils/bankroll-calendar.js`): on the Overview, above Latest sessions, a month at a time (Sunday first, 7 columns of
+  5g, weeks of 5r), each day's tournaments and cash sessions summed from the ledger (`amount_display`, every range, not
+  the range picker's), green or red at four strengths by the day's share of the month's biggest swing, its figure in
+  three figures at most (`cellMoney`). ‹ › walk from the first played month to today's; it opens on the latest played;
+  a played day is a button that lists its results under the grid. `bankroll-calendar.test.mjs` in `npm test`. The
+  clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.
   `npm run test:cash-sessions` holds the gate (a guest 403, a player's own sessions, none of anyone else's).

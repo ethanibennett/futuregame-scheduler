@@ -669,7 +669,14 @@ function scan(rootSel) {
     // Every section of the old dashboard, now on the page (owner, 2026-10-16), by its chip.
     const chip = (name) => ({ click: () => openSection(p, name) });
     for (const tab of ['Overview', 'Locations', 'Reports', 'Backers', 'Rules', 'Goals', 'Import']) {
-      await chip(tab).click({ timeout: 4000 });
+      // Backers (staking) is the admins' alone since the bankroll opened to every account (bankroll
+      // catalogue 1): a player's strip and rail have no such section.
+      try { await chip(tab).click({ timeout: 4000 }); } catch (e) {
+        if (tab !== 'Backers') throw e;
+        await p.keyboard.press('Escape');
+        console.log('  (bankroll Backers: not this account\'s section)');
+        continue;
+      }
       await p.waitForTimeout(800);
       await runSheet(`bankroll ${tab}`);
     }

@@ -1,0 +1,73 @@
+/* ==================================================================
+   The Overview's calendar (BankrollCalendar.jsx; bankroll catalogue 28).
+   35g: seven 5g columns. The nav is ‹ 5g | the month 25g | › 5g, 6r
+   (the month an-td 4r over its total an-note 2r); the weekday letters
+   a 2r row; each week a 5r row. A day is a control (owner rule
+   2026-10-10): its box on the grid, its day number over its figure
+   centred in it, the figure kept (unseen) on a day not played so the
+   day numbers sit level across the row. The ground is inset g/8 by a
+   clear border, so neighbouring days read apart.
+   ================================================================== */
+
+.bd-cal-nav {
+  display: grid;
+  grid-template-columns: calc(var(--gu) * 5) calc(var(--gu) * 25) calc(var(--gu) * 5);
+  height: calc(var(--subrow) * 6);
+}
+.bk-btn.bd-cal-step {
+  width: calc(var(--gu) * 5);
+  height: calc(var(--subrow) * 6);
+  display: flex; align-items: center; justify-content: center;
+}
+.bd-cal-step:disabled { opacity: var(--state-past); cursor: default; }
+.bd-cal-title { min-width: 0; text-align: center; }
+
+.bd-cal-grid { margin-top: var(--subrow); }
+.bd-cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, calc(var(--gu) * 5));
+}
+.bd-cal-wd { text-align: center; }
+
+.bd-cal-cell {
+  box-sizing: border-box;
+  width: calc(var(--gu) * 5);
+  height: calc(var(--subrow) * 5);
+  margin: 0; padding: 0;
+  border: calc(var(--gu) * 0.125) solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text);
+  font-family: var(--font-condensed);
+  font-variant-numeric: var(--num-tabular);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: calc(var(--subrow) * 2);
+}
+.bd-cal-cell.is-out { background: none; }
+button.bd-cal-cell { cursor: pointer; }
+.bd-cal-day { font-size: var(--fs-2xs); color: var(--text-muted); }
+.bd-cal-fig { font-size: var(--fs-xs); font-weight: var(--fw-bold); white-space: nowrap; }
+.bd-cal-fig.is-none { visibility: hidden; }
+
+.bd-cal-cell.is-up.is-l1   { background-color: color-mix(in srgb, var(--pos) 16%, transparent); }
+.bd-cal-cell.is-up.is-l2   { background-color: color-mix(in srgb, var(--pos) 28%, transparent); }
+.bd-cal-cell.is-up.is-l3   { background-color: color-mix(in srgb, var(--pos) 42%, transparent); }
+.bd-cal-cell.is-up.is-l4   { background-color: color-mix(in srgb, var(--pos) 58%, transparent); }
+.bd-cal-cell.is-down.is-l1 { background-color: color-mix(in srgb, var(--neg) 16%, transparent); }
+.bd-cal-cell.is-down.is-l2 { background-color: color-mix(in srgb, var(--neg) 28%, transparent); }
+.bd-cal-cell.is-down.is-l3 { background-color: color-mix(in srgb, var(--neg) 42%, transparent); }
+.bd-cal-cell.is-down.is-l4 { background-color: color-mix(in srgb, var(--neg) 58%, transparent); }
+.bd-cal-cell.is-even       { background-color: color-mix(in srgb, var(--text-muted) 16%, transparent); }
+.bd-cal-cell.is-l3 .bd-cal-day, .bd-cal-cell.is-l4 .bd-cal-day { color: var(--text); }
+
+.bd-cal-cell.is-today { box-shadow: inset 0 0 0 var(--bw-hair) var(--text-muted); }
+.bd-cal-cell.is-picked { box-shadow: var(--focus-ring-inset); }
+
+.bd-cal-sum { margin-top: var(--subrow); }
+.bd-cal-list { margin-top: var(--subrow); }
+
+.bd-cal.is-busy .bd-cal-grid, .bd-cal.is-busy .bd-cal-title, .bd-cal.is-busy .bd-cal-sum {
+  opacity: var(--state-past);
+  transition-delay: var(--dur-fast);
+}

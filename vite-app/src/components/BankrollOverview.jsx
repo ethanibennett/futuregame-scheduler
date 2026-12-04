@@ -13,6 +13,7 @@ import { setResultsKind } from '../hooks/useLiveCashSession.js';
 import BankrollChart from './BankrollChart.jsx';
 import BankrollOverviewTables, { OverviewTablesFrame } from './BankrollOverviewTables.jsx';
 import { SidePortal } from '../hooks/useBankrollSide.js';
+import BankrollCalendar from './BankrollCalendar.jsx';
 
 /**
  * The bankroll dashboard's Overview tab (beta, app admins). The layout of a serious poker tracker,
@@ -244,6 +245,9 @@ export default function BankrollOverview({ d, risk, bk, bkKey, currency: asked, 
             currency={asked} fmtDate={fmtDate} homes={homes} onSaveLocations={saveLocations} />
         </div>
       </SidePortal>
+
+      {/* Each day's result, a month at a time (bankroll catalogue 28). */}
+      <BankrollCalendar entries={entries} today={today} cfg={cfg} signed={signed} fmtDate={fmtDate} busy={busy} />
 
       <section className="bd-section" aria-labelledby="bd-recent">
         <h3 className="an-cell an-sec" id="bd-recent">Latest sessions</h3>
