@@ -41,10 +41,10 @@ private struct Face: View {
                 .lineLimit(1)
                 .frame(width: 178, alignment: .center)
         case .corner:
-            let body = CashComplicationBody(state: state, family: .corner)
+            let face = CashComplicationBody(state: state, family: .corner)
             VStack(spacing: 2) {
-                body.frame(width: 42, height: 42)
-                Text(body.cornerLabel).font(.system(size: 10, weight: .semibold)).foregroundColor(.gray).lineLimit(1)
+                face.frame(width: 42, height: 42)
+                Text(face.cornerLabel).font(.system(size: 10, weight: .semibold)).foregroundColor(.gray).lineLimit(1)
             }
             .frame(width: 90)
         }
