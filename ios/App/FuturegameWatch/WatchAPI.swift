@@ -76,10 +76,32 @@ enum WatchAPIError: LocalizedError {
     }
 }
 
-/// The Watch's token, in the Keychain (never in user defaults).
+/// The Watch's token, in the Keychain (never in user defaults). Kept in the group the complication shares
+/// (FGWidgetKeychainGroup in Info.plist, both targets' entitlements; FuturegameWatchWidgets/CashComplication.swift),
+/// so the watch face asks futurega.me as this Watch. A read or delete with no group finds the item in any group.
 enum Keychain {
     private static let service = "me.futurega.watch"
     private static let account = "token"
+
+    /// The shared group, when the build named one (an unsigned build leaves the prefix unexpanded or empty).
+    private static var group: String? {
+        guard let g = Bundle.main.object(forInfoDictionaryKey: "FGWidgetKeychainGroup") as? String,
+              !g.isEmpty, !g.contains("$("), !g.hasPrefix(".") else { return nil }
+        return g
+    }
+
+    /// A token kept before the complication (the app's own group) moves to the shared one, once.
+    static func shareWithComplication() {
+        guard let g = group, let token = read() else { return }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecAttrAccessGroup as String: g,
+        ]
+        if SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess { return }
+        write(token)
+    }
 
     static func read() -> String? {
         let query: [String: Any] = [
@@ -96,14 +118,19 @@ enum Keychain {
 
     static func write(_ value: String) {
         delete()
-        let query: [String: Any] = [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
             kSecValueData as String: Data(value.utf8),
         ]
-        SecItemAdd(query as CFDictionary, nil)
+        if let g = group { query[kSecAttrAccessGroup as String] = g }
+        if SecItemAdd(query as CFDictionary, nil) != errSecSuccess, group != nil {
+            // Signed without the group (an older profile): the app's own group, and no complication.
+            query.removeValue(forKey: kSecAttrAccessGroup as String)
+            SecItemAdd(query as CFDictionary, nil)
+        }
     }
 
     static func delete() {

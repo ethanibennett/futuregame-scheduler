@@ -2,6 +2,14 @@
 
 import Foundation
 import SwiftUI
+import WidgetKit
+
+/// The watch face's complication (FuturegameWatchWidgets/CashComplication.swift): read again when the session changes here.
+enum Complication {
+    static func reload() {
+        WidgetCenter.shared.reloadTimelines(ofKind: "FuturegameCashComplication")
+    }
+}
 
 struct SendOutcome: Identifiable {
     let id = UUID()
@@ -13,7 +21,9 @@ struct SendOutcome: Identifiable {
 
 @MainActor
 final class WatchStore: ObservableObject {
-    @Published var token: String? = Keychain.read()
+    @Published var token: String? = Keychain.read() {
+        didSet { if token != oldValue { Complication.reload() } }
+    }
     @Published var pairing: PairInfo?
     @Published var pairMessage: String?
     @Published var hands: [WatchHand] = []
@@ -22,11 +32,19 @@ final class WatchStore: ObservableObject {
     /// Hands said on the Watch are quick add's admins'; anyone else's Watch is told 403 and hides them.
     @Published var handsAllowed = true
     // The cash session at the table (bankroll catalogue 31).
-    @Published var cash: CashSession?
+    @Published var cash: CashSession? {
+        didSet { if cash != oldValue { Complication.reload() } }
+    }
     @Published var cashBusy = false
     @Published var cashMessage: String?
 
     var paired: Bool { token != nil }
+
+    init() {
+        // A Watch paired before the complication: its token moves where the complication can read it.
+        Keychain.shareWithComplication()
+        if token != nil { Complication.reload() }
+    }
 
     // ── Pairing ──
 

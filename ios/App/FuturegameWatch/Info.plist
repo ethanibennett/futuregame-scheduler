@@ -4,5 +4,7 @@
 <dict>
 	<key>WKApplication</key>
 	<true/>
+	<key>FGWidgetKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)app.futurega.me.beta.watchkitapp.shared</string>
 </dict>
 </plist>
