@@ -181,9 +181,9 @@ struct CashComplicationBody: View {
 
     @ViewBuilder private func moneyLine(_ s: CCSession) -> some View {
         if let stack = s.stack, let r = s.result {
-            (Text(CCMoney.text(stack, s.currency)) + Text("  ")
-                + Text(CCMoney.text(r, s.currency, signed: true))
-                    .foregroundColor(r > 0 ? .green : r < 0 ? .red : .secondary))
+            let tint: Color = r > 0 ? Color.green : (r < 0 ? Color.red : Color.secondary)
+            Text(CCMoney.text(stack, s.currency)) + Text("  ")
+                + Text(CCMoney.text(r, s.currency, signed: true)).foregroundColor(tint)
         } else {
             Text("In \(CCMoney.text(s.buyIn, s.currency))").foregroundStyle(.secondary)
         }
