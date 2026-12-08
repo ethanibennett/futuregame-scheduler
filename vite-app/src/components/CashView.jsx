@@ -28,6 +28,12 @@ const HIDDEN_KEY = 'cashHiddenVariants'; // persisted set of variant labels to h
 // actually stopped and later restarted; anything shorter is just a missed poll.
 const GAP_MAX_MS = 25 * 60 * 1000;
 const HISTORY_HOURS = 16;
+/* The board reloads every 20 s while the tab shows (owner, 2026-12-08: "The cash tab has GOT TO UPDATE FASTER"): the
+   watcher asks each room about once a minute while someone looks at it (cash-game-watcher's live board) and its rows
+   reach the replica within seconds, so a 5-minute reload was most of the lag. The history behind "running for" is the
+   10-minute record: every 5 minutes, and at once when the rooms change. */
+const LIVE_RELOAD_MS = 20 * 1000;
+const HISTORY_EVERY_MS = 5 * 60 * 1000;
 const gameKey = (venueSlug, gameType, stakes) => `${venueSlug}|${gameType}|${stakes}`;
 
 /* The game as the room lists it. The watcher's normalised gameType is for grouping, filters and
@@ -246,7 +252,7 @@ function CashLocationPicker({ token, onSaved, onPending, onPlace, trailing = nul
 
 /* sidePane (desktop, UX picks 107 and the proposal's Cash pane): the shell's second pane. Given one,
    Live stays in the main pane and the heatmaps sit beside it, so the two need no switch. */
-export default function CashView({ token, onModeChange, sidePane = null }) {
+export default function CashView({ token, onModeChange, sidePane = null, active = true }) {
   const [data, setData] = useState(null);
   // The games whose per-table rows are open (UX pick 96), by room and game.
   const [openGames, setOpenGames] = useState(() => new Set());
@@ -288,16 +294,22 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
     });
   }, []);
 
+  const lastLoadAt = useRef(0);
+  const lastGoodAt = useRef(0);
+  const histAt = useRef(0);
+  const histKey = useRef(null);
   const load = useCallback(async () => {
     const headers = { Authorization: 'Bearer ' + token };
     const fromMs = Date.now() - HISTORY_HOURS * 3600 * 1000;
     const fromIso = new Date(fromMs).toISOString();
+    lastLoadAt.current = Date.now();
+    // A reload that fails while the board on screen is under 2 minutes old keeps the board: the next one, 20 s on,
+    // will likely answer, and the room lines say how old they are.
+    const keepBoard = () => Date.now() - lastGoodAt.current < 2 * 60 * 1000;
     try {
-      // The board shows as soon as the snapshot is in; the history (how long each game has been
-      // running) fills in after it, rather than holding the board until both have arrived.
-      const histP = fetch(`${API_URL}/cash/history?from=${encodeURIComponent(fromIso)}&limit=10000`, { headers }).catch(() => null);
       const curRes = await fetch(`${API_URL}/cash/current`, { headers });
       if (!curRes.ok) {
+        if (keepBoard()) return;
         let msg = 'HTTP ' + curRes.status;
         if (curRes.status === 403) msg = 'Sign in to see live cash games.';
         else if (curRes.status === 503) msg = 'Cash watcher is offline.';
@@ -311,7 +323,13 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
       setData(json);
       setFetchedAt(Date.now());
       setStatus('ok');
-      histP.then(async (histRes) => {
+      lastGoodAt.current = Date.now();
+      // The board shows as soon as it is in; the history (how long each game has been running) fills in after it.
+      const roomsKey = json && Array.isArray(json.venues) ? json.venues.map(v => v.slug).join(',') : '';
+      if (roomsKey === histKey.current && Date.now() - histAt.current < HISTORY_EVERY_MS) return;
+      histKey.current = roomsKey;
+      histAt.current = Date.now();
+      fetch(`${API_URL}/cash/history?from=${encodeURIComponent(fromIso)}&limit=10000`, { headers }).catch(() => null).then(async (histRes) => {
         if (!histRes || !histRes.ok) return;
         try {
           const h = await histRes.json();
@@ -320,16 +338,23 @@ export default function CashView({ token, onModeChange, sidePane = null }) {
         } catch { /* leave durations as-is */ }
       });
     } catch (e) {
+      if (keepBoard()) return;
       setErrMsg('Could not reach the server.');
       setStatus('error');
     }
   }, [token]);
 
+  // Every 20 s while the tab shows and the page is in view, and at once on coming back to either after a while. A
+  // hidden tab asks nothing, so its rooms leave the watcher's list of rooms someone is looking at.
   useEffect(() => {
-    load();
-    const id = setInterval(load, 5 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [load]);
+    if (!active) return undefined;
+    const stale = () => Date.now() - lastLoadAt.current > LIVE_RELOAD_MS / 2;
+    if (stale()) load();
+    const id = setInterval(() => { if (document.visibilityState === 'visible') load(); }, LIVE_RELOAD_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible' && stale()) load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+  }, [active, load]);
 
   // After a location save the board must change, but the new room list only exists once the box
   // has pulled the location, re-derived and pushed it back (about 30-60 s). The board used to keep

@@ -2886,7 +2886,7 @@ function App() {
             {/* Every signed-in account since 2026-11-24 (owner): an admin steers the watcher's own location, a player
                 has one of their own (lib/cash-locations.js). A guest has no account to keep a location on. */}
             {visitedTabs.has('cash') && !isGuest && (
-              <Suspense fallback={<LazyFallback />}><CashView token={token} onModeChange={setCashMode} sidePane={isDesktop ? dkSideCash : null} /></Suspense>
+              <Suspense fallback={<LazyFallback />}><CashView token={token} onModeChange={setCashMode} sidePane={isDesktop ? dkSideCash : null} active={currentView === 'cash'} /></Suspense>
             )}
             </TabErrorBoundary>
             </div>

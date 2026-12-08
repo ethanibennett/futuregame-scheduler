@@ -769,6 +769,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   room's `lat`/`lon` on `/api/current` (the watcher's 824027c); a room with none, or a board with no location, after
   them, busiest first as before. The second view is **History** (owner, same day: "change heatmaps to history"; the
   mode id stays `heatmap`, `localStorage.cashMode` too).
+  **The board reloads every 20 s** (owner, 2026-12-08: "The cash tab has GOT TO UPDATE FASTER"; `LIVE_RELOAD_MS` in
+  CashView.jsx): while the tab shows (`active`, App passes `currentView === 'cash'`) and the page is in view, and at once
+  on coming back; the history behind "running for" every 5 minutes or when the rooms change; a failed reload keeps a
+  board under 2 minutes old. The watcher asks the rooms on screen about once a minute (cash-game-watcher's "live board":
+  the replica notes each `/api/current` read's rooms), so the board is a minute or so behind the room, not ~20.
 - **Live tournament clocks (in, on demand)**: `lib/live-clocks.js` behind `POST /api/live-clocks`.
   The dashboard polls it every 15 s for selected events past their start (and PokerAtlas-clocked
   events up to 6 h before) and drives the Level/Clock stats and the late-reg bar from the room's
