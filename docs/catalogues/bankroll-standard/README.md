@@ -40,7 +40,7 @@ App Store review build.
 | 28 | A calendar heat map | Shipped 2026-12-04 (the Overview: Month, a played day listing its results, or Year, the twelve months as squares) |
 | 29 | Rakeback, comps and promos | Shipped 2026-12-04 (Comps and Promos beside Rakeback, each naming its room; a rate per hour fills the amount; Reports' hourly with and without) |
 | 30 | Mental game notes | Shipped 2026-12-04 (focus, tilt and sleep on a session's page and a result's card; Reports by each. Custom scales not built) |
-| 31 | The Apple Watch at the table | Shipped 2026-12-04 in part: the cash session from the wrist (clock, stack, rebuy, pause, cash out) for every account, built by the Mac's check. The complication is not built |
+| 31 | The Apple Watch at the table | Shipped 2026-12-04: the cash session from the wrist (clock, stack, rebuy, pause, cash out) for every account, built by the Mac's check; the complication (circular, rectangular, inline, corner: the session's clock, stakes and stack) 2026-12-05 |
 | 32 | Home-screen widgets | Shipped 2026-12-04 (the Bankroll widget, small, medium and the lock screen: this month, the roll, a running cash session; Hide money masks it; built and signed by the Mac's check. On a phone from the next nightly build) |
 | 33 | Ask your bankroll | Shipped 2026-12-04 (Reports' Ask: the model picks filters from the player's own lists, the app states the figure. Not yet tried against the live model: no key on this box) |
 | 34 | The weekly review | Shipped 2026-12-04 (a Monday push to everyone who played last week: result, hours, best and worst, goals; opens the Overview) |

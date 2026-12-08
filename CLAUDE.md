@@ -749,8 +749,17 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   written), Rebuy (the first buy-in again), Pause or Resume. `GET /api/watch/cash` and `POST /api/watch/cash/stack |
   rebuy | pause | resume | end` go through the app's own /api/cash-sessions routes with a 2-minute token for that player
   (server.js passes `signToken` and `port`, as the MCP mount), so every check and side effect applies. Built and
-  archived by the Mac's build check before master (run 47420266993). The complication is not built (it needs a watchOS
-  widget target). `npm run test:watch-cash` (ports 5210-5219). The
+  archived by the Mac's build check before master (run 47420266993). `npm run test:watch-cash` (ports 5210-5219).
+  **The complication** (2026-12-05; `ios/App/FuturegameWatchWidgets/CashComplication.swift`, the watchOS widget target
+  `FuturegameWatchWidgetsExtension`, embedded in the Watch app): circular, rectangular, inline and corner. The running
+  session's clock counts up by itself (the time played while paused), with the game and stakes and, on the rectangle,
+  the last stack and where it stands (`privacySensitive`: redacted on a locked Watch); else "No cash session", or "Pair
+  this Watch". It asks `GET /api/watch/cash` itself with the Watch's token, which the Watch app keeps in a Keychain item
+  both targets share (`$(AppIdentifierPrefix)app.futurega.me.beta.watchkitapp.shared`, named to the code by each
+  Info.plist's `FGWidgetKeychainGroup`; a token paired before moves there at launch, `shareWithComplication`), every 15
+  minutes while a session runs, else 30, and whenever the session or the pairing changes in the Watch app
+  (`Complication.reload`). A session started on the phone shows at the next of those. `scripts/watch-shots.sh` (on the
+  Mac) draws its faces as one sheet. The
   clipping guard's bankroll pass skips Backers for an account that has none (any non-admin since 1). The
   sticky head's offsets are built from what is above it (`--bk-ph` the band, `--bk-st` the strip on the phone;
   `--bk-band-g` / `--bk-head-pad` for Cash and All on desktop), so it sticks with no gap with or without the band.

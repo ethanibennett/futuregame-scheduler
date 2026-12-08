@@ -19,6 +19,7 @@
 		DEA9EAD330AA2B5E00A0B8A5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DEA9EAD230AA2B5E00A0B8A5 /* WidgetKit.framework */; };
 		DEA9EAD530AA2B5E00A0B8A5 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DEA9EAD430AA2B5E00A0B8A5 /* SwiftUI.framework */; };
 		DEA9EAE230AA2B5F00A0B8A5 /* FuturegameWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DEA9EAD030AA2B5E00A0B8A5 /* FuturegameWidgetsExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0A1E001300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0A1E002300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +36,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = DEA9EACF30AA2B5E00A0B8A5;
 			remoteInfo = FuturegameWidgetsExtension;
+		};
+		C0A1E004300A2B5F00A0B8A5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0A1E005300A2B5F00A0B8A5;
+			remoteInfo = FuturegameWatchWidgetsExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -61,6 +69,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A1E006300A2B5F00A0B8A5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C0A1E001300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -78,6 +97,7 @@
 		DEA9EAD030AA2B5E00A0B8A5 /* FuturegameWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FuturegameWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		DEA9EAD230AA2B5E00A0B8A5 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		DEA9EAD430AA2B5E00A0B8A5 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		C0A1E002300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FuturegameWatchWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -95,11 +115,19 @@
 			);
 			target = DEA9EACF30AA2B5E00A0B8A5 /* FuturegameWidgetsExtension */;
 		};
+		C0A1E007300A2B5F00A0B8A5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C0A1E005300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		FB7A0E07300A2B5F00A0B8A5 /* FuturegameWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (FB7A0E06300A2B5F00A0B8A5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = FuturegameWatch; sourceTree = "<group>"; };
 		DEA9EAD630AA2B5E00A0B8A5 /* FuturegameWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (DEA9EAE630AA2B5F00A0B8A5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = FuturegameWidgets; sourceTree = "<group>"; };
+		C0A1E008300A2B5F00A0B8A5 /* FuturegameWatchWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C0A1E007300A2B5F00A0B8A5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = FuturegameWatchWidgets; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -127,6 +155,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A1E009300A2B5F00A0B8A5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -137,6 +172,7 @@
 				504EC3061FED79650016851F /* App */,
 				DEA9EAD630AA2B5E00A0B8A5 /* FuturegameWidgets */,
 				FB7A0E07300A2B5F00A0B8A5 /* FuturegameWatch */,
+				C0A1E008300A2B5F00A0B8A5 /* FuturegameWatchWidgets */,
 				DEA9EAD130AA2B5E00A0B8A5 /* Frameworks */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -148,6 +184,7 @@
 				504EC3041FED79650016851F /* futurega.me.app */,
 				DEA9EAD030AA2B5E00A0B8A5 /* FuturegameWidgetsExtension.appex */,
 				FB7A0E02300A2B5F00A0B8A5 /* FuturegameWatch.app */,
+				C0A1E002300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -186,10 +223,12 @@
 				FB7A0E0A300A2B5F00A0B8A5 /* Sources */,
 				FB7A0E08300A2B5F00A0B8A5 /* Frameworks */,
 				FB7A0E09300A2B5F00A0B8A5 /* Resources */,
+				C0A1E006300A2B5F00A0B8A5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0A1E00D300A2B5F00A0B8A5 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				FB7A0E07300A2B5F00A0B8A5 /* FuturegameWatch */,
@@ -247,6 +286,28 @@
 			productReference = DEA9EAD030AA2B5E00A0B8A5 /* FuturegameWidgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C0A1E005300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A1E00C300A2B5F00A0B8A5 /* Build configuration list for PBXNativeTarget "FuturegameWatchWidgetsExtension" */;
+			buildPhases = (
+				C0A1E00B300A2B5F00A0B8A5 /* Sources */,
+				C0A1E009300A2B5F00A0B8A5 /* Frameworks */,
+				C0A1E00A300A2B5F00A0B8A5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0A1E008300A2B5F00A0B8A5 /* FuturegameWatchWidgets */,
+			);
+			name = FuturegameWatchWidgetsExtension;
+			packageProductDependencies = (
+			);
+			productName = FuturegameWatchWidgetsExtension;
+			productReference = C0A1E002300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -265,6 +326,9 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					FB7A0E04300A2B5F00A0B8A5 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					C0A1E005300A2B5F00A0B8A5 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -289,6 +353,7 @@
 				504EC3031FED79650016851F /* futurega.me */,
 				DEA9EACF30AA2B5E00A0B8A5 /* FuturegameWidgetsExtension */,
 				FB7A0E04300A2B5F00A0B8A5 /* FuturegameWatch */,
+				C0A1E005300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -321,6 +386,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A1E00A300A2B5F00A0B8A5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -346,6 +418,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0A1E00B300A2B5F00A0B8A5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -360,6 +439,11 @@
 			platformFilter = ios;
 			target = DEA9EACF30AA2B5E00A0B8A5 /* FuturegameWidgetsExtension */;
 			targetProxy = DEA9EAE030AA2B5F00A0B8A5 /* PBXContainerItemProxy */;
+		};
+		C0A1E00D300A2B5F00A0B8A5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0A1E005300A2B5F00A0B8A5 /* FuturegameWatchWidgetsExtension */;
+			targetProxy = C0A1E004300A2B5F00A0B8A5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -387,6 +471,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FuturegameWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 62;
@@ -418,6 +503,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FuturegameWatch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 62;
@@ -703,6 +789,65 @@
 			};
 			name = Release;
 		};
+		C0A1E00E300A2B5F00A0B8A5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FuturegameWatchWidgetsExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 62;
+				DEVELOPMENT_TEAM = 27TK6846H8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FuturegameWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = futurega.me;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.futurega.me.beta.watchkitapp.complications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		C0A1E00F300A2B5F00A0B8A5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FuturegameWatchWidgetsExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 62;
+				DEVELOPMENT_TEAM = 27TK6846H8;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FuturegameWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = futurega.me;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.futurega.me.beta.watchkitapp.complications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -738,6 +883,15 @@
 			buildConfigurations = (
 				DEA9EAE430AA2B5F00A0B8A5 /* Debug */,
 				DEA9EAE530AA2B5F00A0B8A5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0A1E00C300A2B5F00A0B8A5 /* Build configuration list for PBXNativeTarget "FuturegameWatchWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0A1E00E300A2B5F00A0B8A5 /* Debug */,
+				C0A1E00F300A2B5F00A0B8A5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

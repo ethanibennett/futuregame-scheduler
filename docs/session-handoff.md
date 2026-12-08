@@ -34,7 +34,7 @@ wsop-console side and verified against both live services.
   matrix), 40 (switching: the empty list opens the importer), 27 (is my win rate real), 33 (ask your bankroll), 36
   (bulk edit, in part: no in-place line edit), 35 (benchmarks), 18 (packages to groups), 8 (staking for every player,
   in part: the standing roster stays the console owner's). Each has its CLAUDE.md paragraph and README line.
-- **Native, done the same evening:** 31 (the Watch's cash screen; no complication) and 32 (the Bankroll widget, small,
+- **Native, done the same evening:** 31 (the Watch's cash screen; its complication the next day, 5 Dec) and 32 (the Bankroll widget, small,
   medium and the lock screen, through `GET /api/widget` and a Keychain item the app and the widget share), each built
   and signed by the Mac's build check before master (runs 47420266993, 47446891227). The Mac is reachable over SSH
   from this box (`ssh ethanibennett@100.108.175.125`, Tailscale); `scripts/widget-shots.sh` draws the widget there.
