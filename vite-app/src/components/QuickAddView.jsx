@@ -3,6 +3,7 @@ import { API_URL } from '../utils/api.js';
 import { HAND_CONFIG } from '../utils/utils.js';
 import { findGaps, applyAnswer } from '../utils/quick-add/gaps.js';
 import { gameConfig } from '../utils/quick-add/game.js';
+import { nameHero, cleanHeroName } from '../utils/quick-add/seats.js';
 import { sessionTranscript, joinText, dictationError, MAX_RESTARTS, MAX_LISTEN_MS } from '../utils/quick-add/dictation.js';
 import { roomOffers, placeEvent, eventLabel } from '../utils/room-search.js';
 import { loadRooms } from './RoomEventField.jsx';
@@ -158,6 +159,12 @@ function summarize(hand) {
 const HERO_NAME_KEY = 'quickAddHeroName';
 function keptHeroName() {
   try { return (localStorage.getItem(HERO_NAME_KEY) || '').trim(); } catch { return ''; }
+}
+function keepHeroName(name, own) {
+  try {
+    if (!name || name === own) localStorage.removeItem(HERO_NAME_KEY);
+    else localStorage.setItem(HERO_NAME_KEY, name);
+  } catch { /* storage unavailable: the name is this hand's only */ }
 }
 
 /* An input that reads as the summary's value: the name, a hairline under it. Focus selects it so typing
@@ -451,6 +458,10 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
   const [error, setError] = useState(null);
   const [reply, setReply] = useState('');
   const [skipped, setSkipped] = useState(() => new Set());
+  /* The hero's name, set where the hand is typed (owner, 2026-12-08: "in the type a hand section we need to add a
+     field for hero's name"): the name kept from the last hand, else the account's. It goes to the parse as the
+     narrator's name and is the read hand's hero's name; the summary's Your name row changes it afterwards. */
+  const [heroField, setHeroField] = useState(() => keptHeroName() || heroName || '');
   const activeRef = useRef(null);
   const textRef = useRef(null);
   const dict = useDictation(getText, setText, onSpoke);
@@ -517,8 +528,10 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
     const description = again ? ((log.find(m => m.side === 'user') || {}).text || text).trim() : text.trim();
     if (!description || busy) return;
     setBusy('parse'); setError(null);
-    const name = keptHeroName() || heroName;
-    const hints = { ...(name ? { heroName: name } : {}), ...(again ? { handIndex: again } : {}) };
+    const typed = cleanHeroName(heroField);
+    if (!again) keepHeroName(typed, heroName);
+    const name = typed || keptHeroName() || heroName;
+    const hints ={ ...(name ? { heroName: name } : {}), ...(again ? { handIndex: again } : {}) };
     const { ok, status, data } = await postJson('/quick-add/parse', token, {
       text: description, source: dictated ? 'speech' : 'text', hints: Object.keys(hints).length ? hints : undefined,
     });
@@ -526,7 +539,7 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
     if (!ok || !data?.hand) { setError(describeFailure(ok ? 500 : status, 'parse')); return; }
     const notes = Array.isArray(data.notes) ? data.notes.filter(Boolean) : [];
     const settled = settleAuto(data.hand);
-    setHand(settled.hand);
+    setHand(nameHero(settled.hand, name));
     setLog([{ side: 'user', text: description }, ...notes.map(n => ({ side: 'app', tone: 'note', text: n })), ...settled.notes]);
     setSkipped(new Set());
     setPhase('chat');
@@ -575,10 +588,8 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
       return { ...h, players };
     });
     setError(null);
-    try {
-      if (name === heroName) localStorage.removeItem(HERO_NAME_KEY);
-      else localStorage.setItem(HERO_NAME_KEY, name);
-    } catch { /* storage unavailable: the name is this hand's only */ }
+    setHeroField(name);
+    keepHeroName(name, heroName);
   };
   const heroSeat = hand ? (hand.heroIdx != null ? hand.heroIdx : 0) : 0;
   const otherNames = hand && Array.isArray(hand.players) ? hand.players.filter((_, i) => i !== heroSeat).map(p => p?.name) : [];
@@ -664,6 +675,18 @@ export default function QuickAddView({ token, heroName, onBack, onOpen, voice = 
       {phase === 'describe' ? (
         <div className="qa-describe">
           <Bubble side="app" text="Describe the hand: game, stakes, positions, stacks, your cards and the action street by street. Leave out what you don't remember and I'll ask." />
+          <div className="qa-field qa-name-field">
+            <label htmlFor="qa-describe-name">Your name</label>
+            <input id="qa-describe-name" type="text" className="qa-name-input" value={heroField} maxLength={20}
+              placeholder="Your name" autoComplete="off" autoCapitalize="words" spellCheck={false} enterKeyHint="next"
+              disabled={busy === 'parse'}
+              onChange={e => setHeroField(e.target.value)}
+              onBlur={() => {
+                const next = cleanHeroName(heroField) || heroName || '';
+                setHeroField(next); keepHeroName(next, heroName);
+              }}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (textRef.current) textRef.current.focus(); } }} />
+          </div>
           <div className="qa-field">
             <label htmlFor="qa-describe-text">Describe the hand</label>
             <textarea id="qa-describe-text" ref={textRef} value={dict.interim ? (text ? text + ' ' : '') + dict.interim : text} disabled={busy === 'parse'}

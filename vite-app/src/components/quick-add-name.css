@@ -35,3 +35,20 @@
   text-decoration-thickness: var(--bw-hair); text-underline-offset: calc(var(--subrow) * 0.3);
 }
 .qa-summary .qa-summary-place:focus-visible > .qa-summary-value { text-decoration-color: var(--brand-line); text-decoration-thickness: var(--bw-1); }
+/* The same name where the hand is typed (owner, 2026-12-08: "in the type a hand section we need to add a field for
+   hero's name"): a field above Describe the hand, its label as that one's (2r, then 1r), the box the textarea's
+   look at the chips' 5r, one line centred in it. Label 2r + 1r + 5r = 8r, so the description below starts on an
+   r-line as before. */
+.qa-field.qa-name-field { grid-template-rows: calc(var(--subrow) * 2) auto; }
+.qa-field .qa-name-input {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; margin: 0;
+  height: calc(var(--subrow) * 5); min-height: 0;
+  padding: 0 var(--gu);
+  font-family: var(--font-condensed); font-size: var(--fs-sm); line-height: normal;
+  color: var(--text); background: var(--surface); border: 0; border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 var(--bw-hair) var(--border);
+  -webkit-appearance: none; appearance: none;
+}
+.qa-field .qa-name-input:focus { outline: none; box-shadow: inset 0 0 0 var(--bw-1) var(--brand-line); }
+.qa-field .qa-name-input::placeholder { color: var(--text-muted); opacity: 1; }
+.qa-field .qa-name-input:disabled { color: var(--text-muted); }

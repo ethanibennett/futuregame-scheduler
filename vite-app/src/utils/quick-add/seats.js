@@ -70,6 +70,27 @@ export function roleRank(token) {
 export const DEFAULT_NAME = /^(hero|opp(onent)?\s*\d*|player\s*\d*|villain\s*\d*|seat\s*\d+)$/i;
 const isIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
+/* The hero's name as typed: spaces collapsed, trimmed, the entry's 20 characters. */
+export function cleanHeroName(s) {
+  return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 20).trim();
+}
+
+/* The hand with its hero called `name` (owner, 2026-12-08: a field for the hero's name where a hand is typed).
+   Unchanged when there is no name, the hand has no hero (told by someone watching), or another seat already goes
+   by that name (a hand's export tells players by name). */
+export function nameHero(hand, name) {
+  const want = cleanHeroName(name);
+  if (!want || !hand || hand.heroless || !Array.isArray(hand.players)) return hand;
+  const hi = isIdx(hand.heroIdx, hand.players.length) ? hand.heroIdx : 0;
+  const hero = hand.players[hi];
+  if (!hero || hero.name === want) return hand;
+  const low = want.toLowerCase();
+  if (hand.players.some((p, i) => i !== hi && String(p?.name || '').trim().toLowerCase() === low)) return hand;
+  const players = hand.players.slice();
+  players[hi] = { ...hero, name: want };
+  return { ...hand, players };
+}
+
 /* How the hand's position words are to be read: 'narrator' while quick-add
    still lists only the players mentioned, in their own words; 'app' once the
    table is seated (the replayer's labels, with the vernacular as a fallback). */

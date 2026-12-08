@@ -1104,7 +1104,11 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   change the hero name in a typed/spoken hand"; `NameField` in QuickAddView.jsx, `quick-add-name.css`): its last row, Your
   name, is an input (tap, it is selected, type, Enter; Escape puts it back; 20 characters; a name another seat has is
   refused). The name is kept on the device (`localStorage.quickAddHeroName`, cleared when it is the account's own) and is
-  the next parse's `heroName` hint, so a hand that never names the hero gives them it. **A seat that only folded is
+  the next parse's `heroName` hint, so a hand that never names the hero gives them it. The same name is a field above
+  Describe the hand (owner, 2026-12-08: "in the type a hand section we need to add a field for hero's name";
+  `#qa-describe-name`, styles in `quick-add-name.css`): filled with the kept name, else the account's, sent as the hint,
+  and the read hand's hero takes it over whatever the parse called them (`nameHero` in `utils/quick-add/seats.js`, not when
+  another seat has that name or the hand has no hero; `quick-add-hero-name.test.mjs` in `npm test`). **A seat that only folded is
   never left without a stack** (owner, 2026-12-03: "make them the same as the effective stack"; `stackRules` in
   `utils/quick-add/rules-setup.js`): once every stack in the pot is known, the folders take the effective stack (the
   hero's against the deepest opponent in the pot, the smaller; with no hero, the second deepest), an `auto` gap applied
