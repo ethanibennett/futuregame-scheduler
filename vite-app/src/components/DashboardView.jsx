@@ -1364,14 +1364,15 @@ export default function DashboardView({
     last: () => (onLog ? (
       <HomeLastResult key="last" results={trackingData} rates={dashRates} isAdmin={!!(bk && bk.enabled)} token={token} canLog={canLog} onLog={onLog} bk={bk} />
     ) : null),
-    // Friends and the Table scanner: Edit home options that start off (owner, 2026-10-20).
+    // Friends: an Edit home option that starts off (owner, 2026-10-20). The Table scanner, on for everyone since
+    // 2026-12-09 (utils/home-layout.js 'table-scanner').
     friends: () => (
       <HomeFriends key="friends" buddies={shareBuddies} liveUpdates={buddyLiveUpdates} buddyEvents={buddyEvents}
         tournaments={tournaments} today={todayISO} demo={!!demoStates} onOpenSocial={() => onNavigate && onNavigate('social')}
         myClock={(() => { const ev = whatsNextEvents.find(e => !!activeEventMap[e.id]); return ev ? liveClocks[ev.id] || null : null; })()} />
     ),
-    scanner: () => (
-      <section key="scanner" className="dashboard-section hm-scanner" aria-label="Table scanner">
+    'table-scanner': () => (
+      <section key="table-scanner" className="dashboard-section hm-scanner" aria-label="Table scanner">
         <div className="dashboard-section-header hm-period-head">
           <div className="hm-cell hm-sec-title"><span className="hm-clip">Table scanner</span></div>
         </div>

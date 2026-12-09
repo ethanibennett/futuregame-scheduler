@@ -12,11 +12,13 @@ const USER = { admin: false, registered: true };
 const GUEST = { admin: false, registered: false };
 const doc = (...ids) => ({ v: 1, sections: ids.map((x) => (typeof x === 'string' ? { id: x, on: true } : x)) });
 const ids = (d) => d.sections.map((e) => e.id);
-// friends and scanner (2026-10-20) start off and sit at the end; the older cases below keep their
-// original lists by leaving them out, and the default-off test at the foot covers them.
-const LATE = new Set(['friends', 'scanner']);
+// friends (2026-10-20, off) and the table scanner (on since 2026-12-09) sit at the end; the older cases below keep their
+// original lists by leaving them out, and the tests at the foot cover them.
+const LATE = new Set(['friends', 'table-scanner']);
 const only = (a) => a.filter((id) => !LATE.has(id));
 const top = (d) => only(fullOrder(d));
+// resolve() with the late sections left out of its lists, for the older cases.
+const seen = (d, ctx) => { const r = resolve(d, ctx); return { ...r, phone: only(r.phone), now: only(r.now), numbers: only(r.numbers) }; };
 // The default document, written out: every section with its starting switch.
 const defaultDoc = () => ({ v: LAYOUT_VERSION, sections: HOME_SECTIONS.map((s) => ({ id: s.id, on: !s.defaultOff })) });
 // A section's own switch as the Edit home sheet shows it (a part under its parent row).
@@ -34,13 +36,13 @@ test('defaults per viewer: admin 7 entries, registered 4, a guest Up Next and th
   assert.deepEqual(only(available(USER).map((s) => s.id)), ['upnext', 'tolog', 'last', 'period']);
   assert.deepEqual(available(GUEST).map((s) => s.id), ['upnext', 'period']);
   // The default home resolves to the registry's order, split by pane.
-  const r = resolve(null, ADMIN);
+  const r = seen(null, ADMIN);
   assert.deepEqual(r.phone, ['upnext', 'tolog', 'last', 'bankroll', 'period']);
   assert.deepEqual(r.now, ['upnext', 'tolog', 'last']);
   assert.deepEqual(r.numbers, ['bankroll', 'period']);
   assert.ok(r.on.has('noise') && r.on.has('goals'));
-  assert.deepEqual(resolve(null, GUEST).phone, ['upnext', 'period']);
-  assert.ok(!resolve(null, USER).on.has('noise'), 'parts are admin-only');
+  assert.deepEqual(seen(null, GUEST).phone, ['upnext', 'period']);
+  assert.ok(!seen(null, USER).on.has('noise'), 'parts are admin-only');
   assert.equal(HOME_SECTIONS.filter((s) => s.locked).map((s) => s.id).join(), 'upnext');
 });
 
@@ -74,17 +76,17 @@ test('fullOrder: a section the document does not mention lands after its nearest
 
 test('resolve: the phone order splits into the two desktop panes in the same relative order', () => {
   const d = doc('bankroll', 'upnext', 'period', 'tolog', 'last');
-  const r = resolve(d, ADMIN);
+  const r = seen(d, ADMIN);
   assert.deepEqual(r.phone, ['bankroll', 'upnext', 'period', 'tolog', 'last']);
   assert.deepEqual(r.now, ['upnext', 'tolog', 'last']);
   assert.deepEqual(r.numbers, ['bankroll', 'period']);
   // Hidden sections are absent; a non-admin never gets the bankroll line.
   const off = doc('bankroll', 'upnext', 'period', { id: 'tolog', on: false }, 'last');
-  assert.deepEqual(resolve(off, ADMIN).phone, ['bankroll', 'upnext', 'period', 'last']);
-  assert.deepEqual(resolve(off, USER).phone, ['upnext', 'period', 'last']);
-  assert.deepEqual(resolve(off, USER).numbers, ['period']);
+  assert.deepEqual(seen(off, ADMIN).phone, ['bankroll', 'upnext', 'period', 'last']);
+  assert.deepEqual(seen(off, USER).phone, ['upnext', 'period', 'last']);
+  assert.deepEqual(seen(off, USER).numbers, ['period']);
   // Up Next is locked on, whatever the document says.
-  assert.ok(resolve(doc({ id: 'upnext', on: false }), USER).phone.includes('upnext'));
+  assert.ok(seen(doc({ id: 'upnext', on: false }), USER).phone.includes('upnext'));
 });
 
 test('move is slot-preserving: an unknown id never moves', () => {
@@ -119,15 +121,15 @@ test('toggle: a locked section is a no-op; parts follow their parent', () => {
   assert.equal(toggle(null, 'upnext', false, ADMIN), null);
   const d = toggle(null, 'tolog', false, ADMIN);
   assert.equal(isSwitchedOn(d, 'tolog'), false);
-  assert.deepEqual(resolve(d, ADMIN).phone, ['upnext', 'last', 'bankroll', 'period']);
+  assert.deepEqual(seen(d, ADMIN).phone, ['upnext', 'last', 'bankroll', 'period']);
   // Hiding the period block hides its noise line and goals whatever their own switches say.
   const p = toggle(null, 'period', false, ADMIN);
-  const r = resolve(p, ADMIN);
+  const r = seen(p, ADMIN);
   assert.ok(!r.on.has('period') && !r.on.has('noise') && !r.on.has('goals'));
   assert.equal(isSwitchedOn(p, 'noise'), true, 'the part keeps its own switch');
   // A part on its own.
   const n = toggle(null, 'noise', false, ADMIN);
-  assert.ok(resolve(n, ADMIN).on.has('goals') && !resolve(n, ADMIN).on.has('noise'));
+  assert.ok(seen(n, ADMIN).on.has('goals') && !seen(n, ADMIN).on.has('noise'));
   // A non-admin cannot switch an admin part.
   assert.equal(toggle(null, 'goals', false, USER), null);
   // The sheet's rows: the parts under This month, disabled while it is off.
@@ -173,24 +175,47 @@ test('reconcile: every branch', () => {
 
 test('a layout from a newer build keeps its unknown ids in place on save; an older one gains the new section', () => {
   const newer = doc('upnext', { id: 'trend', on: true }, 'period', 'tolog', 'last');
-  assert.deepEqual(resolve(newer, USER).phone, ['upnext', 'period', 'tolog', 'last'], 'unknown ids are not rendered');
+  assert.deepEqual(seen(newer, USER).phone, ['upnext', 'period', 'tolog', 'last'], 'unknown ids are not rendered');
   const saved = toggle(newer, 'tolog', false, USER);
   assert.deepEqual(ids(saved).slice(0, 2), ['upnext', 'trend']);
   assert.deepEqual(saved.sections.find((e) => e.id === 'trend'), { id: 'trend', on: true });
   // An older layout (no 'last'): the section appears, on, at its default position.
   const older = doc('period', 'upnext', 'tolog');
-  assert.deepEqual(resolve(older, USER).phone, ['period', 'upnext', 'tolog', 'last']);
+  assert.deepEqual(seen(older, USER).phone, ['period', 'upnext', 'tolog', 'last']);
 });
 
-test('friends and scanner start off: hidden on a default home, shown once switched on, and the home stays default', () => {
+test('friends start off: hidden on a default home, shown once switched on, and the home stays default', () => {
   assert.deepEqual(available(GUEST).map((s) => s.id).filter((id) => LATE.has(id)), [], 'registered only');
-  assert.ok(!resolve(null, USER).phone.includes('friends') && !resolve(null, USER).phone.includes('scanner'));
+  assert.ok(!resolve(null, USER).phone.includes('friends'));
   assert.equal(isSwitchedOn(null, 'friends'), false);
-  // A layout saved before they existed does not mention them: still off.
-  assert.ok(!resolve(doc('upnext', 'tolog', 'last', 'period'), USER).phone.includes('scanner'));
+  // A layout saved before it existed does not mention it: still off.
+  assert.ok(!resolve(doc('upnext', 'tolog', 'last', 'period'), USER).phone.includes('friends'));
   assert.equal(isDefault(null, USER), true);
   const on = toggle(null, 'friends', true, USER);
   assert.equal(isSwitchedOn(on, 'friends'), true);
   assert.ok(resolve(on, USER).now.includes('friends'));
   assert.equal(isDefault(on, USER), false);
+});
+
+test('the table scanner is on for every account, saved layouts included; switched off it stays off', () => {
+  // A new account: on, last in the NOW pane, never for a guest.
+  assert.deepEqual(resolve(null, USER).phone, ['upnext', 'tolog', 'last', 'period', 'table-scanner']);
+  assert.deepEqual(resolve(null, ADMIN).now, ['upnext', 'tolog', 'last', 'table-scanner']);
+  assert.ok(!resolve(null, GUEST).phone.includes('table-scanner'));
+  assert.equal(isSwitchedOn(null, 'table-scanner'), true);
+  assert.equal(isDefault(null, USER), true);
+  // A layout saved before 2026-12-09 wrote the old 'scanner' out, off: the section shows, and the old switch is gone.
+  const saved = doc('last', 'upnext', 'tolog', 'period', { id: 'friends', on: false }, { id: 'scanner', on: false });
+  assert.deepEqual(resolve(saved, USER).phone, ['last', 'upnext', 'tolog', 'period', 'table-scanner']);
+  assert.ok(!normalise(saved).sections.some((e) => e.id === 'scanner'));
+  // One who had it on keeps it on; a doc of nothing but the old switch is the default home.
+  assert.ok(resolve(doc('upnext', { id: 'scanner', on: true }), USER).phone.includes('table-scanner'));
+  assert.equal(normalise(doc({ id: 'scanner', on: false })), null);
+  // Switched off after this, it stays off, through any later edit.
+  const off = toggle(saved, 'table-scanner', false, USER);
+  assert.ok(!resolve(off, USER).phone.includes('table-scanner'));
+  assert.ok(!ids(off).includes('scanner'));
+  const moved = move(off, 'last', 1, USER);
+  assert.ok(!resolve(moved, USER).phone.includes('table-scanner'));
+  assert.equal(isSwitchedOn(moved, 'table-scanner'), false);
 });

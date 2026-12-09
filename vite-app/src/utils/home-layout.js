@@ -29,8 +29,14 @@ export const HOME_SECTIONS = [
   // Brought back as options (owner, 2026-10-20: "bring back the option to add friends events to the
   // dashboard, and the tablescanner"), off until switched on in Edit home: defaultOff.
   { id: 'friends',  name: 'Friends',         note: 'Playing now, or on today', pane: 'now',     who: 'registered', defaultOff: true },
-  { id: 'scanner',  name: 'Table scanner',   note: 'Read a table screenshot',  pane: 'now',     who: 'registered', defaultOff: true },
+  // On for everyone since 2026-12-09 (owner: "Make it on by default for all current and new users"). It was 'scanner',
+  // off by default, and every layout saved since writes that switch out (off), so a new id is what reaches them; the old
+  // one is dropped when a document is read (RETIRED).
+  { id: 'table-scanner', name: 'Table scanner', note: 'A table or a seating list', pane: 'now', who: 'registered' },
 ];
+
+// Ids no longer in the registry whose saved switches must not carry over: dropped by normalise.
+const RETIRED = new Set(['scanner']);
 
 export const LAYOUT_VERSION = 1;
 export const MAX_SECTIONS = 32;
@@ -69,7 +75,7 @@ export function normalise(raw) {
   const sections = [];
   for (const e of raw.sections) {
     if (!isPlain(e) || typeof e.id !== 'string' || !ID_RE.test(e.id) || typeof e.on !== 'boolean') continue;
-    if (seen.has(e.id)) continue;
+    if (seen.has(e.id) || RETIRED.has(e.id)) continue;
     seen.add(e.id);
     sections.push({ id: e.id, on: e.on });
   }

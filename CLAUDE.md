@@ -309,6 +309,10 @@ sessions opened here own scheduler work.
   open the table picker. WSOP Live's felt (`wsop`): its prompt answers `{"notTable": true}` for a list (one on a green
   message bubble), and the server reads it again as a list. The answer says `kind` (`list` | `table`). Haiku 4.5
   (`VISION_MODEL_FAST`), 20 scans an hour an account. `npm run test:scan-table` (the readings; no model).
+  **On every account's Home** (owner, same day: "Make it on by default for all current and new users"): the Edit home
+  section is `table-scanner`, on by default, last in the NOW pane. It was `scanner`, off by default, and a saved layout
+  writes every switch out, so the id changed to reach saved homes; `normalise` drops the old id (`RETIRED` in
+  utils/home-layout.js). Also the Playing card's Scan button and, for admins, Hands > Scanner.
 - **Hands > Study** (owner, 2026-11-04: one training experience; `components/StudyHub.jsx`, `StudyHead.jsx`, `study-hub.css`):
   the Hands row is Replayer, Study, Scanner, and Study is one list of the solver tools: Practice (Play a hand, Hand trainer,
   Quick spots, Three-way Razz), Look up (Price a draw, Pre-draw ranges; Watch the solver and Solve a spot are hidden for now, owner
