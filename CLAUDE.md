@@ -774,6 +774,10 @@ port with a `DB_PATH` copy. Env lives in the gitignored `ecosystem.config.cjs`
   on coming back; the history behind "running for" every 5 minutes or when the rooms change; a failed reload keeps a
   board under 2 minutes old. The watcher asks the rooms on screen about once a minute (cash-game-watcher's "live board":
   the replica notes each `/api/current` read's rooms), so the board is a minute or so behind the room, not ~20.
+  **Only rooms within the picker's radius** (owner, 2026-12-08, of a switch from New York at 1,000 miles to Las Vegas at
+  25 showing St. Louis and Wisconsin rooms: "What the fuck is this"; `roomsInRange` in utils/cash-rooms.js): mid-switch
+  the watcher still answers with the old set for a few seconds, so the board drops any room whose coordinates are past
+  the radius (5% and a mile of give) and says "Getting the rooms near you…" until the new ones arrive.
 - **Live tournament clocks (in, on demand)**: `lib/live-clocks.js` behind `POST /api/live-clocks`.
   The dashboard polls it every 15 s for selected events past their start (and PokerAtlas-clocked
   events up to 6 h before) and drives the Level/Clock stats and the late-reg bar from the room's
