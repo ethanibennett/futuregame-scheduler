@@ -1079,7 +1079,7 @@ export default function DashboardView({
                 <div className="dash-action-row dash-action-row--4">
                   {/* Scan table (was the home's Table Scanner section): opens the photo picker
                       at once; the sheet runs the scan on the screenshot chosen. */}
-                  <button type="button" className="dash-scan-btn" aria-label="Scan table" title="Scan the table (WSOP Live / PokerStars Live screenshot)"
+                  <button type="button" className="dash-scan-btn" aria-label="Scan table" title="Scan the table (a WSOP Live table or a seating list screenshot)"
                     onClick={() => { haptic(); scanInputRef.current?.click(); }}>
                     <Icon.camera /><span className="dash-t">Scan</span>
                   </button>
