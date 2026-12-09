@@ -301,6 +301,14 @@ sessions opened here own scheduler work.
   balances and their journals at the end, every hand saved to everyone dealt in; `--game PLO`, `--hands N`, `--verbose`)
   and `npm run check:tables-eight` (eight WebKit browsers, one each, phones and desktops, at one table: nothing face up
   that is not the player's own or the board's, the bar on the screen, a latecomer dealt in on the big blind).
+- **The Table Scanner reads seating lists** (owner, 2026-12-09: "expand the table scanner to be able to parse lists like
+  this", of "354-1  George Antonakos  -  88,000"; `lib/scan-table.js`, `POST /api/scan-table`, `components/TableScanner.jsx`):
+  two readings of a screenshot, picked in the browser by its colours. A LIST (format `list`; `pokerstars` from an older
+  client): PokerStars Live's columns or plain lines as a redraw is posted ("T12 S5 Name 30k", "Table 12, Seat 5: Name"),
+  each player's seat as "table-seat", a hero only where one row stands out; one table is titled "Table 354", several
+  open the table picker. WSOP Live's felt (`wsop`): its prompt answers `{"notTable": true}` for a list (one on a green
+  message bubble), and the server reads it again as a list. The answer says `kind` (`list` | `table`). Haiku 4.5
+  (`VISION_MODEL_FAST`), 20 scans an hour an account. `npm run test:scan-table` (the readings; no model).
 - **Hands > Study** (owner, 2026-11-04: one training experience; `components/StudyHub.jsx`, `StudyHead.jsx`, `study-hub.css`):
   the Hands row is Replayer, Study, Scanner, and Study is one list of the solver tools: Practice (Play a hand, Hand trainer,
   Quick spots, Three-way Razz), Look up (Price a draw, Pre-draw ranges; Watch the solver and Solve a spot are hidden for now, owner

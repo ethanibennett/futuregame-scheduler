@@ -8,6 +8,10 @@ import { API_URL } from '../utils/api.js';
    capacitor://localhost, so the tap opened nothing. */
 const hendonLink = (name) => 'https://duckduckgo.com/?q=' + encodeURIComponent('!ducky site:thehendonmob.com ' + name);
 
+// The seat within its table: '354-1' is 1, a seat alone ('5') is 5.
+const seatNo = (seat) => { const m = String(seat || '').match(/(\d+)\s*$/); return m ? parseInt(m[1], 10) : 0; };
+
+// 'wsop' (WSOP Live's felt: a large share of green) or 'list' (a seating list: PokerStars Live's, or plain lines).
 function detectImageFormat(img) {
   var canvas = document.createElement('canvas');
   canvas.width = img.width;
@@ -36,8 +40,8 @@ function detectImageFormat(img) {
   var isPortrait = aspectRatio > 1.3;
 
   if (greenRatio > 0.05) return 'wsop';
-  if (isPortrait && (whiteRatio > 0.15 || purpleRatio > 0.02)) return 'pokerstars';
-  if (greenRatio < 0.03) return 'pokerstars';
+  if (isPortrait && (whiteRatio > 0.15 || purpleRatio > 0.02)) return 'list';
+  if (greenRatio < 0.03) return 'list';
   return 'wsop';
 }
 
@@ -83,8 +87,8 @@ export default function TableScanner({ initialFile = null } = {}) {
     const hasSeatData = rawPlayers.some(p => p.seat);
     const sorted = [...rawPlayers].sort((a, b) => {
       if (hasSeatData) {
-        const sA = a.seat ? parseInt(a.seat.split('-')[1]) || 0 : (a.position || 99);
-        const sB = b.seat ? parseInt(b.seat.split('-')[1]) || 0 : (b.position || 99);
+        const sA = a.seat ? seatNo(a.seat) : (a.position || 99);
+        const sB = b.seat ? seatNo(b.seat) : (b.position || 99);
         return sA - sB;
       }
       return (a.position || 0) - (b.position || 0);
@@ -372,33 +376,37 @@ export default function TableScanner({ initialFile = null } = {}) {
       await new Promise((resolve, reject) => { formatImg.onload = resolve; formatImg.onerror = reject; formatImg.src = dataUrl; });
       const format = detectImageFormat(formatImg);
 
-      if (format === 'pokerstars') {
-        setProgress(30);
-        const formData = new FormData();
-        formData.append('image', file);
-        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-        const resp = await fetch(API_URL + '/scan-table', {
-          method: 'POST',
-          headers: token ? { Authorization: 'Bearer ' + token } : {},
-          body: formData,
-        });
-        setProgress(90);
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({}));
-          throw new Error(err.error || 'Scan failed (' + resp.status + ')');
-        }
-        const { players: rawPlayers } = await resp.json();
-        setProgress(100);
+      setProgress(30);
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('format', format);
+      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const resp = await fetch(API_URL + '/scan-table', {
+        method: 'POST',
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+        body: formData,
+      });
+      setProgress(90);
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || 'Scan failed (' + resp.status + ')');
+      }
+      const body = await resp.json();
+      setProgress(100);
+      // The server says what it read: a felt sent as one can turn out to be a list (a list on a green ground).
+      const kind = body.kind || (format === 'wsop' ? 'table' : 'list');
 
-        const extracted = (rawPlayers || []).map((p, i) => ({
+      if (kind === 'list') {
+        const extracted = (body.players || []).map((p, i) => ({
           name: p.name || '',
           chips: p.chips || null,
-          seat: p.seat || null,
+          seat: p.seat ? String(p.seat) : null,
           isHero: p.isHero || false,
           prize: null, country: null,
           position: i + 1, px: null, py: null,
         })).filter(p => p.name.length > 1);
 
+        // By table, where a seat says "table-seat" ("354-1")
         const tableGroups = {};
         extracted.forEach(function(p) {
           if (p.seat && p.seat.includes('-')) {
@@ -408,49 +416,28 @@ export default function TableScanner({ initialFile = null } = {}) {
           }
         });
         var tableNums = Object.keys(tableGroups).sort(function(a, b) { return parseInt(a) - parseInt(b); });
+        const listTitle = body.source === 'pokerstars' ? 'PokerStars Live' : '';
 
         if (tableNums.length > 1) {
           setAvailableTables(tableGroups);
           setAllParsedPlayers(extracted);
-          setEventTitle('PokerStars Live');
+          setEventTitle(listTitle);
           setState('tableSelect');
         } else if (extracted.length === 0) {
           setError('No players found in image. Make sure the full seating list is visible.');
           setState('idle');
-        } else if (extracted.length > 11 && tableNums.length <= 1) {
-          if (tableNums.length === 1) {
-            setAvailableTables(tableGroups);
-            setAllParsedPlayers(extracted);
-            setEventTitle('PokerStars Live');
-            setState('tableSelect');
-          } else {
-            setEventTitle('PokerStars Live');
-            setPlayers(extracted);
-            setState('results');
-          }
+        } else if (extracted.length > 11 && tableNums.length === 1) {
+          setAvailableTables(tableGroups);
+          setAllParsedPlayers(extracted);
+          setEventTitle(listTitle);
+          setState('tableSelect');
         } else {
-          setEventTitle('PokerStars Live');
+          setEventTitle(tableNums.length === 1 ? 'Table ' + tableNums[0] : listTitle);
           setPlayers(extracted);
           setState('results');
         }
       } else {
-        setProgress(30);
-        const formData = new FormData();
-        formData.append('image', file);
-        formData.append('format', 'wsop');
-        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-        const resp = await fetch(API_URL + '/scan-table', {
-          method: 'POST',
-          headers: token ? { Authorization: 'Bearer ' + token } : {},
-          body: formData,
-        });
-        setProgress(90);
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({}));
-          throw new Error(err.error || 'Scan failed (' + resp.status + ')');
-        }
-        const { players: rawPlayers, tableNumber } = await resp.json();
-        setProgress(100);
+        const { players: rawPlayers, tableNumber } = body;
 
         const extracted = (rawPlayers || []).map((p, i) => ({
           name: p.name || '',
@@ -491,7 +478,7 @@ export default function TableScanner({ initialFile = null } = {}) {
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
             <circle cx="12" cy="13" r="4"/>
           </svg>
-          <span className="table-scanner-upload-label">Upload Table Screenshot (WSOP Live / PokerStars Live)</span>
+          <span className="table-scanner-upload-label">Upload a table or seating list screenshot</span>
         </button>
       )}
 

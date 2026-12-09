@@ -14822,6 +14822,7 @@ app.get('/api/admin/batches/:id', authenticateToken, requireAppAdmin, (req, res)
 
 // ── Table Scanner: parse seating list image via Claude Vision ──
 const scanUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+const scanTable = require('./lib/scan-table');
 
 // The table scanner is a paid model call per image. It was open to guests with no limit; now it
 // needs an account, and each account gets 20 scans an hour (owner decision 2026-10-08).
@@ -14843,25 +14844,12 @@ app.post('/api/scan-table', authenticateToken, requireRegistered, limitScans, sc
     const mediaType = req.file.mimetype || 'image/jpeg';
     console.log(`[ScanTable] Processing ${(req.file.size / 1024).toFixed(0)}KB image (${mediaType})`);
 
-    const format = req.body?.format || 'pokerstars';
+    // The list (a PokerStars Live seating list, or plain "354-1  Name  -  88,000" lines) or WSOP Live's felt:
+    // lib/scan-table.js.
+    const format = req.body?.format || 'list';
 
     const promptByFormat = {
-      pokerstars: `This is a PokerStars Live tournament seating list. Each row has 4 columns:
-1. Position/rank number (ignore this)
-2. Player name + country flag
-3. Chip count
-4. Seat assignment in "table-seat" format (e.g. "12-5", "13-2")
-
-Extract every player row. For each return:
-- name: player name only (no country, no position number)
-- chips: chip count exactly as shown (e.g. "30,000", "51,000", "27K")
-- seat: the value from column 4 only — the "table-seat" number like "12-5" or "13-2". Do NOT use the position number from column 1.
-- isHero: true if this row has a DIFFERENT background color from the other rows (it could be any color — green, pink, purple, blue, yellow, etc.). Exactly one row will stand out with a unique background. That row is the hero. All others are false.
-
-Return ONLY valid JSON array with keys "name", "chips", "seat", "isHero". No markdown.
-Example: [{"name":"John Smith","chips":"30,000","seat":"12-5","isHero":false},{"name":"Ethan Bennett","chips":"32,700","seat":"13-7","isHero":true}]`,
-
-      wsop: `This is a WSOP Live poker tournament table screenshot. Players are seated around a green felt oval table. Above the table there is a row showing the table info (e.g. "Day 2 010" means Table 10).
+      wsop: scanTable.NOT_TABLE + `This is a WSOP Live poker tournament table screenshot. Players are seated around a green felt oval table. Above the table there is a row showing the table info (e.g. "Day 2 010" means Table 10).
 
 STEP 1 — Determine table_size from the LAYOUT, not the player count:
 CRITICAL: When players bust, the WSOP Live app does NOT reflow the table. A 7-max table stays a 7-max table even if only 4 players are left — the busted seats are simply BLANK at their original positions. Counting visible names will give you the wrong size. Instead, judge by the geometry of where seats are drawn:
@@ -14935,45 +14923,41 @@ No markdown, no explanation. Example for an 8-max PLO table:
 {"table":57,"table_size":8,"players":[{"name":"Christopher Power","chips":"215.5K","seat":8},{"name":"Jiayi Yao","chips":"236.5K","seat":1},{"name":"Nitin Gupta","chips":"200.0K","seat":2},{"name":"Shanna Gathright","chips":"401.0K","seat":3},{"name":"David Valden","chips":"532.0K","seat":4},{"name":"Lawrence Wayne","chips":"184.0K","seat":5},{"name":"Ryan Haas","chips":"161.0K","seat":6},{"name":"Thomas Gawlik","chips":"701.0K","seat":7}]}`,
     };
 
-    const prompt = promptByFormat[format] || promptByFormat.pokerstars;
+    // A list can run to a whole redraw (a few dozen rows); the felt is ten seats at most.
+    const ask = async (prompt, maxTokens) => {
+      const message = await client.messages.create({
+        model: VISION_MODEL_FAST,
+        max_tokens: maxTokens,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+            { type: 'text', text: prompt },
+          ],
+        }],
+      });
+      const text = message.content[0]?.text?.trim() || '';
+      return { text, parsed: scanTable.jsonOf(text) };
+    };
+    const asList = () => ask(scanTable.LIST_PROMPT, 4096);
 
-    const message = await client.messages.create({
-      model: VISION_MODEL_FAST,
-      max_tokens: 1024,
-      messages: [{
-        role: 'user',
-        content: [
-          {
-            type: 'image',
-            source: { type: 'base64', media_type: mediaType, data: base64 },
-          },
-          { type: 'text', text: prompt },
-        ],
-      }],
-    });
-
-    const text = message.content[0]?.text?.trim() || '';
-    // Strip markdown code fences if present
-    const json = text.includes('```') ? text.replace(/^[\s\S]*?```(?:json)?\s*/i, '').replace(/\s*```[\s\S]*$/, '').trim() : text.trim();
-    let parsed;
-    try {
-      parsed = JSON.parse(json);
-    } catch (e) {
-      console.error('[ScanTable] Failed to parse Claude response:', text);
-      return res.status(422).json({ error: 'Could not parse player data from image', raw: text });
+    let answer = scanTable.isTableFormat(format) ? await ask(promptByFormat.wsop, 1024) : await asList();
+    let result = answer.parsed == null ? null
+      : scanTable.isTableFormat(format) ? scanTable.readTable(answer.parsed) : scanTable.readList(answer.parsed);
+    if (result && result.notTable) {             // a list on a green ground: read it as a list
+      answer = await asList();
+      result = answer.parsed == null ? null : scanTable.readList(answer.parsed);
+    }
+    if (!result) {
+      console.error('[ScanTable] Failed to parse Claude response:', answer.text.slice(0, 500));
+      return res.status(422).json({ error: 'Could not parse player data from image' });
     }
 
-    // WSOP format returns { table, players }, PokerStars returns array directly
-    let players, tableNumber = null;
-    if (format === 'wsop' && parsed && !Array.isArray(parsed)) {
-      tableNumber = parsed.table || null;
-      players = parsed.players || [];
-    } else {
-      players = Array.isArray(parsed) ? parsed : [];
-    }
-
-    console.log(`[ScanTable] Extracted ${players.length} players${tableNumber ? ' at table ' + tableNumber : ''}:`, players.map(p => `${p.name} seat=${p.seat} hero=${p.isHero}`).join(', '));
-    res.json({ players, tableNumber });
+    // { kind: 'list', source, players: [{ name, chips, seat: "354-1", isHero }] }
+    // { kind: 'table', tableNumber, players: [{ name, chips, seat: 4 }] }
+    console.log(`[ScanTable] ${result.kind}: ${result.players.length} players` +
+      (result.tableNumber ? ` at table ${result.tableNumber}` : '') + (result.source ? ` (${result.source})` : ''));
+    res.json({ tableNumber: null, ...result });
   } catch (err) {
     console.error('[ScanTable] Error:', err.status || '', err.message, err.error?.message || '');
     const msg = err.status === 401 ? 'API key invalid or expired'

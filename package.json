@@ -64,6 +64,7 @@
     "test:feed-dedupe": "node test/feed-dedupe.test.js",
     "test:csv-columns": "node test/csv-columns.test.js",
     "test:game-names": "node --test test/game-names.test.js",
+    "test:scan-table": "node --test test/scan-table.test.js",
     "test:settle-reminders": "node test/settle-reminders.test.js",
     "test:backer-series": "node test/backer-series.test.js",
     "test:cash-sessions": "node test/cash-sessions-ledger.test.js && node test/cash-sessions.test.js && cd vite-app && node --test src/utils/__tests__/cash-sessions.test.mjs",
