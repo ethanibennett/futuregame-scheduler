@@ -7,7 +7,7 @@ import { readLocalLocation } from '../utils/location-prefs.js';
 import { useToast } from '../contexts/ToastContext.jsx';
 import LocationDropdown from './LocationDropdown.jsx';
 import CashHeatmap from './CashHeatmap.jsx';
-import { orderRooms } from '../utils/cash-rooms.js';
+import { orderRooms, roomsInRange } from '../utils/cash-rooms.js';
 import './cash-board.css';
 
 // ── Cash watcher: Live now ──
@@ -208,9 +208,10 @@ function CashLocationPicker({ token, onSaved, onPending, onPlace, trailing = nul
      update rebases over them (tab presses are transitions), which replays an old pick's save. */
   const filtersRef = useRef(filters);
   useEffect(() => { filtersRef.current = filters; }, [filters]);
-  // The board orders its rooms by distance from the location shown here.
+  // The board orders its rooms by distance from the location shown here, and shows only the rooms within its radius.
   const placeLat = filters.userLocation && filters.userLocation.lat, placeLng = filters.userLocation && filters.userLocation.lng;
-  useEffect(() => { if (onPlace) onPlace(placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng } : null); }, [placeLat, placeLng, onPlace]);
+  const placeMiles = Number(filters.maxDistance) || null;
+  useEffect(() => { if (onPlace) onPlace(placeLat != null && placeLng != null ? { lat: placeLat, lng: placeLng, miles: placeMiles } : null); }, [placeLat, placeLng, placeMiles, onPlace]);
   const lastSavedKey = useRef('');
   const setFilters = useCallback((updater) => {
     const prev = filtersRef.current;
@@ -402,7 +403,8 @@ export default function CashView({ token, onModeChange, sidePane = null, active 
   }, [locationVersion, token, load]);
 
   const snapMs = (data && Date.parse(data.ts)) || Date.now();
-  const rawVenues = (data && Array.isArray(data.venues) ? data.venues : []);
+  // Never a room outside the location in the picker: mid-switch the watcher still answers with the old location's rooms.
+  const rawVenues = roomsInRange(data && Array.isArray(data.venues) ? data.venues : [], place);
 
   // The variant chips are every variant currently seen anywhere, so the filter
   // offers exactly what's on the table.

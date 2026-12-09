@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { orderRooms, milesBetween } from '../cash-rooms.js';
+import { orderRooms, milesBetween, roomsInRange } from '../cash-rooms.js';
 
 // Philadelphia, and three rooms around it.
 const here = { lat: 39.9526, lng: -75.1652 };
@@ -34,4 +34,29 @@ test('miles are miles', () => {
   // Philadelphia to Atlantic City is about 55 miles as the crow flies.
   const m = milesBetween(here, { lat: 39.3643, lng: -74.4229 });
   assert.ok(m > 53 && m < 58, String(m));
+});
+
+// A switch from New York at 1,000 miles to Las Vegas at 25 (owner, 2026-12-08): the watcher still answers with the old
+// set for a few seconds, and the board showed its rooms nearest to Las Vegas (St. Louis, Wisconsin).
+test('only the rooms within the location in the picker', () => {
+  const vegas = { lat: 36.1674, lng: -115.1484, miles: 25 };
+  const bellagio = { name: 'Bellagio', lat: 36.1129, lon: -115.1765 };
+  const stl = { name: 'Horseshoe St. Louis', lat: 38.6322, lon: -90.1815 };
+  const turtle = { name: 'St. Croix Casino Turtle Lake', lat: 45.395, lon: -92.142 };
+  const curated = { name: 'No coordinates' };
+  assert.deepEqual(names(roomsInRange([stl, bellagio, turtle, curated], vegas)), ['Bellagio', 'No coordinates']);
+});
+
+test('the radius has a little give for rounding, no more', () => {
+  const at = { lat: 40, lng: -75, miles: 100 };
+  const edge = { name: 'edge', lat: 40 + 101 / 69.05, lon: -75 }; // ~101 mi north
+  const past = { name: 'past', lat: 40 + 110 / 69.05, lon: -75 };  // ~110 mi
+  assert.deepEqual(names(roomsInRange([edge, past], at)), ['edge']);
+});
+
+test('no location or no radius: every room', () => {
+  const rs = [{ name: 'a', lat: 1, lon: 1 }, { name: 'b' }];
+  assert.deepEqual(names(roomsInRange(rs, null)), ['a', 'b']);
+  assert.deepEqual(names(roomsInRange(rs, { lat: 40, lng: -75 })), ['a', 'b']);
+  assert.deepEqual(roomsInRange(undefined, here), []);
 });

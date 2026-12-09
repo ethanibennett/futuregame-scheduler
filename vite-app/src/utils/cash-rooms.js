@@ -18,6 +18,22 @@ const placeOf = (v) => {
 };
 
 /**
+ * Only the rooms within the location the board is for (owner, 2026-12-08, a switch from "Current Location" in New York at
+ * 1,000 miles to Las Vegas at 25: "What the fuck is this", the board showing St. Louis and Wisconsin rooms, the old
+ * set's nearest to Las Vegas, until the new rooms arrived). `here` is { lat, lng, miles }; a room is kept within miles
+ * (5% and a mile over, for rounding between the watcher's figure and this one), or when it has no coordinates (nothing
+ * to measure). No `here`, or no miles: every room.
+ */
+export function roomsInRange(venues, here) {
+  const list = Array.isArray(venues) ? venues : [];
+  const miles = Number(here && here.miles);
+  if (!here || !Number.isFinite(Number(here.lat)) || !Number.isFinite(Number(here.lng)) || !(miles > 0)) return list;
+  const from = { lat: Number(here.lat), lng: Number(here.lng) };
+  const limit = miles * 1.05 + 1;
+  return list.filter((v) => { const p = placeOf(v); return !p || milesBetween(from, p) <= limit; });
+}
+
+/**
  * What Start live session offers (docs/catalogues/bankroll-standard 15, 2026-12-04): the nearest room on the cash board
  * with a game running, and in it the player's usual stakes when they are running there, else its busiest game; the
  * buy-in the player last brought to those stakes. venues: /api/cash/current's; here: the cash location ({ lat, lon }
