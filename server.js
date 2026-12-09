@@ -12359,6 +12359,7 @@ const BRIDGE_SUPERSEDE = [
 // at boot and after every ingest, feed sync and import; the set lives in memory because the feed
 // re-upserts its rows hourly and a stored flag would have to survive that.
 const feedDedupe = require('./lib/feed-dedupe');
+const { canonicalEventName } = require('./lib/game-names');
 let hiddenFeedIds = new Set();
 function refreshHandImportTwins(label = 'Dedupe') {
   try {
@@ -12737,6 +12738,9 @@ async function ingestFeed(feedDir, tag, label, idPrefix) {
       const filePath = path.join(__dirname, feedDir, entry.file);
       if (!fsSync.existsSync(filePath)) continue;
       const rows = JSON.parse(fsSync.readFileSync(filePath, 'utf8'));
+      // One game, said once, as its short name (lib/game-names.js, 2026-11-29): "O8 Omaha 8 or Better Championship" is
+      // "O8 Championship", whichever source the row came from. The rows pushed to production carry it.
+      for (const t of rows) if (t && t.event_name) t.event_name = canonicalEventName(t.event_name, t.game_variant);
       // Location fields the row may carry (venue_lat/venue_lng/venue_location/venue_country) feed
       // the venue-coordinate resolver, not a tournaments column — the receiver does the same.
       noteVenueHints(rows);
@@ -14368,6 +14372,8 @@ app.post('/api/tournaments/feed-sync/:token', async (req, res) => {
   }
 
   try {
+    // The pusher cleans names on its way in; so does this side, for a pusher still on older code (lib/game-names.js).
+    for (const t of tournaments) if (t && t.event_name) t.event_name = canonicalEventName(t.event_name, t.game_variant);
     const savedSnap = features.beforeFeedRun(db);   // Features 4: saved events before this push
     const result = await upsertTournamentsByStableId(tournaments, 'mtt-feed');
     if ((result.inserted + result.updated) > 0) {

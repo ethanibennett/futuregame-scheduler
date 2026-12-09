@@ -211,6 +211,20 @@ const row = (id, src, o) => ({ id, source_pdf: src, venue: src === 'mtt-feed' ? 
       assert.ok(sids.includes('MTT-WPT-29'), JSON.stringify(sids));
       assert.ok(!sids.includes('MTT-WPT-28') && !sids.includes('B-TORSE'), JSON.stringify(sids));
     });
+
+    // Every feed name says its game once, as its short name, whatever the pusher sent (lib/game-names.js).
+    const ov = '2099 Orleans Fall Series';
+    const sync2 = await request('POST', '/api/tournaments/feed-sync/dedupe-test-sync', { body: { feedVenues: [wv, ov], tournaments: [
+      { venue: ov, property: 'The Orleans', source_pdf: 'mtt-feed', date: 'December 14, 2099', time: '12:00 PM', buyin: 400,
+        stable_id: 'MTT-ORL-7', event_number: '7-20991214', event_name: 'O8 Omaha 8 or Better Championship', game_variant: 'O8' },
+    ] } });
+    await test('server: feed-sync writes each game once, as its short name', async () => {
+      assert.strictEqual(sync2.status, 200, sync2.body);
+      const list5 = JSON.parse((await request('GET', '/api/tournaments?startDate=2099-01-01&endDate=2099-12-31', { headers: admin })).body);
+      const r = list5.find(t => t.stable_id === 'MTT-ORL-7');
+      assert.strictEqual(r && r.event_name, 'O8 Championship');
+      assert.ok(list5.some(t => t.stable_id === 'MTT-WPT-29'), 'the other series is kept');
+    });
   } finally {
     await down(child);
     fs.rmSync(tmp, { recursive: true, force: true });
