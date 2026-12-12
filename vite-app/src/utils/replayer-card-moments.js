@@ -870,6 +870,7 @@ export function foldAway(reg, { style, set, rate = 1, layer, layerRect, cards, b
  *           it should slide under as they all combine into one stack"), at the middle of the hand, across from the
  *           plaque's centre ("join the downcards in the center of the seat box, not off to the left");
  *   tuck    the one stack goes to the seat's plaque, under it, shrinking to nothing and fading, without turning.
+ * An up card is drawn over the down cards until its half turn, then under them (owner, 2026-12-11).
  * up and down: [{ node, cx, cy, w, h, angle }] in page px; seat in the layer's px. Returns { ghosts, flipAt,
  * faceDownAt }: when the turn starts and its half (ms); the Dead cards strip turns its copies face up on the same turn
  * (owner, 2026-11-28: "they should flip open in the dead card section at the same time they flip down in the hand"). With
@@ -921,10 +922,20 @@ export function studFlipUnder(reg, { set, rate = 1, layer, layerRect, up = [], d
   const ghosts = flyPoses(reg, { layer, layerRect, cards, back, end,
     // Each dims as it closes: the up cards (and their backs) in their gather, the down cards in theirs.
     filter: (i) => (upOf(i) >= 0 ? dimTrack({ dimTo, dimMs: tMeet, end, h: H, own: cards[i].filter }) : dimTrack({ dimTo, dimMs: timeTo(slide, 0.97) / rate, delay: tUnder, end, h: H, own: cards[i].filter })),
-    // With no back to copy, an up card's face is swapped for the back's paint at the half turn, and kept.
-    more: (i) => (!nt && i < nu && cards[i].node && cards[i].node.tagName === 'IMG'
-      ? [{ frames: [{ ...FACE_FRAME, offset: 0 }, { ...FACE_FRAME, offset: 0.999 }, { ...backFrameOf(back), offset: 1 }], duration: faceDownAt, fill: 'forwards' }]
-      : []),
+    more: (i) => {
+      if (i >= nu) return [];
+      /* An up card stays OVER the down cards until it has turned (owner, 2026-12-11: "the upcard should not be under
+         the down cards in the folding motion until it has flipped over. Should go under as it rotates"): drawn above
+         every ghost until its half turn, where it is edge-on, then at its own place under the down cards. Its back (the
+         twin) is under them already, and shows only from the half turn. */
+      const over = String(cards.length + i + 1), own = String(i + 1);
+      const tracks = [{ frames: [{ zIndex: over, offset: 0 }, { zIndex: over, offset: 0.999 }, { zIndex: own, offset: 1 }], duration: faceDownAt, fill: 'both' }];
+      // With no back to copy, an up card's face is swapped for the back's paint at the half turn, and kept.
+      if (!nt && cards[i].node && cards[i].node.tagName === 'IMG') {
+        tracks.push({ frames: [{ ...FACE_FRAME, offset: 0 }, { ...FACE_FRAME, offset: 0.999 }, { ...backFrameOf(back), offset: 1 }], duration: faceDownAt, fill: 'forwards' });
+      }
+      return tracks;
+    },
     pose: (i, t) => {
       // The down cards close on the slide's own spring, from its start (still until then), round the whole hand's arc
       // to J; the turned stack slides from its own stack to J on the same spring; then the one stack goes to the seat.

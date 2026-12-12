@@ -165,7 +165,13 @@ test('Stud flip under: the up cards stack, turn face down, go under the down car
     }
     assert.ok(val(spec, 'opacity', faceDownAt - 5) > 0.99 && val(spec, 'opacity', faceDownAt + 5) === 0, `face ${u} shows until the half turn`);
     assert.ok(val(b, 'opacity', faceDownAt - 5) === 0 && val(b, 'opacity', faceDownAt + 5) > 0.99, `back ${u} shows from it`);
-    assert.ok(!spec.extras.some((x) => x.options.duration === faceDownAt), `face ${u} needs no paint of its own`);
+    assert.ok(!spec.extras.some((x) => x.frames.some((f) => 'objectPosition' in f)), `face ${u} needs no paint of its own`);
+    // Over the down cards until it has turned, then under them (owner, 2026-12-11: "the upcard should not be under the
+    // down cards in the folding motion until it has flipped over. Should go under as it rotates").
+    const zt = spec.extras.find((x) => x.frames.some((f) => 'zIndex' in f));
+    const downZ = Math.max(...z(6, 9));
+    assert.ok(zt && zt.options.duration === faceDownAt && +zt.frames[0].zIndex > downZ && +zt.frames[1].zIndex > downZ && zt.frames[1].offset > 0.99
+      && +zt.frames[2].zIndex < Math.min(...z(6, 9)), `face ${u} over the down cards until the half turn, then under them`);
   });
   downs.forEach((spec, i) => {
     let minX = 1;
@@ -209,7 +215,7 @@ test('Stud flip under with no face-down card to copy (a hero sees his own down c
   runs.length = 0;
   const { ghosts, faceDownAt } = studFlipUnder(reg, { set: 'B', rate: 0.5, layer, layerRect, up: row.slice(2), down: row.slice(0, 2), seat: pts.seat });
   assert.equal(ghosts.length, 4, 'no backs to add');
-  const swap = runs[0].extras.find((x) => x.options.duration === faceDownAt);
+  const swap = runs[0].extras.find((x) => x.options.duration === faceDownAt && x.frames.some((f) => 'objectPosition' in f));
   assert.ok(swap && swap.options.fill === 'forwards' && swap.frames[swap.frames.length - 1].objectPosition === '-999em -999em', 'the face keeps the back paint from the half turn');
 });
 
