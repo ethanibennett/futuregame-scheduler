@@ -2503,9 +2503,18 @@ list, we need to speed up the export of story videos"):
 - **An extremely slick landing page for the browser.** A signed-out visitor to futurega.me in a browser lands on the
   sign-in card today; futurega.me/live (`live.html`, `LivePage.jsx`) is the ads' page, kept to about a fifth of the
   app's JS. The new page is what the site says to someone who arrives without an ad: the product shown, not described.
-- **Speed up the export of story videos.** The replay's video export (the Story format) seeks every moment frame by
-  frame (`docs/replayer-springs.md`, the export path in HandReplayerView and `utils/export.js`) and is slow to make.
-  Measure where the time goes first (capture, encode, the springs' seeks), then cut it.
+- ~~**Speed up the export of story videos.**~~ **Web half done 2026-12-11** (owner: "slow to the point of being almost
+  unusable"). Measured on the 8-max hand (`check-replay-export-motion.mjs --time-only`, WebKit): the video export took
+  207 s, each frame 3.6-4.1 s. Three causes, three fixes (`createCapturer` in utils/replay-capture.js, used by the video
+  and the GIF): a capture context per frame (fonts and card faces fetched and embedded again) is now one per export;
+  every element carried every custom property (`--*`, 22 KB an element, 2.4 MB of a 3.5 MB frame) and now carries the
+  standard ones only (`includeStyleProperties`; values are computed, var() resolved); WebKit's 27-31 redraws 100 ms
+  apart (the nested SVG decode workaround) run in full on the first frame only, after it until two redraws match. A frame
+  is about 130 ms. Story and greenscreen encode through WebCodecs + `mp4-muxer` (H.264, faster than real time; iOS had
+  recorded the clip in real time after capturing it), falling back to MediaRecorder. Edge: the whole Story export 25 s.
+  **Still to do: the native capture in the iPhone app** (WKWebView snapshot + AVAssetWriter, a plugin; the Mac builds
+  it), and a check on a real iPhone that no card face is drawn blank (WebKit on Windows never showed the decode bug).
+  `check-replay-export-motion.mjs`'s live side is stale (the jump veil, the beat before a street): its FAILs predate this.
 
 Added 2026-09-30:
 

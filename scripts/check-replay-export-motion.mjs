@@ -46,7 +46,7 @@ const errors = [];
 
 const MEASURE = () => {
   window.__meas = () => {
-    const t = document.querySelector('.replayer-table');
+    const t = document.querySelector('.replayer-table:not(.replayer-jump-veil)');
     // Before the flop there is no board: measure from the pot then (neither moves).
     const area = t.querySelector('.replayer-board-area:not(.replayer-dead-area)');
     const A = (area || t.querySelector('.replayer-pot-display') || t).getBoundingClientRect();
@@ -117,7 +117,7 @@ async function open({ clock = false, recorder = false } = {}) {
 
 const hookSeeks = (page) => page.evaluate(() => {
   window.__seeks = [];
-  const m = document.querySelector('.replayer-table').__replayerMotion;
+  const m = document.querySelector('.replayer-table:not(.replayer-jump-veil)').__replayerMotion;
   const orig = m.seek.bind(m);
   m.seek = (ms) => { orig(ms); window.__seeks.push({ ms: +ms.toFixed(2), rate: m.captureRate, wall: +performance.now().toFixed(0), ...window.__meas() }); };
 });
@@ -192,7 +192,7 @@ const hops = () => page.evaluate(() => new Promise(r => { let n = 0; const ch = 
 const idle = async () => {
   for (let i = 0; i < 80; i++) {
     const busy = await page.evaluate(() => {
-      const t = document.querySelector('.replayer-table');
+      const t = document.querySelector('.replayer-table:not(.replayer-jump-veil)');
       return document.getAnimations().filter(a => {
         try {
           const el = a.effect && a.effect.target;
@@ -237,7 +237,7 @@ async function liveAt(t, shot) {
     }
   }, t);
   const m = await page.evaluate(() => window.__meas());
-  if (shot) await page.locator('.replayer-table').screenshot({ path: shot });
+  if (shot) await page.locator('.replayer-table:not(.replayer-jump-veil)').screenshot({ path: shot });
   // back to the step before the moment: Back finishes everything
   await page.evaluate(() => document.querySelector('button[title^="Back"]').click());
   await hops(); await page.clock.runFor(600); await hops();

@@ -4,7 +4,7 @@
 // streaming overlay, a chroma-key MP4 for editing, or a 9:16 story clip.
 
 import {
-  beginCapture, captureStepFrames, captureMotionCanvas, EXPORT_WIDTH, exportScale, feltBackdrop, CHROMA_GREEN, stepDelay,
+  beginCapture, captureStepFrames, createCapturer, EXPORT_WIDTH, exportScale, feltBackdrop, CHROMA_GREEN, stepDelay,
 } from './replay-capture.js';
 
 const STORY_W = 1080, STORY_H = 1920;
@@ -28,6 +28,17 @@ const DECODE_AHEAD = 16;
 const canvasToBlob = (c) => new Promise((resolve) => {
   try { c.toBlob(b => resolve(b), 'image/png'); } catch { resolve(null); }
 });
+/* An H.264 configuration this browser's VideoEncoder takes at this size, or null (no WebCodecs: Safari before 16.4,
+   WebKit on Windows). High, then Main, then Baseline, each at level 4.0, enough for 1080x1920 at 24 fps. */
+async function mp4Config(width, height, fps) {
+  if (typeof VideoEncoder !== 'function' || typeof VideoFrame !== 'function') return null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.420028']) {
+    const cfg = { codec, width, height, bitrate: 6_000_000, framerate: fps, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch { /* next */ }
+  }
+  return null;
+}
+
 async function decodeBlob(blob) {
   if (typeof createImageBitmap === 'function') {
     try { return await createImageBitmap(blob); } catch { /* fall through to an <img> */ }
@@ -73,7 +84,6 @@ export async function exportReplayVideo({
        video was therefore a flatter, lighting-free version of the same hand
        the GIF exported correctly. One renderer, the one that works. */
     const ms = await import('modern-screenshot');
-    const { domToCanvas } = ms;
 
     const totalSteps = hand.streets.reduce((sum, s) => sum + 1 + (s.actions?.length || 0), 0) + 1;
 
@@ -83,17 +93,19 @@ export async function exportReplayVideo({
     // Codec + container. Green screen and story prefer MP4 (Safari/iOS play it
     // and CapCut imports it); transparent needs VP9 WebM for the alpha channel.
     let mimeType, fileExt;
+    // No MediaRecorder at all (WebKit on Windows): the encoder below is then the only way, and this is unused.
+    const MR = typeof MediaRecorder === 'function' ? MediaRecorder : { isTypeSupported: () => false };
     if (isGreenScreen || isStory) {
-      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+      if (MR.isTypeSupported('video/mp4;codecs=avc1')) {
         mimeType = 'video/mp4;codecs=avc1'; fileExt = 'mp4';
-      } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+      } else if (MR.isTypeSupported('video/mp4')) {
         mimeType = 'video/mp4'; fileExt = 'mp4';
       } else {
-        mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+        mimeType = MR.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
         fileExt = 'webm';
       }
     } else {
-      mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      mimeType = MR.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       fileExt = 'webm';
     }
 
@@ -104,6 +116,10 @@ export async function exportReplayVideo({
     const elW = tableEl.offsetWidth;
     const elH = tableEl.offsetHeight;
     const scale = exportScale(tableEl);
+    // One capture context for the whole export: fonts and card faces are embedded once, not once a frame.
+    const capturer = await createCapturer(ms, tableEl, { backgroundColor: null, width: elW, height: elH, scale });
+    const prevRestore = restore;
+    restore = () => { capturer.destroy(); prevRestore(); };
 
     /* 98: the GIF ships a transparent sticker built for Stories and the video
        exported only the bare table at its 3:4.5 aspect — so posting a clip to
@@ -192,9 +208,7 @@ export async function exportReplayVideo({
     const grab = async (hold, settled) => {
       let entry = null;
       try {
-        const opts = { backgroundColor: null, width: elW, height: elH, scale };
-        // A motion frame waits only for the images that can need decoding (captureMotionCanvas).
-        const c = settled ? await domToCanvas(tableEl, opts) : await captureMotionCanvas(ms, tableEl, opts);
+        const c = await capturer.capture({ settled });
         entry = { img: c, hold };
         if (!settled) {
           const bytes = c.width * c.height * 4;
@@ -249,18 +263,6 @@ export async function exportReplayVideo({
     restore();
     restore = () => {};
 
-    // ── Phase 2: play the captured frames into the recorder at exact timing.
-    const stream = canvas.captureStream(0);
-    const track = stream.getVideoTracks()[0];
-    const canRequestFrame = typeof track.requestFrame === 'function';
-    const fallbackStream = canRequestFrame ? null : canvas.captureStream(FPS);
-    const recStream = canRequestFrame ? stream : fallbackStream;
-
-    const recorder = new MediaRecorder(recStream, { mimeType, videoBitsPerSecond: 6_000_000 });
-    const chunks = [];
-    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-    const stopped = new Promise(resolve => { recorder.onstop = resolve; });
-
     const paint = (captured) => {
       if (isStory) {
         if (bgCover) {
@@ -280,14 +282,6 @@ export async function exportReplayVideo({
       }
     };
 
-    const emit = async (frames) => {
-      for (let i = 0; i < frames; i++) {
-        if (canRequestFrame) track.requestFrame();
-        // One tick per frame so the recorder's encoder can drain.
-        await new Promise(r => setTimeout(r, canRequestFrame ? 0 : 1000 / FPS));
-      }
-    };
-
     /* A motion frame is decoded from its blob a little ahead of its turn — while the still before
        it is being held — and released once it has been painted. */
     const decoded = (f) => {
@@ -296,29 +290,104 @@ export async function exportReplayVideo({
       return f.pending;
     };
     const ahead = (i) => { for (let j = i + 1; j < Math.min(framesArr.length, i + 1 + DECODE_AHEAD); j++) if (framesArr[j].blob) decoded(framesArr[j]); };
-    ahead(-1);
-    recorder.start();
-    // Latch the first frame before the timed playback begins.
-    if (framesArr.length) { paint(await decoded(framesArr[0])); await new Promise(r => setTimeout(r, 80)); }
-    for (let i = 0; i < framesArr.length; i++) {
-      const f = framesArr[i];
-      const img = await decoded(f);
-      if (img) paint(img);
-      ahead(i);
-      await emit(f.hold);
-      if (f.blob && f.img) { try { if (f.img.close) f.img.close(); } catch { /* gone */ } f.img = null; f.blob = null; }
-      onProgress(70 + Math.round(((i + 1) / framesArr.length) * 30), totalSteps, totalSteps);
+
+    /* Phase 2, fast: the browser's own video encoder (WebCodecs; Safari 16.4+, Chrome), every frame handed over as
+       soon as it is painted, so the clip is made at encoding speed. The real-time recording below took as long as the
+       clip itself on iOS, which has no requestFrame. Story and greenscreen only: a transparent clip needs VP9 alpha. */
+    let mimeType2 = mimeType, fileExt2 = fileExt;
+    let blob = (isStory || isGreenScreen) ? await encodeMp4() : null;
+    if (blob) { mimeType2 = 'video/mp4'; fileExt2 = 'mp4'; } else blob = await recordRealtime();
+
+    async function encodeMp4() {
+      const cfg = await mp4Config(OUT_W, OUT_H, FPS);
+      if (!cfg) return null;
+      let failed = null;
+      try {
+        const { Muxer, ArrayBufferTarget } = await import('mp4-muxer');
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({ target, video: { codec: 'avc', width: OUT_W, height: OUT_H, frameRate: FPS }, fastStart: 'in-memory' });
+        const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failed = e; } });
+        enc.configure(cfg);
+        const dur = Math.round(1e6 / FPS);
+        let n = 0;
+        ahead(-1);
+        for (let i = 0; i < framesArr.length && !failed; i++) {
+          const f = framesArr[i];
+          const img = await decoded(f);
+          if (img) paint(img);
+          ahead(i);
+          for (let k = 0; k < f.hold && !failed; k++) {
+            const vf = new VideoFrame(canvas, { timestamp: n * dur, duration: dur });
+            enc.encode(vf, { keyFrame: n % (FPS * 2) === 0 });
+            vf.close();
+            n++;
+            // Keep the encoder's queue short, so a long hand never holds hundreds of frames in memory.
+            while (enc.encodeQueueSize > 6 && !failed) await new Promise(r => setTimeout(r, 2));
+          }
+          if (f.blob && f.img) { try { if (f.img.close) f.img.close(); } catch { /* gone */ } f.img = null; f.blob = null; }
+          onProgress(70 + Math.round(((i + 1) / framesArr.length) * 30), totalSteps, totalSteps);
+        }
+        if (failed) throw failed;
+        await enc.flush();
+        enc.close();
+        muxer.finalize();
+        return new Blob([target.buffer], { type: 'video/mp4' });
+      } catch (e) {
+        console.warn('Video encoder failed, recording in real time instead:', e);
+        // Frames released while encoding are gone; the real-time pass needs them all.
+        if (framesArr.some(f => !f.img && !f.blob)) throw e;
+        return null;
+      }
     }
 
-    recorder.stop();
-    await stopped;
+    async function recordRealtime() {
+      // ── Phase 2: play the captured frames into the recorder at exact timing.
+      const stream = canvas.captureStream(0);
+      const track = stream.getVideoTracks()[0];
+      const canRequestFrame = typeof track.requestFrame === 'function';
+      const fallbackStream = canRequestFrame ? null : canvas.captureStream(FPS);
+      const recStream = canRequestFrame ? stream : fallbackStream;
+
+      const recorder = new MediaRecorder(recStream, { mimeType, videoBitsPerSecond: 6_000_000 });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+
+      const emit = async (frames) => {
+        for (let i = 0; i < frames; i++) {
+          if (canRequestFrame) track.requestFrame();
+          // One tick per frame so the recorder's encoder can drain.
+          await new Promise(r => setTimeout(r, canRequestFrame ? 0 : 1000 / FPS));
+        }
+      };
+
+      ahead(-1);
+      recorder.start();
+      // Latch the first frame before the timed playback begins.
+      if (framesArr.length) { paint(await decoded(framesArr[0])); await new Promise(r => setTimeout(r, 80)); }
+      for (let i = 0; i < framesArr.length; i++) {
+        const f = framesArr[i];
+        const img = await decoded(f);
+        if (img) paint(img);
+        ahead(i);
+        await emit(f.hold);
+        if (f.blob && f.img) { try { if (f.img.close) f.img.close(); } catch { /* gone */ } f.img = null; f.blob = null; }
+        onProgress(70 + Math.round(((i + 1) / framesArr.length) * 30), totalSteps, totalSteps);
+      }
+
+      recorder.stop();
+      await stopped;
+      for (const f of framesArr) { try { if (f.img && f.img.close) f.img.close(); } catch { /* already gone */ } }
+      framesArr.length = 0;
+
+      return new Blob(chunks, { type: mimeType });
+    }
     for (const f of framesArr) { try { if (f.img && f.img.close) f.img.close(); } catch { /* already gone */ } }
     framesArr.length = 0;
 
-    const blob = new Blob(chunks, { type: mimeType });
     const baseName = (hand.gameType || 'hand').toLowerCase().replace(/\s+/g, '-');
-    const filename = baseName + '-replay.' + fileExt;
-    const file = new File([blob], filename, { type: mimeType.split(';')[0] });
+    const filename = baseName + '-replay.' + fileExt2;
+    const file = new File([blob], filename, { type: mimeType2.split(';')[0] });
 
     /* 93: this always resolved through a download anchor, while the GIF path
        tries the share sheet first — and inside a WKWebView an anchor download
@@ -365,7 +434,7 @@ export async function exportReplayVideo({
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    onDone({ shareMethod, blob, fileExt, igError });
+    onDone({ shareMethod, blob, fileExt: fileExt2, igError });
   } catch (err) {
     restore();
     onError(err);

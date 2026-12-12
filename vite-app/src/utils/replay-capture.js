@@ -151,6 +151,103 @@ export async function captureMotionCanvas(ms, el, options) {
 }
 
 /**
+ * One capture context for a whole export (owner, 2026-12-11: the story export was "slow to the point of being
+ * almost unusable").
+ *
+ * domToCanvas(el) builds a context per call: it fetches and base64-encodes every font and image on the table again,
+ * and in WebKit it then redraws the captured SVG once per image it counted (gradients included), 100ms + i apart, so
+ * the card faces nested in it have decoded: 27-30 redraws, about 3s, on every settled still. Here the context is made
+ * once (its fetched fonts and images are cached in it, the library's own reuse), each frame is drawn by us, and the
+ * redraws stop as soon as the frame stops changing: a frame whose images have decoded draws the same pixels twice.
+ * The library's full count is kept for the first frame, while nothing on the table has been decoded yet, and as the
+ * ceiling on every other.
+ *
+ * @param {object} ms       the modern-screenshot module
+ * @param {HTMLElement} el
+ * @param {object} options  domToCanvas options (width, height, scale, backgroundColor)
+ * @returns {Promise<{ capture: ({ settled: boolean }) => Promise<HTMLCanvasElement>, destroy: () => void }>}
+ */
+export async function createCapturer(ms, el, options) {
+  const plain = {
+    capture: ({ settled }) => (settled ? ms.domToCanvas(el, options) : captureMotionCanvas(ms, el, options)),
+    destroy() {},
+  };
+  if (!ms.createContext || !ms.destroyContext || !ms.domToForeignObjectSvg || !ms.loadMedia) return plain;
+  /* Only the standard properties, never the custom ones (--*): the clone carries every property's computed value,
+     var() already resolved, so the app's tokens copied onto each element (about 22 KB an element, 2.4 MB of a 3.5 MB
+     frame on an 8-max table) only made the SVG slower to build and to load. */
+  const standard = [...getComputedStyle(el)].filter(n => !n.startsWith('--'));
+  let context;
+  try { context = await ms.createContext(el, { ...options, includeStyleProperties: standard }); } catch { return plain; }
+  const doc = el.ownerDocument;
+  const resetStyles = () => {
+    // What domToCanvas does after each render of a kept context, so the next clone starts clean.
+    const style = doc.createElement('style');
+    style.appendChild(doc.createTextNode('\n.______background-clip--text {\n  background-clip: text;\n  -webkit-background-clip: text;\n}\n'));
+    context.svgStyleElement = style;
+    context.svgDefsElement = doc.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    context.svgStyles.clear();
+  };
+  let first = true;
+  return {
+    async capture() {
+      const svg = await ms.domToForeignObjectSvg(context);
+      let xml = new XMLSerializer().serializeToString(svg);
+      xml = xml.replace(/[\u0000-\u0008\v\f\u000E-\u001F\uD800-\uDFFF￾￿]/gu, '');
+      resetStyles();
+      const count = context.drawImageCount;
+      context.drawImageCount = 0;
+      const img = await ms.loadMedia('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml), { timeout: context.timeout, ownerDocument: doc });
+      const canvas = doc.createElement('canvas');
+      canvas.width = Math.floor(context.width * context.scale);
+      canvas.height = Math.floor(context.height * context.scale);
+      const c2d = canvas.getContext('2d', { willReadFrequently: count > 0 });
+      const draw = () => {
+        c2d.clearRect(0, 0, canvas.width, canvas.height);
+        if (context.backgroundColor) { c2d.fillStyle = context.backgroundColor; c2d.fillRect(0, 0, canvas.width, canvas.height); }
+        try { c2d.drawImage(img, 0, 0, canvas.width, canvas.height); } catch { /* not decodable yet */ }
+      };
+      draw();
+      if (count > 0) {
+        if (first) {
+          for (let i = 0; i < count; i++) { await sleep(i + 100); draw(); }
+        } else {
+          let prev = frameSig(c2d, canvas), same = 0;
+          for (let i = 0; i < count && same < STABLE_DRAWS; i++) {
+            await sleep(REDRAW_MS);
+            draw();
+            const sig = frameSig(c2d, canvas);
+            same = sig === prev ? same + 1 : 0;
+            prev = sig;
+          }
+        }
+      }
+      first = false;
+      return canvas;
+    },
+    destroy() { try { ms.destroyContext(context); } catch { /* already gone */ } },
+  };
+}
+
+/* A frame has settled when this many redraws in a row, REDRAW_MS apart, drew the same pixels. */
+const STABLE_DRAWS = 2;
+const REDRAW_MS = 40;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+/* A cheap fingerprint of a canvas: every 3rd pixel's channels folded into a 32-bit hash. A card face that has not
+   decoded is a block of thousands of pixels, so a stride of 3 cannot miss it. */
+function frameSig(c2d, canvas) {
+  const d = c2d.getImageData(0, 0, canvas.width, canvas.height).data;
+  let h = 2166136261;
+  for (let i = 0; i < d.length; i += 12) {
+    h = Math.imul(h ^ d[i], 16777619);
+    h = Math.imul(h ^ d[i + 1], 16777619);
+    h = Math.imul(h ^ d[i + 2], 16777619);
+    h = Math.imul(h ^ d[i + 3], 16777619);
+  }
+  return h;
+}
+
+/**
  * 82: the GIF scaled by devicePixelRatio, so the same ~380px table captured at
  * about 380px from a desktop monitor and about 1100px from an iPhone, while
  * the video was a flat 540 regardless. One hand had three export resolutions

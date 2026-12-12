@@ -1,4 +1,4 @@
-import { beginCapture, captureStepFrames, captureMotionCanvas, exportScale, feltBackdrop, stepDelay } from './replay-capture.js';
+import { beginCapture, captureStepFrames, createCapturer, exportScale, feltBackdrop, stepDelay } from './replay-capture.js';
 
 /* The spring moments in a GIF: 12.5 fps (80ms, 8cs a frame), only for a moment of three frames or
    more (the flop, a turn or river, the pot shipped — not a push-out's 140ms), and at most this
@@ -101,7 +101,6 @@ export async function exportReplayGif({
       import('modern-screenshot'),
       import('gifenc'),
     ]);
-    const { domToCanvas } = ms;
     const { GIFEncoder, quantize } = gifenc;
 
     const totalSteps = hand.streets.reduce(
@@ -120,6 +119,10 @@ export async function exportReplayGif({
     // out at about 380px from a desktop monitor and about 1100px from an
     // iPhone — one hand, three resolutions, decided by the capturing device.
     const s = scale || exportScale(tableEl);
+    // One capture context for the whole export (createCapturer): fonts and card faces embedded once.
+    const capturer = await createCapturer(ms, tableEl, { backgroundColor: null, width: elW, height: elH, scale: s });
+    const prevRestore = restore;
+    restore = () => { capturer.destroy(); prevRestore(); };
 
     // Capture all frames first
     const frames = [];
@@ -127,9 +130,7 @@ export async function exportReplayGif({
     let frameW = 0, frameH = 0, step = 0;
 
     const captureFrame = async (delay, settled) => {
-      const opts = { backgroundColor: null, width: elW, height: elH, scale: s };
-      // A motion frame waits only for the images that can need decoding (captureMotionCanvas).
-      const canvas = settled ? await domToCanvas(tableEl, opts) : await captureMotionCanvas(ms, tableEl, opts);
+      const canvas = await capturer.capture({ settled });
       const cw = canvas.width, ch = canvas.height;
       if (!frameW) { frameW = cw; frameH = ch; }
       const ctx = canvas.getContext('2d');
